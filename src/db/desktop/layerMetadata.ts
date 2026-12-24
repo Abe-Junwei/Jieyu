@@ -6,6 +6,7 @@ import {
   replaceLayerLanguageMembers,
   setDefaultLayerOrthography,
 } from './layerLanguages';
+import { assertSelectableLanguage } from './projectLanguages';
 import {
   getLayer,
   listLayers,
@@ -268,8 +269,11 @@ export function updateLayerMetadata(db: Db, input: LayerMetadataUpdate) {
     if (Object.hasOwn(patch, key))
       db.prepare(`UPDATE layers SET ${fields[key]}=? WHERE id=?`).run(patch[key], id);
   }
-  if (patch.languages !== undefined)
+  if (patch.languages !== undefined) {
+    const retained = new Set(view.members.map((member) => member.languageId));
+    for (const member of patch.languages) assertSelectableLanguage(db, member.languageId, retained);
     replaceLayerLanguageMembers(db, id, languageId, patch.languages);
+  }
   if (patch.orthographyId !== undefined)
     setDefaultLayerOrthography(db, { id, languageId }, patch.orthographyId);
   if (patch.name !== undefined) renameLayer(db, { id, name: { ...before.name, ...patch.name } });

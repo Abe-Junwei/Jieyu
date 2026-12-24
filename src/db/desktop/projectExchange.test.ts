@@ -521,8 +521,7 @@ describe('desktop JYT exchange', () => {
         INSERT INTO orthographies(id,language_id,name_json,created_at,updated_at) VALUES
           ('used','child','{"und":"Used"}','t','t'),('unused','child','{"und":"Unused"}','t','t');
         INSERT INTO project_languages(project_id,role,language_id,orthography_id,sort_order)
-          SELECT id,'object','parent',NULL,1 FROM project
-          UNION ALL SELECT id,'object','child','used',2 FROM project
+          SELECT id,'object','child','used',2 FROM project
           UNION ALL SELECT id,'object','other',NULL,3 FROM project;
         INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES
           ('child-place','child',0,0,0),('other-place','other',0,20,30);

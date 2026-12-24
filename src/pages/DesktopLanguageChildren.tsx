@@ -21,6 +21,11 @@ import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { DirectoryInput } from './DirectoryInput';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
+import {
+  directoryLanguageIds,
+  isLanguageAncestor,
+  parentMapFromNodes,
+} from '../desktop/languageRoleNormalize';
 
 type Node = DirectoryContext['model']['nodes'][number];
 const trigger = (draft: Draft) =>
@@ -60,8 +65,19 @@ export function DesktopLanguageChildren({
       ? current.path
       : current.label;
   };
+  const parentById = parentMapFromNodes([
+    ...model.nodes,
+    ...drafts.map((draft) => ({ id: draft.id, parentId: draft.parentId })),
+  ]);
+  const roleIds = [
+    ...(model.snapshot?.objectLanguages ?? []),
+    ...(model.snapshot?.workingLanguages ?? []),
+    ...model.lists.object.map((row) => ({ languageId: row.language.draftId })),
+    ...model.lists.working.map((row) => ({ languageId: row.language.draftId })),
+  ].map((row) => row.languageId);
+  const directoryIds = directoryLanguageIds(roleIds, parentById);
   const assigned = (id: string) =>
-    [...model.lists.object, ...model.lists.working].some((row) => row.language.draftId === id);
+    directoryIds.has(id) || roleIds.some((roleId) => isLanguageAncestor(roleId, id, parentById));
   const blocked = (id: string) =>
     model.nodes.some((n) => n.parentId === id) || drafts.some((d) => d.parentId === id)
       ? t(locale, 'app.directory.hasChildren')

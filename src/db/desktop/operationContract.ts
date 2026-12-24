@@ -60,6 +60,7 @@ import type { UnitTextBasis } from './unitTextIdentity';
 import type { UnitTextDraft } from './textSave';
 import type { TextDraftBasis } from './textSave';
 import type { MetadataUpdate } from './projectMetadata';
+import type { LanguageDisplay, LanguageDisplayMode } from '../../desktop/languageDisplay';
 import type { MetadataSnapshot, MetadataLanguageUse } from './metadataSnapshot';
 import type { readHistorySummary, HistoryJumpRequest } from './historyJump';
 import type { HistoryRequest, HistoryScope, historyState } from './sessionHistory';
@@ -518,6 +519,32 @@ function configuredLanguages(
     newLanguages,
   };
 }
+const languageDisplayModes: readonly LanguageDisplayMode[] = ['root', 'path', 'custom'];
+function languageDisplays(value: unknown): LanguageDisplay[] {
+  if (!Array.isArray(value)) throw new Error('languageDisplays must be a list');
+  const rows = value.map((item: unknown) => {
+    const row = objectArg(item);
+    knownKeys(row, ['languageId', 'mode', 'customValue']);
+    const languageId = configuredId(row.languageId, 'languageId');
+    const mode = languageDisplayModes.find((known) => known === row.mode);
+    if (mode === undefined) throw new Error('language display mode is invalid');
+    const custom = row.customValue ?? null;
+    if (mode !== 'custom') {
+      if (custom !== null) throw new Error('language display name needs the custom mode');
+      return { languageId, mode, customValue: null };
+    }
+    const customValue = typeof custom === 'string' ? custom.trim().normalize('NFC') : '';
+    // Spaces and invisible characters alone would render as an empty name.
+    if (!/[^\s\p{Cc}\p{Cf}]/u.test(customValue))
+      throw new Error('language display name is missing');
+    if (/[\0\p{Cs}]/u.test(customValue))
+      throw new Error('language display name has unusable characters');
+    return { languageId, mode, customValue };
+  });
+  if (new Set(rows.map((row) => row.languageId)).size !== rows.length)
+    throw new Error('language display is duplicated');
+  return rows;
+}
 function creationEncoding(input: Record<string, unknown>): 1 {
   if (input.encodingVersion !== undefined && input.encodingVersion !== 1)
     throw new Error('creation encoding version is unsupported');
@@ -535,6 +562,7 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     'workingLanguages',
     'newLanguages',
     'newOrthographies',
+    'languageDisplays',
     'fieldValues',
   ]);
   return {
@@ -544,6 +572,9 @@ export function checkConfiguredProject(raw: unknown): ConfiguredProjectInput {
     operationId: configuredId(input.operationId, 'operationId'),
     title: creationTitle(input.title),
     ...configuredLanguages(input, { allowVarieties: true, allowSchemeFields: true }),
+    ...(input.languageDisplays === undefined
+      ? {}
+      : { languageDisplays: languageDisplays(input.languageDisplays) }),
     fieldValues: creationFieldValues(input.fieldValues),
   };
 }
@@ -1925,7 +1956,7 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     'newLanguages',
     'newOrthographies',
     'fieldValues',
-    ...(project ? ['languageProfile', 'removeLanguages'] : ['material']),
+    ...(project ? ['languageProfile', 'removeLanguages', 'languageDisplays'] : ['material']),
   ]);
   if (patch.removeLanguages !== undefined && !Array.isArray(patch.removeLanguages))
     throw Error('invalid language removals');
@@ -1936,6 +1967,9 @@ export function checkMetadataUpdate(raw: unknown, project = false): MetadataUpda
     operationId: configuredId(input.operationId, 'operationId'),
     patch: {
       ...configuredLanguages(patch, { allowVarieties: project }),
+      ...(patch.languageDisplays === undefined
+        ? {}
+        : { languageDisplays: languageDisplays(patch.languageDisplays) }),
       ...(patch.material === undefined
         ? {}
         : { material: inputChecks.checkMaterialEdit(patch.material) }),

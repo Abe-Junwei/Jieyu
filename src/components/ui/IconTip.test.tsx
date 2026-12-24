@@ -41,14 +41,14 @@ describe('IconTip', () => {
     expect(screen.queryByText('Name')).toBeNull();
   });
 
-  it('waits 400ms on hover, shows at once on focus, and Esc leaves focus on the button', () => {
+  it('waits 700ms on hover, shows at once on focus, and Esc leaves focus on the button', () => {
     render(<IconTipButton label="播放">▶</IconTipButton>);
     const button = screen.getByRole('button', { name: '播放' });
     expect(button.hasAttribute('title')).toBe(false);
 
     fireEvent.pointerEnter(button);
     act(() => {
-      vi.advanceTimersByTime(399);
+      vi.advanceTimersByTime(699);
     });
     expect(screen.queryByText('播放')).toBeNull();
     act(() => {
@@ -128,7 +128,7 @@ describe('IconTip', () => {
     fireEvent.pointerLeave(button);
     fireEvent.pointerEnter(button);
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.getByText('播放')).toBeTruthy();
     fireEvent.pointerDown(button);
@@ -143,7 +143,7 @@ describe('IconTip', () => {
     });
     fireEvent.pointerMove(button);
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.getByText('播放')).toBeTruthy();
     fireEvent.pointerMove(document.body);
@@ -159,7 +159,7 @@ describe('IconTip', () => {
     const button = screen.getByRole('button', { name: '播放' });
     fireEvent.pointerEnter(button);
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     const tip = screen.getByText('播放');
     fireEvent.pointerLeave(button);
@@ -190,13 +190,83 @@ describe('IconTip', () => {
     const second = screen.getByRole('button', { name: '乙' });
     fireEvent.pointerEnter(first);
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.getByText('甲')).toBeTruthy();
     fireEvent.pointerLeave(first);
     fireEvent.pointerEnter(second);
     expect(screen.queryByText('甲')).toBeNull();
     expect(screen.getByText('乙')).toBeTruthy();
+  });
+
+  it('opens the next icon immediately inside the 500ms skip window', () => {
+    render(
+      <>
+        <IconTipButton label="甲">a</IconTipButton>
+        <IconTipButton label="乙">b</IconTipButton>
+      </>,
+    );
+    const first = screen.getByRole('button', { name: '甲' });
+    const second = screen.getByRole('button', { name: '乙' });
+    fireEvent.pointerEnter(first);
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    fireEvent.pointerLeave(first);
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
+    fireEvent.pointerEnter(second);
+    expect(screen.getByText('乙')).toBeTruthy();
+  });
+
+  it('waits again after the adjacent skip window', () => {
+    render(
+      <>
+        <IconTipButton label="甲">a</IconTipButton>
+        <IconTipButton label="乙">b</IconTipButton>
+      </>,
+    );
+    const first = screen.getByRole('button', { name: '甲' });
+    const second = screen.getByRole('button', { name: '乙' });
+    fireEvent.pointerEnter(first);
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    fireEvent.pointerLeave(first);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.pointerEnter(second);
+    expect(screen.queryByText('乙')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.getByText('乙')).toBeTruthy();
+  });
+
+  it('restarts the first wait when the pointer crosses into another dialog', () => {
+    render(
+      <>
+        <IconTipButton label="页">a</IconTipButton>
+        <div role="dialog" aria-label="窗">
+          <IconTipButton label="窗内">b</IconTipButton>
+        </div>
+      </>,
+    );
+    const page = screen.getByRole('button', { name: '页' });
+    const dialog = screen.getByRole('button', { name: '窗内' });
+    fireEvent.pointerEnter(page);
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    fireEvent.pointerLeave(page);
+    fireEvent.pointerEnter(dialog);
+    expect(screen.queryByText('窗内')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    expect(screen.getByText('窗内')).toBeTruthy();
   });
 
   it('flips below when the button is against the top edge', () => {
@@ -340,7 +410,7 @@ describe('IconTip', () => {
     );
     fireEvent.pointerEnter(screen.getByText('wave'));
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.getByText('波形')).toBeTruthy();
     rerender(
@@ -351,7 +421,7 @@ describe('IconTip', () => {
     expect(screen.queryByText('波形')).toBeNull();
     fireEvent.pointerEnter(screen.getByText('wave'));
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.queryByText('波形')).toBeNull();
   });

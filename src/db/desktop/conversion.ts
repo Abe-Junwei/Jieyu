@@ -189,18 +189,22 @@ export function generateConversion(db: Db, { baseline, ...input }: ConversionCom
   const { n } = db
     .prepare('SELECT coalesce(max(sort_order),-1)+1 AS n FROM layers WHERE manuscript_id=?')
     .get(input.manuscriptId) as { n: number };
-  const layer = createLayer(db, {
-    manuscriptId: input.manuscriptId,
-    key: 'conversion-' + randomUUID(),
-    name: { und: input.name },
-    tierType: 'symbolic-association',
-    contentType: 'transcription',
-    languageId: plan.defaultLanguageId,
-    languages: plan.bindings,
-    hosts: [{ hostLayerId: plan.hostLayerId }],
-    fieldValues: input.fieldValues,
-    sortOrder: n,
-  });
+  const layer = createLayer(
+    db,
+    {
+      manuscriptId: input.manuscriptId,
+      key: 'conversion-' + randomUUID(),
+      name: { und: input.name },
+      tierType: 'symbolic-association',
+      contentType: 'transcription',
+      languageId: plan.defaultLanguageId,
+      languages: plan.bindings,
+      hosts: [{ hostLayerId: plan.hostLayerId }],
+      fieldValues: input.fieldValues,
+      sortOrder: n,
+    },
+    new Set(plan.bindings.map((member) => member.languageId)),
+  );
   const source = JSON.stringify(
     parseConversionSource(
       JSON.stringify({

@@ -60,7 +60,7 @@ export function DesktopDashboardDeleteDialog({
       clearToast();
       if (preview) onDeleted?.(preview.title);
       onClose();
-      if (!refreshed) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+      if (!refreshed) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning', 0);
     }
   };
   const check = async () => {
@@ -116,7 +116,7 @@ export function DesktopDashboardDeleteDialog({
         }
       }
     } catch {
-      if (current()) showToast(t(locale, 'app.metadata.unknown'), 'error');
+      if (current()) showToast(t(locale, 'app.metadata.unknown'), 'error', 0);
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);

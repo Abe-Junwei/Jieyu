@@ -1,5 +1,11 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
+import { mostSpecificRoleMembers } from '../desktop/languageRoleNormalize';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
+import {
+  creationDirectoryIds,
+  creationParentMap,
+  creationRootId,
+} from './desktopLanguageRoleDraft';
 export type CreationRole = 'object' | 'working';
 export interface SelectedCreationLanguage {
   language: CreationCatalogLanguage;
@@ -17,11 +23,27 @@ export function creationFields(
   name: string,
   lists: CreationLanguageLists,
   varieties: CreationVarieties = {},
+  catalog: CreationCatalogLanguage[] = [],
 ): ProjectCreationFields {
+  const parentById = creationParentMap(varieties);
+  const select = (role: CreationRole) =>
+    mostSpecificRoleMembers(
+      lists[role].map((row) => ({
+        languageId: row.language.draftId,
+        orthographyId: row.orthographyId,
+      })),
+      parentById,
+    );
+  const objectLanguages = select('object');
+  const workingLanguages = select('working');
+  const directoryIds = creationDirectoryIds(lists, varieties);
   const members = [...lists.object, ...lists.working];
-  const languages = [
-    ...new Map(members.map((row) => [row.language.draftId, row.language])).values(),
-  ];
+  const known = [...catalog, ...members.map((row) => row.language)];
+  const roots = [...new Set([...directoryIds].map((id) => creationRootId(id, varieties)))];
+  const languages = roots.flatMap((rootId) => {
+    const language = known.find((row) => row.draftId === rootId);
+    return language ? [language] : [];
+  });
   const orthographies = [
     ...new Map(
       members.flatMap((row) =>
@@ -31,18 +53,10 @@ export function creationFields(
       ),
     ).values(),
   ];
-  const select = (role: CreationRole) =>
-    lists[role].flatMap((row) => [
-      { languageId: row.language.draftId, orthographyId: row.orthographyId },
-      ...(varieties[row.language.draftId] ?? []).map(({ draftId }) => ({
-        languageId: draftId,
-        orthographyId: null,
-      })),
-    ]);
   return {
     title: { und: name },
-    objectLanguages: select('object'),
-    workingLanguages: select('working'),
+    objectLanguages,
+    workingLanguages,
     newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
       { draftId: parentId, definition },
       ...(varieties[parentId] ?? []).map(({ draftId, name, dialectId }) => ({

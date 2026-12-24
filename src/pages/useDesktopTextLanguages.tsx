@@ -179,7 +179,7 @@ export function useDesktopTextLanguages(input: Input) {
       try {
         await live.current.refresh();
       } catch {
-        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error');
+        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0);
       }
     } catch (caught) {
       if (caught instanceof Error && caught.message === 'edit outcome is unknown') setUnknown(true);

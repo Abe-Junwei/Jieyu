@@ -49,6 +49,7 @@ export function useDesktopWorkspaceTextDraft(
                   : 'app.desktopTranscription.pairedSaveFailed'
                 : 'app.desktopRead.saveTextUnknown',
             ),
+            persist: outcome !== 'failed',
             actionLabel: retryLabel,
             onAction: () => {
               const current = latest.current;
@@ -140,7 +141,7 @@ export function useDesktopWorkspaceTextDraft(
       await read
         .refresh()
         .catch(() =>
-          toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error'),
+          toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0),
         );
       return false;
     }

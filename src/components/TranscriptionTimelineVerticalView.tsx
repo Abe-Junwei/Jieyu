@@ -734,7 +734,7 @@ export function TranscriptionTimelineVerticalView({
           return;
         }
         const hint = t(locale, 'transcription.pairedReading.segmentMissingForSave');
-        showToast(hint, 'error', 8000);
+        showToast(hint, 'error');
         throw new Error('PAIRED_READING_SEGMENT_PERSIST_BLOCKED');
       }
       await Promise.all(

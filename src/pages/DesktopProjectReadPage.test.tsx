@@ -1,3 +1,4 @@
+import { createOrthography } from '../db/desktop/catalog';
 import { annotationFixtureFields } from '../test/desktopAnnotationFixture';
 import { ToastProvider } from '../contexts/ToastContext';
 // @vitest-environment jsdom
@@ -535,13 +536,13 @@ describe('DesktopProjectReadPage', () => {
       sourceType: 'user-custom',
       iso6393: 'eng',
     }) as { id: string };
-    const source = callDesktopSession(session.sessionId, 'orthographies.create', {
+    const source = createOrthography(requireDesktopSession(session.sessionId).db, {
       languageId: language.id,
       name: { en: 'Latin' },
       scriptTag: 'Latn',
       sourceType: 'user-custom',
     }) as { id: string };
-    const target = callDesktopSession(session.sessionId, 'orthographies.create', {
+    const target = createOrthography(requireDesktopSession(session.sessionId).db, {
       languageId: language.id,
       name: { en: 'Cyrillic' },
       scriptTag: 'Cyrl',

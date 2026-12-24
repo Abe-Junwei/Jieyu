@@ -70,7 +70,7 @@ export function DesktopLanguageDirectory({
         locale,
       ).options
     : null;
-  const { options, parts, id, root } = languageDirectoryOptions(
+  const { options, parts, id, root, inDirectory } = languageDirectoryOptions(
     nodes,
     snapshot,
     selectedNode,
@@ -346,7 +346,7 @@ export function DesktopLanguageDirectory({
           {context && tab === 'orthographies' && (
             <SchemeCatalog
               key={id + ':' + profileVersion}
-              {...{ context, parts }}
+              {...{ context, parts, inDirectory }}
               selected={selectedScheme}
               select={selectScheme}
             />

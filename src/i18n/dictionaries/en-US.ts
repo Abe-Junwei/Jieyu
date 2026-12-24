@@ -370,6 +370,12 @@ export const enUSDictionary = {
     'Identical bytes may have different sources or rights. Reuse keeps existing information; a new record has independent information.',
   'app.assets.reuse': 'Reuse existing asset',
   'app.assets.newRecord': 'Create an independent asset record',
+  'app.assets.importCapture': 'Capture',
+  'app.assets.importAccess': 'License and access',
+  'app.assets.importKept':
+    'Asset information is kept. Saving does not make this file transcription media.',
+  'app.assets.reuseKeeps': 'The existing name, information, capture and languages will be kept.',
+  'app.assets.saveImport': 'Save as project asset',
   'app.assets.displayName': 'Asset name (required)',
   'app.assets.description': 'Description (optional)',
   'app.assets.sourceText': 'Source (optional)',
@@ -802,6 +808,8 @@ export const enUSDictionary = {
   'app.directory.writingSystemsJson': 'Writing systems',
   'app.directory.schemeCharacters': 'Characters and order',
   'app.directory.schemeTags': 'Language and region tags',
+  'app.directory.schemeOutsideDirectory':
+    'This language is outside the project language directory, so you can’t add an orthography. Register it as a project language, or as a dialect or local variety of one, first.',
   'app.directory.schemeEmpty':
     'No orthographies for this language. Choose “New orthography” to add one.',
   'app.directory.removeSchemeTitle': 'Remove “{name}”',
@@ -1371,6 +1379,7 @@ export const enUSDictionary = {
   'app.creation.working': 'Working languages (at least one)',
   'app.creation.searchAndAdd': 'Search and add a language…',
   'app.creation.search': 'Search and select a language…',
+  'app.creation.languageList': 'Language list',
   'app.creation.schemeHint':
     'Create an orthography for {language}. Selected schemes are saved when you create the project.',
   'app.creation.schemeDuplicate': 'This orthography name is already in use.',

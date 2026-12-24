@@ -8,6 +8,7 @@ import type { ProjectCreationRecovery } from '../../desktop/projectCreationTypes
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import { useDesktopProjectCreationController } from '../../pages/useDesktopProjectCreationController';
 import type { CreationRole } from '../../pages/desktopProjectCreationDraft';
+import { creationRoleMemberIds, creationRoleRoots } from '../../pages/desktopLanguageRoleDraft';
 import { ModalPanel } from '../ui/ModalPanel';
 import { PanelButton } from '../ui/PanelButton';
 import { FormField } from '../ui/FormField';
@@ -246,7 +247,6 @@ export function DesktopProjectCreationDialog({
                     role === 'object' ? 'app.creation.objectTitle' : 'app.creation.workingTitle',
                   )}
                   multipleSelection
-                  inlineOptions
                   varieties={{
                     newScheme: (language) => {
                       if (input.finish()) setScheme({ role, language });
@@ -257,6 +257,7 @@ export function DesktopProjectCreationDialog({
                     entries: model.varieties,
                     add: model.addVariety,
                     remove: model.removeVariety,
+                    members: creationRoleMemberIds(model.lists, model.varieties, role),
                   }}
                   host={host}
                   error={
@@ -265,7 +266,14 @@ export function DesktopProjectCreationDialog({
                       : undefined
                   }
                   label={t(locale, `app.creation.${role}`)}
-                  selected={model.lists[role]}
+                  selected={creationRoleRoots(model.lists, model.varieties, role, [
+                    ...model.lists.object,
+                    ...model.lists.working,
+                    ...model.localLanguages.map((language) => ({
+                      language,
+                      orthographyId: null,
+                    })),
+                  ])}
                   local={uniqueLanguages([
                     ...model.localLanguages,
                     ...[...model.lists.object, ...model.lists.working].map((row) => row.language),

@@ -1,3 +1,4 @@
+import { createOrthography } from '../db/desktop/catalog';
 // @vitest-environment jsdom
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { callDesktopSession } from '../db/desktop/desktopCall';
-import { openDesktopSession, resetDesktopSessions } from '../db/desktop/projectSession';
+import {
+  openDesktopSession,
+  requireDesktopSession,
+  resetDesktopSessions,
+} from '../db/desktop/projectSession';
 import { releaseAllProjectLocks } from '../desktop/skeleton/projectLock';
 import {
   forgetOpenProjectSession,
@@ -133,7 +138,7 @@ describe('DesktopCatalogPage', () => {
     async (section) => {
       const { folder, sessionId } = openFolder();
       const language = seedLanguage(sessionId);
-      const scheme = callDesktopSession(sessionId, 'orthographies.create', {
+      const scheme = createOrthography(requireDesktopSession(sessionId).db, {
         languageId: language.id,
         name: { en: 'Initial' },
         scriptTag: 'Latn',
@@ -200,13 +205,13 @@ describe('DesktopCatalogPage', () => {
   it('saves bridge rules from the desktop route and reads them back after reopen', async () => {
     const { folder, sessionId } = openFolder();
     const language = seedLanguage(sessionId);
-    const source = callDesktopSession(sessionId, 'orthographies.create', {
+    const source = createOrthography(requireDesktopSession(sessionId).db, {
       languageId: language.id,
       name: { en: 'Latin' },
       scriptTag: 'Latn',
       sourceType: 'built-in-reviewed',
     }) as { id: string };
-    const target = callDesktopSession(sessionId, 'orthographies.create', {
+    const target = createOrthography(requireDesktopSession(sessionId).db, {
       languageId: language.id,
       name: { en: 'Other' },
       scriptTag: 'Cyrl',
@@ -267,7 +272,7 @@ it('lists a scheme even when the first language has none', async () => {
     iso6393: 'fra',
   });
   const languages = callDesktopSession(sessionId, 'catalog.listLanguages', {}) as { id: string }[];
-  callDesktopSession(sessionId, 'orthographies.create', {
+  createOrthography(requireDesktopSession(sessionId).db, {
     languageId: languages[1]!.id,
     name: { en: 'Other' },
     scriptTag: 'Latn',

@@ -88,6 +88,7 @@ export function useDesktopManuscriptAttachmentsController(
           : 'app.workspace.refreshAfterWrite',
       ),
       refreshed ? 'success' : 'warning',
+      refreshed ? undefined : 0,
     );
   };
   const inspect = async (saved: AssociationAttempt) => {

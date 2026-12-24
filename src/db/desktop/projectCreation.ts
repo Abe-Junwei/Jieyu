@@ -1,5 +1,6 @@
 import { manuscriptSource } from './manuscriptSource';
 import type Database from 'better-sqlite3';
+import { writeLanguageDisplays } from './languageDisplay';
 import { checkConfiguredProject, checkConfiguredManuscript } from './operationContract';
 import { getProjectIdentity, type ProjectIdentity } from './projectIdentity';
 import { writeRequiredFieldValues } from './customFields';
@@ -9,6 +10,7 @@ import {
   prepareCreationLanguages,
   insertProjectLanguages,
   insertManuscriptLanguages,
+  assertSelectableLanguage,
   type CreationLanguages,
   type LanguageSelection,
 } from './projectLanguages';
@@ -82,6 +84,7 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
         writeRequiredFieldValues(db, 'project', project.id, input.fieldValues);
         const lists = prepareCreationLanguages(db, input, [], true);
         insertProjectLanguages(db, project.id, lists);
+        writeLanguageDisplays(db, project.id, lists.languageDisplays ?? []);
         return {
           project,
           metadataRevision: revisionOf(db, 'project', project.id),
@@ -114,6 +117,16 @@ export function createConfiguredManuscript(
     () => {
       if (input.assetId !== null) manuscriptSource(db, input.assetId, folder);
       const lists = prepareCreationLanguages(db, input, input.layerLanguages);
+      for (const row of [
+        ...lists.objectLanguages,
+        ...lists.workingLanguages,
+        ...(input.layerLanguages ?? []),
+      ])
+        assertSelectableLanguage(
+          db,
+          lists.identities.get(row.languageId) ?? row.languageId,
+          new Set(),
+        );
       const manuscript = createManuscript(
         db,
         {

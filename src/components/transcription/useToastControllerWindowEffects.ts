@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 
 import type { ToastContextValue } from '../../contexts/ToastContext';
-import { FIRE_AND_FORGET_ERROR_EVENT, type FireAndForgetErrorDetail } from '../../utils/fireAndForget';
+import {
+  FIRE_AND_FORGET_ERROR_EVENT,
+  type FireAndForgetErrorDetail,
+} from '../../utils/fireAndForget';
 
 type ToastMessageFn = (key: string, opts?: Record<string, unknown>) => string;
 
@@ -26,7 +29,10 @@ export function useToastControllerWindowEvents(input: ToastControllerWindowEffec
   useEffect(() => {
     if (!enabled) return;
 
-    const dispatchWindowToastEvent = (eventName: (typeof WINDOW_TOAST_EVENTS)[number], e: Event) => {
+    const dispatchWindowToastEvent = (
+      eventName: (typeof WINDOW_TOAST_EVENTS)[number],
+      e: Event,
+    ) => {
       if (eventName === 'taskrunner:stale-recovered') {
         const count = (e as CustomEvent<TaskRecoveredDetail>).detail?.count ?? 0;
         if (count > 0) {
@@ -37,7 +43,7 @@ export function useToastControllerWindowEvents(input: ToastControllerWindowEffec
 
       const detail = (e as CustomEvent<WebllmWarmupDetail>).detail;
       if (!detail?.message) return;
-      showToast(detail.message, detail.status === 'error' ? 'error' : 'info', 2000);
+      showToast(detail.message, detail.status === 'error' ? 'error' : 'info');
     };
 
     const listeners = WINDOW_TOAST_EVENTS.map((eventName) => {

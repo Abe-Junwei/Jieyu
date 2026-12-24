@@ -122,6 +122,7 @@ export function useDesktopMetadataController(
     showToast(
       t(locale, refreshed ? 'app.metadata.saved' : 'app.workspace.refreshAfterWrite'),
       refreshed ? 'success' : 'warning',
+      refreshed ? undefined : 0,
     );
   };
   const save = async (
@@ -250,7 +251,7 @@ export function useDesktopMetadataController(
       const refreshed = await emitDesktopDomainEvent({ type: 'project.metadataSaved', sessionId });
       await load({ revision });
       if (!refreshed && current())
-        showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+        showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning', 0);
     },
     save,
     check,

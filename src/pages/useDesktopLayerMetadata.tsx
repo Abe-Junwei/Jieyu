@@ -118,7 +118,7 @@ export function useDesktopLayerMetadata(input: Input, locale: Locale) {
       try {
         await refresh();
       } catch {
-        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error');
+        toast.showToast(t(locale, 'app.desktopTranscription.commandRefreshFailed'), 'error', 0);
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : '';

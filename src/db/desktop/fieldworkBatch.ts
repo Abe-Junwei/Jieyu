@@ -17,6 +17,7 @@ import {
   advance,
   verifyTarget,
 } from './fieldworkBatchHistory';
+import { assertSelectableLanguage } from './projectLanguages';
 
 type Db = InstanceType<typeof Database>;
 function revisions(terms: MaterialTerm[]) {
@@ -71,6 +72,16 @@ function commit(db: Db, sessionId: string, input: BatchInput): BatchResult {
     } catch (error) {
       if (error instanceof BatchError) throw new BatchError(error.code, error.fieldPath, target);
       throw error;
+    }
+    if (patch.languages?.action === 'add') {
+      const retained = new Set(side.languages.map((item) => item.languageId));
+      for (const languageId of patch.languages.values) {
+        try {
+          assertSelectableLanguage(db, languageId, retained);
+        } catch {
+          throw new BatchError('MISSING_LANGUAGE', 'languages', target);
+        }
+      }
     }
     if (next.capture && side.capture === null) next.capture.id = randomUUID();
     const destination = { ...side, capture: next.capture, languages: next.languages };

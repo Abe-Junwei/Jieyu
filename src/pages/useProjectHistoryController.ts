@@ -104,7 +104,7 @@ export function useProjectHistoryController({
       else if (active(id)) showToast(t(locale, 'app.history.failed'), 'error');
       setUnknown(null);
     } catch {
-      if (active(id)) showToast(t(locale, 'app.history.unknown'), 'warning');
+      if (active(id)) showToast(t(locale, 'app.history.unknown'), 'warning', 0);
     } finally {
       pending.current = false;
       setBusy(false);

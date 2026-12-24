@@ -45,7 +45,12 @@ export function readAssetLanguages(db: Sqlite, id: string) {
     )
     .all(id) as AssetLanguage[];
 }
-export function writeAssetLanguages(db: Sqlite, id: string, rows: AssetLanguage[]) {
+export function writeAssetLanguages(
+  db: Sqlite,
+  id: string,
+  rows: AssetLanguage[],
+  retained: ReadonlySet<string> = new Set(),
+) {
   const previous = readAssetLanguages(db, id);
   const next = new Map(rows.map((row) => [row.languageId, row.orthographyId]));
   if (next.size !== rows.length) throw Error('duplicate asset language');
@@ -54,10 +59,14 @@ export function writeAssetLanguages(db: Sqlite, id: string, rows: AssetLanguage[
     previous.every((r) => next.get(r.languageId) === r.orthographyId)
   )
     return false;
+  const previousIds = new Set([...previous.map((row) => row.languageId), ...retained]);
   for (const row of rows) {
+    if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(row.languageId) === undefined)
+      throw Error('asset language is missing');
     if (
+      !previousIds.has(row.languageId) &&
       db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(row.languageId) ===
-      undefined
+        undefined
     )
       throw Error('asset language is missing');
   }

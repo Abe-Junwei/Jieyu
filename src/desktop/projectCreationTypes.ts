@@ -36,6 +36,7 @@ export type ProjectCreationFields = Pick<
   | 'workingLanguages'
   | 'newLanguages'
   | 'newOrthographies'
+  | 'languageDisplays'
   | 'fieldValues'
 >;
 export type ProjectCreationResult = CreationState | CreationRejection | { state: 'stale' };

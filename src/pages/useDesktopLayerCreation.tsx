@@ -81,7 +81,7 @@ export function useDesktopLayerCreation(input: {
       control.current.done = null;
       if (seen === null || !current(seen)) return;
       void latest.current.refresh().catch(() => {
-        if (current(seen)) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+        if (current(seen)) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning', 0);
       });
     },
     [current, locale, showToast],
@@ -122,7 +122,7 @@ export function useDesktopLayerCreation(input: {
     try {
       await latest.current.refresh();
     } catch {
-      if (current(seen)) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning');
+      if (current(seen)) showToast(t(locale, 'app.workspace.refreshAfterWrite'), 'warning', 0);
     }
   };
   const submit = async (seen: Offer, params: Params) => {

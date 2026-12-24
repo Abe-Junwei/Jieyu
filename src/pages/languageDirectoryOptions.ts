@@ -1,5 +1,6 @@
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
+import { parentMapFromNodes, projectDirectoryLanguageIds } from '../desktop/languageRoleNormalize';
 import { projectLanguagePaths, type ProjectLanguageOption } from './projectLanguagePaths';
 
 export function languageDirectoryOptions(
@@ -9,10 +10,11 @@ export function languageDirectoryOptions(
   catalog: boolean,
   locale: Locale,
 ) {
-  const members = new Set(
+  const members = projectDirectoryLanguageIds(
     [...(snapshot?.objectLanguages ?? []), ...(snapshot?.workingLanguages ?? [])].map(
       (row) => row.languageId,
     ),
+    parentMapFromNodes(nodes),
   );
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const paths = projectLanguagePaths(nodes, locale);
@@ -34,7 +36,13 @@ export function languageDirectoryOptions(
     options.find((o) => o.id === selected) ??
     options.find((o) => o.id === snapshot?.objectLanguages[0]?.languageId) ??
     options[0];
-  return { options, parts: current?.parts ?? [], id: current?.id ?? '', root: current?.root ?? '' };
+  return {
+    options,
+    parts: current?.parts ?? [],
+    id: current?.id ?? '',
+    root: current?.root ?? '',
+    inDirectory: !!current && members.has(current.id),
+  };
 }
 
 /** A missing membership differs from a role without a default (null). */

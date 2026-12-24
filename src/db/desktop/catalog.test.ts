@@ -62,6 +62,7 @@ describe('project catalog', () => {
     });
     expect(glottocodeOnly.iso6393).toBeNull();
 
+    enroll(session.sessionId, first.id);
     const orthography = callDesktopSession(session.sessionId, 'orthographies.create', {
       languageId: first.id,
       name: { en: 'Latin' },
@@ -138,7 +139,13 @@ describe('project catalog', () => {
         contentType: 'transcription',
         languageId: 'missing',
       }),
-    ).toThrow('FOREIGN KEY constraint failed');
+    ).toThrow('language is missing');
+    for (const role of ['object', 'working'] as const)
+      requireDesktopSession(session.sessionId)
+        .db.prepare(
+          'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+        )
+        .run(first.id, role);
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
       key: 'tx',
@@ -336,6 +343,7 @@ describe('catalog list and edit', () => {
       sourceType: 'user-custom',
       iso6393: 'eng',
     });
+    enroll(session.sessionId, created.id);
     const orthography = callDesktopSession(session.sessionId, 'orthographies.create', {
       languageId: created.id,
       name: { en: 'Latin' },
@@ -365,6 +373,55 @@ describe('catalog list and edit', () => {
     ).toThrow('language is missing');
   });
 
+  it('creates orthographies only inside the project directory and reopens without a rejected row', () => {
+    const dir = folder();
+    const session = openDesktopSession(dir, [dir]);
+    const root = language(session.sessionId, {
+      name: { zh: '根' },
+      sourceType: 'user-custom',
+      iso6393: 'eng',
+    });
+    const dialect = language(session.sessionId, {
+      name: { zh: '方言' },
+      sourceType: 'user-custom',
+      glottocode: 'dial1234',
+    });
+    const outside = language(session.sessionId, {
+      name: { zh: '目录外' },
+      sourceType: 'user-custom',
+      iso6393: 'fra',
+    });
+    const db = requireDesktopSession(session.sessionId).db;
+    db.prepare("UPDATE languages SET parent_id=?, variety_kind='dialect' WHERE id=?").run(
+      root.id,
+      dialect.id,
+    );
+    enroll(session.sessionId, root.id);
+    const create = (languageId: string, name: string) =>
+      callDesktopSession(session.sessionId, 'orthographies.create', {
+        languageId,
+        name: { en: name },
+        scriptTag: 'Latn',
+        sourceType: 'user-custom',
+        operationId: 'create-' + name,
+      }) as { id: string };
+    expect(() => create(outside.id, 'Outside')).toThrow(
+      'language is outside the project directory',
+    );
+    expect(() => create('missing', 'Missing')).toThrow('language is missing');
+    const registered = create(dialect.id, 'Dialect');
+    resetDesktopSessions();
+    const reopened = openDesktopSession(dir, [dir]);
+    const list = (languageId: string) =>
+      (
+        callDesktopSession(reopened.sessionId, 'orthographies.list', { languageId }) as {
+          id: string;
+        }[]
+      ).map((row) => row.id);
+    expect(list(outside.id)).toEqual([]);
+    expect(list(dialect.id)).toEqual([registered.id]);
+  });
+
   it('lists bridges and edits the rules', () => {
     const dir = folder();
     const session = openDesktopSession(dir, [dir]);
@@ -373,6 +430,7 @@ describe('catalog list and edit', () => {
       sourceType: 'user-custom',
       iso6393: 'eng',
     });
+    enroll(session.sessionId, created.id);
     const source = callDesktopSession(session.sessionId, 'orthographies.create', {
       languageId: created.id,
       name: { en: 'Latin' },
@@ -451,6 +509,15 @@ function language(
   aliases: { alias: string; normalizedAlias: string }[];
 } {
   return callDesktopSession(sessionId, 'catalog.ensureProjectDefinition', input) as never;
+}
+
+/** ADR-0204: `orthographies.create` only accepts project-directory languages. */
+function enroll(sessionId: string, languageId: string): void {
+  requireDesktopSession(sessionId)
+    .db.prepare(
+      "INSERT INTO project_languages (project_id,role,language_id,sort_order) SELECT id,'working',?,(SELECT COUNT(*) FROM project_languages WHERE role='working') FROM project",
+    )
+    .run(languageId);
 }
 
 function languageById(sessionId: string, id: string): ReturnType<typeof language> {
