@@ -6,7 +6,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetFormAttempt, AssetFormSource } from './desktopAssetFormDraft';
 
 type Client = ReturnType<typeof createDesktopClient>;
-type AssetDetails = Awaited<ReturnType<Client['getProjectAsset']>>;
+export type AssetDetails = Awaited<ReturnType<Client['getProjectAsset']>>;
 
 export function bindAssetFormUnload(
   host: DesktopReadHost,
@@ -126,7 +126,7 @@ export async function inspectAssetFormAttempt(input: {
   current: () => boolean;
   complete: (result: unknown) => Promise<void>;
   setUnknown: (value: boolean) => void;
-  setFailed: (value: string | undefined) => void;
+  setFailed: (value: ReturnType<typeof materialFailure> | undefined) => void;
   setConflict: (value: AssetDetails | null) => void;
   clearAttempt: () => void;
   releaseCandidate: () => void;

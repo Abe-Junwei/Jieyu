@@ -33,12 +33,16 @@ export function AssetMetadataFields({
   hideAssociationInformation?: boolean;
 }) {
   const locale = useLocale();
-  const missingName = model.invalid && !model.fields.displayName.trim();
+  const nameError =
+    model.invalid && !model.fields.displayName.trim()
+      ? t(locale, 'app.assets.nameRequired')
+      : model.nameError;
+  const missingName = !!nameError;
   const original = model.snapshot?.asset.display_name ?? '';
   const dot = original.lastIndexOf('.');
   const suffix =
     featureFlags.desktopAssetNamingEnabled && dot > 0 && dot < original.length - 1
-      ? original.slice(dot)
+      ? original.slice(dot).toLowerCase()
       : '';
   const field = (key: FieldKey) => {
     const Field =
@@ -51,7 +55,7 @@ export function AssetMetadataFields({
           error={
             key === 'displayName' && missingName ? (
               <span id="asset-name-error" role="alert">
-                {t(locale, 'app.assets.nameRequired')}
+                {nameError}
               </span>
             ) : null
           }

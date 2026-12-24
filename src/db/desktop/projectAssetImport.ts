@@ -1,3 +1,4 @@
+import { projectFileName } from '../../utils/projectFileName';
 import {
   consumeImportName,
   type PresetImportIntent,
@@ -152,7 +153,7 @@ export function importProjectAsset(
             db.prepare(
               'UPDATE project_assets SET display_name=?,description=?,source_text=?,license_text=?,access_text=?,sharing_allowed=? WHERE id=?',
             ).run(
-              info.displayName,
+              projectFileName(info.displayName),
               info.description,
               info.sourceText,
               info.licenseText,

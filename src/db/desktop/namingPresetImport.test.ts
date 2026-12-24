@@ -97,7 +97,7 @@ it('keeps preview read-only, skips NFC and case collisions, and binds the full n
   const id = await prepare();
   occupy('KLYF0039_E\u0301cole_三个孩子_Ж.txt');
   const input = request(id, description);
-  expect(input.choice.information.displayName).toBe('klyf0040_école_三个孩子_Ж.TXT');
+  expect(input.choice.information.displayName).toBe('klyf0040_école_三个孩子_Ж.txt');
   expect(read()).toMatchObject({ usedHigh: 0, nextNumber: 39, revision: 1 });
   expect(() => save({ ...input, naming: { ...input.naming, number: 41 } })).toThrow(
     'naming preview stale',
@@ -166,7 +166,7 @@ it('rejects a second owner stale preview and accepts the new confirmed number on
   expect(f.db.prepare('SELECT count(*) AS n FROM project_assets').get()).toEqual({ n: 1 });
   const refreshed = request(second.candidateId, '', 2);
   const saved = save(refreshed, 2);
-  expect(saved.asset.display_name).toBe('klyf0040.TXT');
+  expect(saved.asset.display_name).toBe('klyf0040.txt');
   expect(read()).toMatchObject({ nextNumber: 41, usedHigh: 40 });
   expect(f.db.prepare('SELECT prefix,used_high FROM naming_prefixes').all()).toEqual([
     { prefix: 'klyf', used_high: 40 },
@@ -213,7 +213,7 @@ it('rolls back number, ownership, history and published bytes on late failure, a
   replay('redo');
   expect(
     f.reopen().prepare('SELECT display_name FROM project_assets WHERE id=?').get(saved.asset.id),
-  ).toEqual({ display_name: 'klyf0039.TXT' });
+  ).toEqual({ display_name: 'klyf0039.txt' });
   expect(read()).toMatchObject({ usedHigh: 39, nextNumber: 40 });
 });
 
@@ -238,7 +238,7 @@ it('rechecks original suggestions at commit, guards redo and leaves the preset u
   const { f, scope, prepare, read, occupy, save, replay, request } = fixture();
   const candidateId = await prepare();
   const preview = () => previewFileImport(f.db, scope, { candidateId });
-  expect(preview()).toEqual({ mode: 'original', displayName: 'PRIVATE_SOURCE.TXT' });
+  expect(preview()).toEqual({ mode: 'original', displayName: 'PRIVATE_SOURCE.txt' });
   const { choice, ...rest } = request(candidateId);
   const input = (displayName: string): AssetImport => ({
     ...rest,
@@ -246,13 +246,13 @@ it('rechecks original suggestions at commit, guards redo and leaves the preset u
     choice: { ...choice, information: { ...choice.information, displayName } },
   });
   occupy('private_source.txt');
-  expect(() => save(input('PRIVATE_SOURCE.TXT'))).toThrow('naming preview stale');
-  expect(preview().displayName).toBe('PRIVATE_SOURCE (2).TXT');
+  expect(() => save(input('PRIVATE_SOURCE.txt'))).toThrow('naming preview stale');
+  expect(preview().displayName).toBe('PRIVATE_SOURCE (2).txt');
   occupy('Private_Source (2).txt');
-  expect(() => save(input('PRIVATE_SOURCE (2).TXT'))).toThrow('naming preview stale');
+  expect(() => save(input('PRIVATE_SOURCE (2).txt'))).toThrow('naming preview stale');
   const confirmed = input(preview().displayName);
   const saved = save(confirmed);
-  expect(saved.asset.display_name).toBe('PRIVATE_SOURCE (3).TXT');
+  expect(saved.asset.display_name).toBe('PRIVATE_SOURCE (3).txt');
   expect(save(confirmed)).toEqual(saved);
   replay('undo');
   const other = occupy('private_source (3).txt');
@@ -262,7 +262,7 @@ it('rechecks original suggestions at commit, guards redo and leaves the preset u
   expect(read()).toMatchObject({ nextNumber: 39, usedHigh: 0, revision: 1 });
   expect(
     f.reopen().prepare('SELECT display_name FROM project_assets WHERE id=?').get(saved.asset.id),
-  ).toEqual({ display_name: 'PRIVATE_SOURCE (3).TXT' });
+  ).toEqual({ display_name: 'PRIVATE_SOURCE (3).txt' });
 });
 
 it('checks manual stems, real extensions and NFC full names before saving', async () => {
@@ -285,9 +285,9 @@ it('checks manual stems, real extensions and NFC full names before saving', asyn
   ]) {
     expect(() => preview(stem)).toThrow('naming filename invalid');
   }
-  expect(preview('😀'.repeat(200)).displayName).toBe('😀'.repeat(200) + '.TXT');
+  expect(preview('😀'.repeat(200)).displayName).toBe('😀'.repeat(200) + '.txt');
   const { displayName, ...naming } = preview('Cafe\u0301');
-  expect(displayName).toBe('Café.TXT');
+  expect(displayName).toBe('Café.txt');
   const { choice, ...rest } = request(candidateId);
   const input = (name: string): AssetImport => ({
     ...rest,

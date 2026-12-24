@@ -79,7 +79,7 @@ it('retains the asset name and media reference across exchange and legacy restor
     });
     const unit = source.units.create({ layerId: layer.id, startMs: 0, endMs: 1, text: 'story' });
     db.prepare("UPDATE media SET filename='PRIVATE_SOURCE.wav' WHERE id=?").run(media.id);
-    db.prepare("UPDATE project_assets SET display_name='current.wav' WHERE media_id=?").run(
+    db.prepare("UPDATE project_assets SET display_name='current.WaV' WHERE media_id=?").run(
       media.id,
     );
     db.prepare("INSERT INTO text_save_receipts VALUES ('PRIVATE_TEXT',?,?,?,'t')").run(
@@ -103,7 +103,7 @@ it('retains the asset name and media reference across exchange and legacy restor
       const isBackup = kind === 'backup';
       expect(data.tables.media).toMatchObject([{ id: media.id, filename: 'media.wav' }]);
       expect(data.tables.project_assets).toMatchObject([
-        { display_name: 'current.wav', media_id: media.id },
+        { display_name: isBackup ? 'current.WaV' : 'current.wav', media_id: media.id },
       ]);
       expect(JSON.stringify(data)).not.toContain('PRIVATE_SOURCE');
       if (!isBackup) expect(JSON.stringify(data)).not.toContain('PRIVATE_');
@@ -129,7 +129,11 @@ it('retains the asset name and media reference across exchange and legacy restor
           JOIN project_assets a ON t.asset_id=a.id JOIN media m ON m.id=a.media_id WHERE m.id=?`,
             )
             .get(media.id),
-        ).toEqual({ id: manuscript.id, display_name: 'current.wav', filename: 'media.wav' });
+        ).toEqual({
+          id: manuscript.id,
+          display_name: isBackup ? 'current.WaV' : 'current.wav',
+          filename: 'media.wav',
+        });
         for (const table of ['edit_receipts', 'text_save_receipts'])
           expect(
             restored

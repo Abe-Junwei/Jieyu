@@ -95,7 +95,7 @@ export function previewFileImport(
   assertStemAndSuffix(stem, extension);
 
   const occupied = occupiedNames(db);
-  let displayName = stem + extension;
+  let displayName = stem + extension.toLowerCase();
   if (input.stem !== undefined) {
     if (occupied.has(namingKey(displayName))) throw Error('naming filename conflict');
     return { mode: 'manual', stem, displayName };
@@ -103,7 +103,7 @@ export function previewFileImport(
   for (let index = 2; occupied.has(namingKey(displayName)); index++) {
     const suggestion = stem + ' (' + index + ')';
     if ([...suggestion].length > 200) throw Error('naming filename invalid');
-    displayName = suggestion + extension;
+    displayName = suggestion + extension.toLowerCase();
   }
   return { mode: 'original', displayName };
 }
@@ -127,7 +127,7 @@ export function previewPresetImport(
   input: PresetPreviewInput,
 ): PresetImportIntent & { displayName: string } {
   const candidate = requireAssetCandidate(scope, input.candidateId);
-  const extension = fileExtension(candidate.filename);
+  const extension = fileExtension(candidate.filename).toLowerCase();
   const preset = getNamingPreset(db, input.presetId);
   if (!preset.active) throw Error('naming preset inactive');
   if (preset.nextNumber > LAST_NUMBER) throw Error('naming preset exhausted');

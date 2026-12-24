@@ -83,7 +83,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     test.skip(process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED !== '1', 'Requires opt-in naming');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-import-naming-'));
     const folder = join(root, 'project'),
-      source = join(root, 'private.txt'),
+      source = join(root, 'private.TxT'),
       profile = join(root, 'profile');
     cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
@@ -157,6 +157,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const stem = page.locator('#import-file-name');
       await expect(stem).toHaveValue('private');
       await expect(submit).toBeEnabled();
+      await expect(panel.locator('#import-suffix')).toHaveText('.txt');
       await capture(panel, 'import-name');
       const scaleBefore = await page.evaluate(() =>
         document.documentElement.style.getPropertyValue('--ui-font-scale'),
@@ -189,6 +190,15 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       );
       await page.setViewportSize({ width: 1280, height: 800 });
       await mode.click();
+      const choices = page.getByRole('menu');
+      await expect(choices).toBeVisible();
+      await choices.screenshot({
+        path: test.info().outputPath('preset-menu.png'),
+        animations: 'disabled',
+      });
+      await expect(
+        choices.locator('.context-menu-item-separator-before, [role=separator]'),
+      ).toHaveCount(0);
       await expect(
         page.getByRole('menuitem', { name: label('New preset…', '新建预设…') }),
       ).toHaveCount(0);
@@ -223,6 +233,14 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await panel.getByRole('checkbox', { name: /Keep using|继续使用此预设/ }).check();
       await capture(panel, 'import-preset');
       await mode.click();
+      await expect(choices.getByRole('menuitemradio', { name: /Stories/ })).toBeVisible();
+      await expect(
+        choices.locator('.context-menu-item-separator-before, [role=separator]'),
+      ).toHaveCount(0);
+      await choices.screenshot({
+        path: test.info().outputPath('preset-list.png'),
+        animations: 'disabled',
+      });
       await page
         .getByRole('menuitem', { name: label('Manage naming presets…', '管理命名预设…') })
         .click();
@@ -303,6 +321,29 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(stem).toHaveValue('different');
       await panel.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
+      await button('Appendix.txt').click();
+      await button(label('Asset information', '资料信息')).click();
+      const info = page.getByRole('dialog', { name: label('Asset information', '资料信息') });
+      const rename = info.locator('#asset-displayName');
+      await rename.fill('STORY0045_THREE_CHILDREN');
+      await info.getByRole('button', { name: label('Save', '保存'), exact: true }).click();
+      const conflict = info.locator('#asset-name-error');
+      await expect(conflict).toContainText(label('taken', '同名文件'));
+      await expect(rename).toHaveAttribute('aria-invalid', 'true');
+      await expect(info.getByRole('alert')).toHaveCount(1);
+      const box = (await rename.boundingBox())!;
+      const hint = (await conflict.boundingBox())!;
+      expect(hint.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
+      expect(hint.y - box.y - box.height).toBeLessThan(16);
+      await expect(page.locator('.toast-success')).toHaveCount(0);
+      await info.screenshot({
+        path: test.info().outputPath('rename-error.png'),
+        animations: 'disabled',
+      });
+      await rename.fill('Appendix');
+      await expect(conflict).toHaveCount(0);
+      await info.getByRole('button', { name: label('Cancel', '取消'), exact: true }).click();
+      await page.keyboard.press('Escape');
       await page.evaluate(() => {
         const [key, data] = JSON.parse(localStorage.getItem('test-ticket')!);
         localStorage.setItem(key, data);

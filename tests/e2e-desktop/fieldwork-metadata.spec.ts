@@ -384,7 +384,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
-      await expect(asset.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
+      const splitName = process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED === '1';
+      const sourceName = other.source!.displayName;
+      const editableName = splitName
+        ? sourceName.slice(0, sourceName.lastIndexOf('.'))
+        : sourceName;
+      await expect(asset.locator('#asset-displayName')).toHaveValue(editableName);
+      if (splitName) await expect(asset.locator('#asset-suffix')).toHaveText('.wav');
       const captureDate = asset.locator('#capture-startDate');
       await expect(asset.locator('#asset-description')).toBeHidden();
       const captureGroup = captureDate.locator('xpath=ancestor::details');
@@ -718,7 +724,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await expect(restored.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
-      await expect(reopened.locator('#asset-displayName')).toHaveValue(other.source!.displayName);
+      await expect(reopened.locator('#asset-displayName')).toHaveValue(editableName);
+      if (splitName) await expect(reopened.locator('#asset-suffix')).toHaveText('.wav');
       const restoredDate = reopened.locator('#capture-startDate');
       await expect(restoredDate).toHaveValue('1996-02-29');
       await expect(restoredDate).toBeHidden();

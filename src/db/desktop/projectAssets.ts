@@ -1,3 +1,4 @@
+import { projectFileName } from '../../utils/projectFileName';
 import { recordImportedObject } from './importResultIds';
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
@@ -109,6 +110,7 @@ export function assetFileOf(row: ProjectAssetRow): AssetFile {
 }
 export function registerProjectAsset(db: Sqlite, file: AssetFile, displayName: string): string {
   assertAssetFileReady(db, file);
+  displayName = projectFileName(displayName);
   if (displayName.trim() === '' || displayName.includes('\0'))
     throw new Error('attachment display name is invalid');
   const column = ({ attachment: 'file_id', media: 'media_id', source: 'source_file_id' } as const)[

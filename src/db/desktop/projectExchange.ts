@@ -1,3 +1,4 @@
+import { projectFileName } from '../../utils/projectFileName';
 import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import {
@@ -552,6 +553,9 @@ function snapshot(
   projectMediaLabels(tables.media ?? []);
   if (purpose === 'exchange') tables.edit_receipts = exchangeReceipts(tables);
   if (purpose !== 'backup') {
+    for (const row of tables.project_assets ?? [])
+      if (typeof row.display_name === 'string')
+        row.display_name = projectFileName(row.display_name);
     for (const row of tables.manuscripts!)
       Object.assign(row, { direct_text: 0, cloud_processing: 'unknown' });
     for (const row of tables.project_assets!)

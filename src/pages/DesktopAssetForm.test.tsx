@@ -74,6 +74,7 @@ async function fixture() {
     host,
     sessionId,
     sourcePath,
+    scope,
     candidate,
     setReject: (value: boolean) => {
       reject = value;
@@ -533,7 +534,7 @@ it('keeps hidden document bindings when adding a language and reopening the proj
   );
 });
 
-it('preserves the exact extension when editing a file name and reopening the project', async () => {
+it('shows conflicts below the file name and keeps a lowercase extension after reopening', async () => {
   const old = featureFlags.desktopAssetNamingEnabled;
   Object.assign(featureFlags, { desktopAssetNamingEnabled: true });
   onTestFinished(() => {
@@ -549,13 +550,30 @@ it('preserves the exact extension when editing a file name and reopening the pro
   const edit = show(f, { kind: 'edit', assetId: saved.asset.id });
   const input = await screen.findByRole('textbox', { name: 'File name (required)' });
   expect((input as HTMLInputElement).value).toBe('Lesson.one');
-  expect(screen.getByText('.TXT')).toBeTruthy();
+  expect(screen.getByText('.txt')).toBeTruthy();
+  const other = join(f.scope.folder, 'Other.TXT');
+  writeFileSync(other, 'a different file');
+  f.call('assets.import', {
+    candidateId: await prepareAssetCandidate(f.scope, other, () => true),
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Other.TXT' } },
+    association: null,
+  });
+  fireEvent.change(input, { target: { value: 'OTHER' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  const error = await screen.findByText('This file name is taken. Enter a different name.');
+  expect(error.id).toBe('asset-name-error');
+  expect(input.getAttribute('aria-describedby')).toContain(error.id);
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect(edit.closed()).toBe(false);
   fireEvent.change(input, { target: { value: 'Lesson.two' } });
+  expect(input.getAttribute('aria-invalid')).toBe('false');
+  expect(document.getElementById('asset-name-error')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(edit.closed()).toBe(true));
   edit.unmount();
   f.call('reopen');
   expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id }).asset.display_name).toBe(
-    'Lesson.two.TXT',
+    'Lesson.two.txt',
   );
 });

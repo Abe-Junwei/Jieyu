@@ -3842,6 +3842,10 @@
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
+    "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:projectFileName": {
+      "count": 1,
+      "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
+    },
     "src/db/desktop/projectAssetImport.ts#importProjectAsset.result|domain-call:importTimedMedia": {
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
@@ -10533,6 +10537,14 @@
       "count": 1,
       "cases": ["assets.reconnect|identical|desktop:call"]
     },
+    "src/db/desktop/projectAssets.ts#registerProjectAsset|domain-call:projectFileName": {
+      "count": 1,
+      "cases": [
+        "exchange.importFile|annotation|desktop:call",
+        "exchange.importFile|lift|desktop:call",
+        "exchange.importFile|sourceOnly|desktop:call"
+      ]
+    },
     "src/db/desktop/projectAssets.ts#registerProjectAsset|domain-call:recordImportedObject": {
       "count": 1,
       "cases": [
@@ -10653,6 +10665,14 @@
     "src/db/desktop/projectAssetContent.ts#assetContentFile.{ asset }|domain-call:getProjectAsset": {
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "assets.catalog|linked|desktop:call"]
+    },
+    "src/db/desktop/projectExchange.ts#snapshot|domain-call:projectFileName": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call",
+        "exchange.exportManuscript|single|desktop:call"
+      ]
     },
     "src/db/desktop/projectExchange.ts#snapshot|domain-call:projectMediaLabels": {
       "count": 1,
@@ -10998,6 +11018,10 @@
     "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertChangedNameFree": {
       "count": 1,
       "cases": ["assets.patch|shared|desktop:call", "history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
+    },
+    "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:projectFileName": {
+      "count": 1,
+      "cases": ["assets.patch|shared|desktop:call"]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:assertAssetRename": {
       "count": 1,

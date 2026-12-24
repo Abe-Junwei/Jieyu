@@ -99,8 +99,10 @@ export function materialFailure(
   error: unknown,
   fallback: 'app.metadata.failed' | 'app.assets.saveFailed',
 ) {
-  if (String(error).includes('naming filename invalid')) return t(locale, 'app.naming.invalid');
-  if (String(error).includes('naming filename conflict')) return t(locale, 'app.naming.conflict');
+  if (String(error).includes('naming filename invalid'))
+    return { nameError: t(locale, 'app.naming.invalid') };
+  if (String(error).includes('naming filename conflict'))
+    return { nameError: t(locale, 'app.naming.conflict') };
   const stale = error instanceof Error && error.message.includes('material definition changed');
   return t(locale, stale ? 'app.material.definitionStale' : fallback);
 }

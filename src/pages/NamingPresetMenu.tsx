@@ -16,7 +16,7 @@ export function useNamingMenu(width: number) {
     // DialogShell stops bubbling mousedown. Dismiss this menu first, even on its backdrop.
     function outside(event: MouseEvent) {
       const node = event.target;
-      if (!(node instanceof Element) || node.closest('.desktop-action-menu')) return;
+      if (!(node instanceof Element) || node.closest('.naming-menu')) return;
       if (trigger.current?.contains(node) || node.matches('.dialog-overlay')) {
         event.stopPropagation();
         return;
@@ -91,7 +91,7 @@ export function NamingPresetMenu({
       {controls.menu && (
         <ContextMenu
           {...controls.menu}
-          className="desktop-action-menu desktop-action-menu--narrow"
+          className="naming-menu"
           items={[{ label: t(locale, 'app.naming.manage'), onClick: controls.openManager }]}
           onClose={controls.closeMenu}
         />

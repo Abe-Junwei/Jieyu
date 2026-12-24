@@ -1,4 +1,3 @@
-import type { OnAssetSaved } from './desktopAssetFormSubmit';
 import { useImportNaming } from './useImportNaming';
 import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft } from './desktopCaptureDraft';
@@ -7,15 +6,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
 import { useBlocker } from 'react-router-dom';
-import {
-  EDIT_OUTCOME_UNKNOWN,
-  createDesktopClient,
-  type AssetSnapshot,
-} from '../app/desktopProjectReadPageAccess';
+import { EDIT_OUTCOME_UNKNOWN, createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { assetInformation } from './desktopAssetDisplay';
 import {
+  type OnAssetSaved,
+  type AssetDetails,
   bindAssetFormUnload,
   completeAssetFormSave,
   inspectAssetFormAttempt,
@@ -32,7 +29,6 @@ import {
   initialImportReuse,
   type ImportReuse,
 } from './desktopAssetImportDraft';
-type AssetDetails = Awaited<ReturnType<ReturnType<typeof createDesktopClient>['getProjectAsset']>>;
 export type { AssetFormSource } from './desktopAssetFormDraft';
 export function useDesktopAssetFormController(
   host: DesktopReadHost,
@@ -44,25 +40,23 @@ export function useDesktopAssetFormController(
 ) {
   const locale = useLocale();
   const { showToast } = useToast();
-  const initial = initialAssetInformation(source);
   const { resetMaterial, ...draft } = useMaterialDraft();
-  const [fields, setFields] = useState(initial);
-  const [association, setAssociation] = useState(
-    source.kind === 'import' ? (source.association ?? null) : null,
-  );
-  const [languages, setLanguages] = useState<NonNullable<AssetSnapshot['languages']>>([]);
+  const [fields, setFields] = useState(() => initialAssetInformation(source));
+  const link = source.kind === 'import' ? source.association : null;
+  const [association, setAssociation] = useState(link ?? null);
+  const [languages, setLanguages] = useState<NonNullable<AssetDetails['languages']>>([]);
   const importFields =
     source.kind === 'import' &&
     (featureFlags.desktopAssetImportFieldsEnabled || source.namingSession !== undefined);
   const captureEnabled =
     (featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit') || importFields;
   const [capture, setCapture] = useState(() => captureDraft(null));
-  const [baseline, setBaseline] = useState(initial);
+  const [baseline, setBaseline] = useState(fields);
   const [snapshot, setSnapshot] = useState<AssetDetails | null>(null);
   const [reuse, setReuse] = useState<ImportReuse>(() => initialImportReuse(source, importFields));
   const naming = useImportNaming(host, sessionId, source, reuse === null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<string>();
+  const [failed, setFailed] = useState<string | { nameError: string }>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [conflict, setConflict] = useState<AssetDetails | null>(null);
@@ -261,14 +255,19 @@ export function useDesktopAssetFormController(
     setLanguages,
     capture,
     setCapture,
-    setFields,
+    setFields: (next: typeof fields) => {
+      if (fields.displayName !== next.displayName && typeof failed === 'object')
+        setFailed(undefined);
+      setFields(next);
+    },
     association,
     setAssociation,
     snapshot,
     reuse,
     setReuse,
     busy,
-    failed,
+    failed: typeof failed === 'string' ? failed : undefined,
+    nameError: typeof failed === 'object' ? failed.nameError : undefined,
     loadFailed,
     unknown,
     conflict,

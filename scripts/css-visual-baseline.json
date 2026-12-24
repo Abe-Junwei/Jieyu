@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T03:46:34.233Z",
-  "aggregate": "7725f1dc50fd9bfa05c167b3ffeef000d5f4eeded4610e767cc1f42b46d1dc0b",
+  "generatedAt": "2026-12-24T04:27:06.272Z",
+  "aggregate": "ca7b68f60f4dd7ec3bb9418f429fcf7fa59eb6da1f28ba61267e2e1bd534186d",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -11,7 +11,7 @@
     "src/styles/components/project-file-list.css": "c19cb30ff5a012f4d558e831b01c49dc013e1c47291b8b4ccc4e7a3bf06c9c1e",
     "src/styles/components/qing-empty.css": "d5840b46072499df575c6e82356155e98d660ceaaf541a2c8eb3fb1aa6dfca14",
     "src/styles/components/timeline-segment-languages.css": "9adae336a22e6464785704a353d192fa338ecf86a506f402303e62aad092a4d6",
-    "src/styles/foundation/context-menu.css": "cb4f0da4866ad441f00ae695126f278392d681231c3a6162f59db259ccc0af49",
+    "src/styles/foundation/context-menu.css": "977e54a019690887fc498a48fe37d6f24fd6569beb407155e3673f81ca7d6853",
     "src/styles/foundation/control-primitives.css": "9cbd1398d408a553a62a995a30de26782ec607872c538860f05ad183fe747e06",
     "src/styles/foundation/desktop-motion.css": "6936efdfc2a2ae888744664d597a1f2580d112589e3d6f1e2ec67945ac501b2f",
     "src/styles/foundation/desktop-select.css": "e1c7149e8c31a2eea8c45b4a5522aa4f656b52d65b8b69cb12aa196a63b80426",

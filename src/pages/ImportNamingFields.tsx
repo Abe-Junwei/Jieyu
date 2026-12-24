@@ -71,7 +71,6 @@ export function ImportNamingFields({
     const next = preset.nextNumber;
     items.push({
       ...entry(preset.id, preset.name),
-      separatorBefore: items.length === 1,
       meta:
         next > 999999999
           ? t(locale, 'app.naming.exhausted')
@@ -80,7 +79,6 @@ export function ImportNamingFields({
   }
   items.push({
     label: t(locale, 'app.naming.manage'),
-    separatorBefore: true,
     onClick: openManager,
   });
   const alert = n.error ? (
@@ -175,14 +173,7 @@ export function ImportNamingFields({
           {t(locale, 'app.dashboard.retry')}
         </PanelButton>
       )}
-      {menu && (
-        <ContextMenu
-          {...menu}
-          items={items}
-          className="desktop-action-menu desktop-action-menu--choices"
-          onClose={closeMenu}
-        />
-      )}
+      {menu && <ContextMenu {...menu} items={items} className="naming-menu" onClose={closeMenu} />}
       {manager && (
         <NamingPresetManager
           host={host}

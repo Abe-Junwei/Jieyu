@@ -1,3 +1,4 @@
+import { projectFileName } from '../utils/projectFileName';
 import { useEffect, useState } from 'react';
 import { createDesktopClient, type NamingPreset } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -33,7 +34,7 @@ export function useImportNaming(
     error?: ReturnType<typeof failure>;
   }>();
   const candidateId = candidate?.candidateId;
-  const filename = candidate?.filename ?? '';
+  const filename = projectFileName(candidate?.filename ?? '');
   const dot = filename.lastIndexOf('.');
   const extension = dot > 0 ? filename.slice(dot) : '';
   const active = !!candidateId && newRecord;

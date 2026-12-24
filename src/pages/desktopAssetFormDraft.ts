@@ -1,3 +1,4 @@
+import { projectFileName } from '../utils/projectFileName';
 import type {
   AssetCandidateView,
   AssetInformation,
@@ -114,7 +115,7 @@ export function prepareAssetFormSave(input: {
 
 export function initialAssetInformation(source: AssetFormSource): AssetInformation {
   return {
-    displayName: source.kind === 'import' ? source.candidate.filename : '',
+    displayName: source.kind === 'import' ? projectFileName(source.candidate.filename) : '',
     description: null,
     sourceText: null,
     licenseText: null,

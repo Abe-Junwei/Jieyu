@@ -1921,17 +1921,17 @@
   {
     "scope": "motion-context-menu",
     "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-    "capturedAt": "2026-12-24T03:46:50.911Z",
+    "capturedAt": "2026-12-24T04:27:44.856Z",
     "light": {
-      "image": "6e8025ef0eca4e75",
+      "image": "f1fe9022b41d4557",
       "focused": 10
     },
     "dark": {
-      "image": "6db637322cfdf9ff",
+      "image": "08e2f39094c7db0f",
       "focused": 10
     },
     "files": {
-      "src/styles/foundation/context-menu.css": "cb4f0da4866ad441"
+      "src/styles/foundation/context-menu.css": "977e54a019690887"
     },
     "keyboard": "上下文菜单按键关闭后还原焦点。",
     "error": "关闭与重开不丢失选项。",
@@ -1983,13 +1983,13 @@
       {
         "scope": "motion-context-menu",
         "spec": "tests/e2e-desktop/desktop-motion.spec.ts",
-        "capturedAt": "2026-12-24T03:46:50.911Z",
+        "capturedAt": "2026-12-24T04:27:44.856Z",
         "light": {
-          "image": "6e8025ef0eca4e75",
+          "image": "f1fe9022b41d4557",
           "focused": 10
         },
         "dark": {
-          "image": "6db637322cfdf9ff",
+          "image": "08e2f39094c7db0f",
           "focused": 10
         },
         "keyboard": "右键打开句段菜单，逐项验证亮暗主题下的键盘焦点。按 Esc 关闭后保留原菜单的滚动位置和样式。",
@@ -3992,17 +3992,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T03:05:03.823Z",
+    "capturedAt": "2026-12-24T04:28:03.311Z",
     "light": {
-      "image": "a573772c6abcaf7e",
+      "image": "9d8876f81a67e9eb",
       "focused": 22
     },
     "dark": {
-      "image": "6c0b967f1211ae3d",
+      "image": "4dfa0cbb1a993298",
       "focused": 22
     },
     "files": {
-      "src/pages/desktopMetadataSections.tsx": "3990cb0690779c70"
+      "src/pages/desktopMetadataSections.tsx": "29d21803bb13d097"
     },
     "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
     "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
@@ -11402,35 +11402,35 @@
   {
     "scope": "import-name-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-24T03:47:06.395Z",
+    "capturedAt": "2026-12-24T04:27:44.838Z",
     "light": {
-      "image": "236d97928cc6f355",
+      "image": "b0b242942cf17e1c",
       "focused": 5
     },
     "dark": {
-      "image": "7377d571c6520fd6",
+      "image": "3907cc2a6765bee5",
       "focused": 5
     },
     "files": {
       "src/pages/DesktopProjectAssets.tsx": "21622a219e4b7544",
       "src/pages/DesktopAssetForm.tsx": "29fd02da328d9290",
-      "src/pages/ImportNamingFields.tsx": "22f4906d51e2f242",
+      "src/pages/ImportNamingFields.tsx": "e749acce5e630c66",
       "src/styles/pages/import-naming.css": "f7215325e81ffae2",
       "src/pages/DesktopAssetFormFooter.tsx": "4efcfbc455c59d33",
       "src/pages/ProjectAssetImportFlow.tsx": "2f7d2c212bf32f6a",
-      "src/pages/NamingPresetMenu.tsx": "7df456f1dd5bc3a4"
+      "src/pages/NamingPresetMenu.tsx": "d0a2f3e8eff98ad0"
     },
     "related": [
       {
         "scope": "import-name-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-24T03:47:06.580Z",
+        "capturedAt": "2026-12-24T04:27:44.841Z",
         "light": {
-          "image": "4f9977888f99380f",
+          "image": "6c376e48a28743a6",
           "focused": 5
         },
         "dark": {
-          "image": "de247eac3ea38b65",
+          "image": "e8a9de2d261abd2c",
           "focused": 5
         }
       },
@@ -11604,7 +11604,7 @@
         }
       }
     ],
-    "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
+    "keyboard": "标准菜单不加分隔线。Enter 打开，方向键移动，Esc 回到按钮。中英文导入核对只读小写扩展名及亮暗键盘焦点。",
     "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。",
     "exceptions": {
       "8fb964e924169e7b": "复用创建弹窗壳层，普通弹窗页脚的公共按钮使用操作文字 13/20，保留创建文稿的独立规格。",
@@ -11614,29 +11614,29 @@
   {
     "scope": "import-preset-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-24T03:47:08.627Z",
+    "capturedAt": "2026-12-24T04:27:44.839Z",
     "light": {
-      "image": "544f5e1015e2a34f",
+      "image": "0c7b7af4117a3f79",
       "focused": 6
     },
     "dark": {
-      "image": "f79dfad67601f3b3",
+      "image": "cae2f37d7d54c6a9",
       "focused": 6
     },
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "299381b7c8caad58"
+      "src/pages/AssetMetadataFields.tsx": "51541e9d98552c90"
     },
     "related": [
       {
         "scope": "import-preset-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-24T03:47:08.911Z",
+        "capturedAt": "2026-12-24T04:27:44.847Z",
         "light": {
-          "image": "1c6588267fd53955",
+          "image": "b9f9d86c915fa495",
           "focused": 6
         },
         "dark": {
-          "image": "dedb78cfaf1ee69d",
+          "image": "c9761f630731b27a",
           "focused": 6
         }
       },
@@ -11811,7 +11811,7 @@
       }
     ],
     "keyboard": "单份资料导入。Enter 打开预设菜单，方向键移动，Esc 回到按钮。逐控件检查四种外观下的键盘焦点和页脚分隔线。",
-    "error": "重名和耗尽时阻止导入，跨窗口序号变化需再次确认。复用不耗号，重开后自动核对。"
+    "error": "资料重名错误关联文件名下方提示，修改主名即清除。DesktopAssetForm.test.tsx 核对未提交状态及改名后重开。"
   },
   {
     "scope": "preset-manager-qing",

@@ -196,9 +196,9 @@ it('tracks all live source bindings after a rename without charging cancelled pr
   expect((await preview(asset)).name).toBe('After-03');
   source('Café.wav');
   expect(() => rename('CAFE\u0301.WAV')).toThrow('naming filename conflict');
-  expect((await preview(asset)).sourceName).toBe('After.WAV');
+  expect((await preview(asset)).sourceName).toBe('After.wav');
   rename('AFTER.WAV');
-  expect((await preview(asset)).sourceName).toBe('AFTER.WAV');
+  expect((await preview(asset)).sourceName).toBe('AFTER.wav');
 });
 
 it('rejects a manuscript rename to an occupied material name, even after NFC and case folding', async () => {
