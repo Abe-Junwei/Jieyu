@@ -382,3 +382,25 @@ it('rejects an unregistered language before remembering the request', async () =
   expect(fs.readdirSync(f.parent)).toEqual([]);
   expect((await host.submit(1, grant.grantId, registered)).state).toBe('committed');
 });
+
+it('rejects a display setting outside the directory before creating anything', async () => {
+  const f = fixture();
+  const host = f.host();
+  const grant = await granted(host);
+  const display = (languageId: string) => ({
+    ...fields(),
+    languageDisplays: [{ languageId, mode: 'custom', customValue: '展示名' }],
+  });
+  expect(await host.submit(1, grant.grantId, display('absent'))).toMatchObject({
+    state: 'rejected',
+    code: 'invalid-request',
+  });
+  expect(fs.readdirSync(f.parent)).toEqual([]);
+  expect((await host.submit(1, grant.grantId, display('karang'))).state).toBe('committed');
+  const folder = path.join(f.parent, 'Fieldwork');
+  const { sessionId } = openDesktopSession(folder, [folder]);
+  const { id } = callDesktopSession(sessionId, 'project.get', {}) as { id: string };
+  expect(callDesktopSession(sessionId, 'project.metadata.get', { id })).toMatchObject({
+    languageDisplays: [{ languageId: 'karang', mode: 'custom', customValue: '展示名' }],
+  });
+});

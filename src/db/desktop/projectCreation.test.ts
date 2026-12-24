@@ -14,6 +14,9 @@ import { createDesktopClient } from './client';
 import { createOrthography } from './catalog';
 import { listManuscripts } from './manuscripts';
 import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
+import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
+import { appendCreationVariety, replaceCreationRole } from '../../pages/desktopLanguageRoleDraft';
+import { creationFields } from '../../pages/desktopProjectCreationDraft';
 
 const roots: string[] = [];
 const projects: ReturnType<typeof openProject>[] = [];
@@ -102,12 +105,6 @@ it('creates nested local varieties and rejects invalid parent chains without wri
     expect(count(db, 'languages')).toBe(0);
   }
   const valid = { ...input, newLanguages: [...req.newLanguages, leaf, dialect] };
-  expect(() =>
-    createConfiguredProject(db, {
-      ...valid,
-      workingLanguages: input.workingLanguages.slice(0, -1),
-    }),
-  ).toThrow('inherit');
   const result = createConfiguredProject(db, valid);
   expect(createConfiguredProject(db, valid)).toEqual(result);
   expect(
@@ -159,27 +156,90 @@ it('keeps same-name siblings distinct and preflights repeated Glottocodes', () =
   ).toEqual({ n: 2 });
 });
 
-it('rejects a fresh project variety with roles that differ from its parent', () => {
+it('keeps a fresh project variety role on the most specific node and the ancestor in the directory', () => {
   const { folder, db } = empty();
   const request = projectRequest(folder);
   const draftId = 'dialect-draft';
-  expect(() =>
-    createConfiguredProject(db, {
-      ...request,
-      objectLanguages: [...request.objectLanguages, { languageId: draftId }],
-      newLanguages: [
-        ...request.newLanguages,
-        {
-          draftId,
-          parentId: 'english-draft',
-          varietyKind: 'dialect',
-          definition: { name: { und: 'River Valley' }, sourceType: 'user-custom' },
+  const created = createConfiguredProject(db, {
+    ...request,
+    objectLanguages: [...request.objectLanguages, { languageId: draftId }],
+    newLanguages: [
+      ...request.newLanguages,
+      {
+        draftId,
+        parentId: 'english-draft',
+        varietyKind: 'dialect',
+        definition: { name: { und: 'River Valley' }, sourceType: 'user-custom' },
+      },
+    ],
+  });
+  expect(created.objectLanguages.map((row) => row.languageId)).toEqual(['karang', draftId]);
+  const englishId = created.workingLanguages[0]!.languageId;
+  expect(created.workingLanguages).toHaveLength(1);
+  expect(englishId).not.toBe(draftId);
+  expect(db.prepare('SELECT parent_id AS parentId FROM languages WHERE id=?').get(draftId)).toEqual(
+    {
+      parentId: englishId,
+    },
+  );
+  expect(db.prepare('SELECT id FROM languages WHERE id=?').get(englishId)).toEqual({
+    id: englishId,
+  });
+});
+
+it('keeps a root writing scheme after the object role moves to a child variety', () => {
+  const { folder, project, db } = empty();
+  const request = projectRequest(folder);
+  const draftId = 'dialect-draft';
+  const created = createConfiguredProject(db, {
+    ...request,
+    objectLanguages: [
+      { languageId: 'karang', orthographyId: null },
+      { languageId: draftId, orthographyId: null },
+    ],
+    workingLanguages: [{ languageId: 'english-draft', orthographyId: null }],
+    newLanguages: [
+      ...request.newLanguages,
+      {
+        draftId,
+        parentId: 'english-draft',
+        varietyKind: 'dialect',
+        definition: { name: { und: 'River Valley' }, sourceType: 'user-custom' },
+      },
+    ],
+    newOrthographies: [
+      {
+        draftId: 'field-writing',
+        definition: {
+          languageId: 'english-draft',
+          name: { und: 'Field writing' },
+          scriptTag: 'Latn',
+          sourceType: 'user-custom',
         },
-      ],
-    }),
-  ).toThrow('language variety must inherit its parent roles');
-  expect(getProjectIdentity(db)).toBeNull();
-  expect(count(db, 'languages')).toBe(0);
+      },
+    ],
+  });
+  expect(created.objectLanguages).toEqual([
+    { languageId: 'karang', orthographyId: null },
+    { languageId: draftId, orthographyId: null },
+  ]);
+  const englishId = created.workingLanguages[0]!.languageId;
+  project.close();
+  projects.splice(projects.indexOf(project), 1);
+  const reopened = openProject(folder);
+  projects.push(reopened);
+  expect(
+    reopened.db
+      .prepare('SELECT name_json AS name, language_id AS languageId FROM orthographies')
+      .all(),
+  ).toEqual([{ name: JSON.stringify({ und: 'Field writing' }), languageId: englishId }]);
+  expect(
+    reopened.db
+      .prepare(
+        'SELECT language_id AS languageId FROM project_languages WHERE role=? ORDER BY language_id',
+      )
+      .all('object'),
+  ).toEqual([{ languageId: draftId }, { languageId: 'karang' }]);
 });
 
 it('reads candidate-37 configured role lists and revisions through the unified overview and after reopen', async () => {
@@ -395,18 +455,41 @@ it('recovers a lost response through inspection without registering the inline l
       return result;
     },
   });
+  const project = callDesktopSession(item.sessionId, 'project.metadata.get', {
+    id: item.created.project.id,
+  }) as import('./metadataSnapshot').MetadataSnapshot;
+  callDesktopSession(item.sessionId, 'project.metadata.update', {
+    id: item.created.project.id,
+    expectedRevision: project.revision,
+    operationId: 'register-local-new',
+    patch: {
+      title: project.title.und,
+      objectLanguages: [
+        ...project.objectLanguages,
+        { languageId: 'local-new', orthographyId: null },
+      ],
+      workingLanguages: project.workingLanguages,
+      newLanguages: [
+        {
+          draftId: 'local-new',
+          definition: { name: { und: 'New' }, sourceType: 'user-custom', glottocode: 'newl1234' },
+        },
+      ],
+    },
+  });
+  const known = new Set(item.created.objectLanguages.map((row) => row.languageId));
+  const localNew = (
+    callDesktopSession(item.sessionId, 'project.metadata.get', {
+      id: item.created.project.id,
+    }) as import('./metadataSnapshot').MetadataSnapshot
+  ).objectLanguages.find((row) => !known.has(row.languageId));
   const input = {
     ...manuscriptRequest(item),
-    objectLanguages: [{ languageId: 'local-new', orthographyId: null }],
-    newLanguages: [
-      {
-        draftId: 'local-new',
-        definition: { name: { und: 'New' }, sourceType: 'user-custom', glottocode: 'newl1234' },
-      },
-    ],
+    objectLanguages: [{ languageId: localNew!.languageId, orthographyId: null }],
+    newLanguages: [],
   };
   const result = await api.createConfiguredManuscript(item.sessionId, input, 'lost-response');
-  expect(result.objectLanguages[0]?.languageId).not.toBe('local-new');
+  expect(result.objectLanguages[0]?.languageId).toBe(localNew!.languageId);
   expect(result).not.toHaveProperty('layer');
   expect(count(item.db, 'languages')).toBe(3);
   expect(count(item.db, 'manuscripts')).toBe(1);
@@ -522,10 +605,8 @@ it('rolls back new catalog and manuscript rows when receipt persistence fails', 
   const item = openConfigured();
   const input = {
     ...manuscriptRequest(item),
-    objectLanguages: [{ languageId: 'new-language', orthographyId: null }],
-    newLanguages: [
-      { draftId: 'new-language', definition: { name: { und: 'New' }, sourceType: 'user-custom' } },
-    ],
+    objectLanguages: [{ languageId: 'karang', orthographyId: null }],
+    newLanguages: [],
     operationId: 'failure',
   };
   item.db.exec(
@@ -597,13 +678,30 @@ it('creates independent same-code language nodes for distinct project drafts', (
 
 it('keeps same-name code-less registrations distinct through manuscript and layer creation', () => {
   const item = openConfigured();
+  const project = callDesktopSession(item.sessionId, 'project.metadata.get', {
+    id: item.created.project.id,
+  }) as import('./metadataSnapshot').MetadataSnapshot;
+  callDesktopSession(item.sessionId, 'project.metadata.update', {
+    id: item.created.project.id,
+    expectedRevision: project.revision,
+    operationId: 'register-xy',
+    patch: {
+      title: project.title.und,
+      objectLanguages: [
+        ...project.objectLanguages,
+        ...['x', 'y'].map((languageId) => ({ languageId, orthographyId: null })),
+      ],
+      workingLanguages: project.workingLanguages,
+      newLanguages: ['x', 'y'].map((draftId) => ({
+        draftId,
+        definition: { name: { und: 'Same name' }, sourceType: 'user-custom' },
+      })),
+    },
+  });
   const input = {
     ...manuscriptRequest(item),
     objectLanguages: ['x', 'y'].map((languageId) => ({ languageId, orthographyId: null })),
-    newLanguages: ['x', 'y'].map((draftId) => ({
-      draftId,
-      definition: { name: { und: 'Same name' }, sourceType: 'user-custom' },
-    })),
+    newLanguages: [],
     operationId: 'distinct-identities',
   };
   const result = callDesktopSession(
@@ -792,4 +890,147 @@ it('preserves role-specific language IDs through project creation, edit, undo, a
   sessionId = session();
   expect(read().objectLanguages).toEqual(before.objectLanguages);
   expect(read().workingLanguages).toEqual(before.workingLanguages);
+});
+
+it('creates a local variety added from the object card under a working-only dialect and reopens', () => {
+  const item = empty();
+  const request = projectRequest(item.folder);
+  const created = createConfiguredProject(item.db, {
+    ...request,
+    objectLanguages: [
+      { languageId: 'karang' },
+      { languageId: 'east' },
+      { languageId: 'stoneford' },
+    ],
+    workingLanguages: [{ languageId: 'west' }],
+    newLanguages: [
+      request.newLanguages[0]!,
+      {
+        draftId: 'east',
+        parentId: 'karang',
+        varietyKind: 'dialect',
+        definition: { name: { und: 'East' }, sourceType: 'user-custom' },
+      },
+      {
+        draftId: 'west',
+        parentId: 'karang',
+        varietyKind: 'dialect',
+        definition: { name: { und: 'West' }, sourceType: 'user-custom' },
+      },
+      {
+        draftId: 'stoneford',
+        parentId: 'west',
+        varietyKind: 'vernacular',
+        definition: { name: { und: 'Stoneford' }, sourceType: 'user-custom' },
+      },
+    ],
+  });
+  expect(created.objectLanguages.map((row) => row.languageId)).toEqual(['east', 'stoneford']);
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
+  expect(
+    callDesktopSession(sessionId, 'project.metadata.get', { id: created.project.id }),
+  ).toMatchObject({
+    objectLanguages: [
+      { languageId: 'east', orthographyId: null },
+      { languageId: 'stoneford', orthographyId: null },
+    ],
+    workingLanguages: [{ languageId: 'west', orthographyId: null }],
+  });
+});
+
+it('keeps the working role on a dialect after the object card adds a child on fresh creation', () => {
+  const item = empty();
+  const request = projectRequest(item.folder);
+  const created = createConfiguredProject(item.db, {
+    ...request,
+    objectLanguages: [{ languageId: 'karang' }, { languageId: 'stoneford' }],
+    workingLanguages: [{ languageId: 'west' }],
+    newLanguages: [
+      ...request.newLanguages.filter((row) => row.draftId === 'karang'),
+      {
+        draftId: 'west',
+        parentId: 'karang',
+        varietyKind: 'dialect',
+        definition: { name: { und: 'West' }, sourceType: 'user-custom' },
+      },
+      {
+        draftId: 'stoneford',
+        parentId: 'west',
+        varietyKind: 'vernacular',
+        definition: { name: { und: 'Stoneford' }, sourceType: 'user-custom' },
+      },
+    ],
+  });
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
+  expect(
+    callDesktopSession(sessionId, 'project.metadata.get', { id: created.project.id }),
+  ).toMatchObject({
+    objectLanguages: [{ languageId: 'stoneford', orthographyId: null }],
+    workingLanguages: [{ languageId: 'west', orthographyId: null }],
+  });
+});
+
+it('creates a project after a leftover dialect loses its object role and reopens', () => {
+  const karang: CreationCatalogLanguage = {
+    draftId: 'karang',
+    label: 'Karang',
+    english: 'Karang',
+    iso6393: null,
+    orthographies: [],
+    definition: { name: { und: 'Karang' }, sourceType: 'user-custom' },
+  };
+  const river: CreationCatalogLanguage = {
+    draftId: 'river',
+    label: 'River',
+    english: 'River',
+    iso6393: null,
+    orthographies: [],
+    definition: { name: { und: 'River' }, sourceType: 'user-custom' },
+  };
+  const drafted = appendCreationVariety(
+    {
+      lists: {
+        object: [
+          { language: karang, orthographyId: null },
+          { language: river, orthographyId: null },
+        ],
+        working: [{ language: karang, orthographyId: null }],
+      },
+      varieties: {},
+    },
+    [karang, river],
+    'karang',
+    { draftId: 'east', name: 'East' },
+    'object',
+  );
+  const withoutKarangObject = replaceCreationRole(drafted, 'object', [
+    { language: river, orthographyId: null },
+  ]);
+  const item = empty();
+  const created = createConfiguredProject(item.db, {
+    operationId: 'project-create-leftover-dialect',
+    projectId: 'host-project-id',
+    authorizedTarget: item.folder,
+    ...creationFields('Field', withoutKarangObject.lists, withoutKarangObject.varieties),
+  });
+  expect(created.objectLanguages.map((row) => row.languageId)).toEqual(['river']);
+  expect(created.workingLanguages.map((row) => row.languageId)).toEqual(['karang']);
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
+  expect(
+    callDesktopSession(sessionId, 'project.metadata.get', { id: created.project.id }),
+  ).toMatchObject({
+    objectLanguages: [{ languageId: 'river', orthographyId: null }],
+    workingLanguages: [{ languageId: 'karang', orthographyId: null }],
+  });
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'east' })).toBeNull();
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'karang' })).toMatchObject({
+    id: 'karang',
+  });
 });

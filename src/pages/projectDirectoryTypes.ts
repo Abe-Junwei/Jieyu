@@ -6,7 +6,6 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 
 export type InfoDirectoryLayout = {
   leave: ReturnType<typeof import('./useProjectRecordLeave').useProjectRecordLeave>;
-  collapsed: Map<string, Set<string>>;
   profiles: Map<string, ProjectLanguage>;
   schemes: Map<string, string>;
   setSchemes: (value: Map<string, string>) => void;

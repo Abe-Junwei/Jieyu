@@ -98,7 +98,7 @@ export function useDesktopManuscriptMediaController(input: Input) {
       try {
         if (scopeKey === offer.scopeKey) await input.refresh();
       } catch {
-        toast.showToast(t(input.locale, 'app.desktopTranscription.mediaRefreshFailed'), 'error');
+        toast.showToast(t(input.locale, 'app.desktopTranscription.mediaRefreshFailed'), 'error', 0);
       }
     } catch (error) {
       setUnknown(error instanceof Error && error.message === 'edit outcome is unknown');

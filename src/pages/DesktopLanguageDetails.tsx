@@ -1,4 +1,5 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
 import { DeleteLanguage } from './LanguageDirectoryRowActions';
@@ -33,14 +34,14 @@ export function ProfileFields({
   inlineForm?: string;
 }) {
   const { language, editing, edit, label } = context;
-  const { save, dirty, local, extensions, setProfileDirty, childrenDraft, removal } =
-    useLanguageDraft(context, research);
+  const [preview, setPreview] = useState<Record<string, string>>({});
+  const { save, dirty, local, extensions, setProfileDirty, childrenDraft, removal, display } =
+    useLanguageDraft(context, research, preview.name || label);
   const locale = useLocale();
   const formId = useId();
   const profile = useRef<HTMLDivElement>(null);
   const errors = useFormErrorCount(profile);
   const restore = useRef('');
-  const [preview, setPreview] = useState<Record<string, string>>({});
   const fields = language.profile?.fields ?? {};
   const keys = research ? usage : main;
   const notes = JSON.parse(fields.notes_json ?? '{}') as Record<string, string>;
@@ -57,6 +58,17 @@ export function ProfileFields({
     return fields[field] ?? '';
   };
   const paths = projectLanguagePaths(context.model.nodes, locale);
+  const shown =
+    shownLanguageNames(
+      {
+        nodes: context.model.nodes,
+        displays: context.model.snapshot?.languageDisplays ?? [],
+      },
+      [language.id],
+      locale,
+    ).get(language.id) ??
+    paths.get(language.id)?.label ??
+    label;
   const fieldRow = (field: string, associatedForm?: string) => (
     <ProfileField
       key={field}
@@ -140,12 +152,28 @@ export function ProfileFields({
         <>
           <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
             <FormGrid>
-              <FormField label={t(locale, 'app.directory.name')}>
+              <FormField
+                label={t(locale, display ? 'app.directory.registeredName' : 'app.directory.name')}
+              >
                 <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
               </FormField>
               {fieldRow('abbreviation')}
-              <LanguageSearchAliases {...extensions} />
+              {!display && <LanguageSearchAliases {...extensions} />}
               {['autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
+              {display && (
+                <>
+                  <FormField label={t(locale, 'app.directory.displayName')}>
+                    <DirectoryInput
+                      name="displayName"
+                      required
+                      value={display.value}
+                      validateValue={display.validate}
+                      onChange={(event) => display.edit(event.currentTarget.value)}
+                    />
+                  </FormField>
+                  <LanguageSearchAliases {...extensions} />
+                </>
+              )}
             </FormGrid>
           </FormDisclosure>
           <input type="hidden" value={extensions.version} />
@@ -165,7 +193,6 @@ export function ProfileFields({
   );
   if (research) return form;
 
-  const parent = context.model.nodes.find((node) => node.id === language.parentId);
   return (
     <div
       className="directory-language-profile"
@@ -189,7 +216,8 @@ export function ProfileFields({
           restore.current = target.name;
         if (
           !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement) ||
-          target.form?.id !== formId
+          target.form?.id !== formId ||
+          target.name === 'displayName'
         )
           return;
         const data = new FormData(target.form);
@@ -203,18 +231,8 @@ export function ProfileFields({
         }
       }}
     >
-      {parent && (
-        <PanelButton
-          className="language-parent"
-          variant="ghost"
-          disabled={dirty}
-          onClick={() => context.chooseLanguage(parent.id)}
-        >
-          ‹ {paths.get(parent.id)!.path}
-        </PanelButton>
-      )}
       <div className="directory-language-heading">
-        <h2>{paths.get(language.id)?.label ?? label}</h2>
+        <h2>{shown}</h2>
         {featureFlags.desktopProjectInfoLayoutEnabled && (
           <div className="info-actions">
             <PanelButton
@@ -234,7 +252,7 @@ export function ProfileFields({
       </div>
       {form}
       <DesktopLanguageChildren
-        rootName={preview.name?.trim() || label}
+        rootName={preview.name?.trim() || shown}
         context={local}
         formId={formId}
         {...childrenDraft}
@@ -259,7 +277,7 @@ export function ProfileFields({
         </FormDisclosure>
       </div>
       <LanguageCustomFields context={local} draft={extensions} />
-      {featureFlags.desktopProjectInfoLayoutEnabled && !context.language.parentId && (
+      {featureFlags.desktopProjectInfoLayoutEnabled && (
         <PanelButton
           className="detail-end-action"
           variant="danger-subtle"

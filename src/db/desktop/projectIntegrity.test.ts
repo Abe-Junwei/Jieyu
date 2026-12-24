@@ -7,12 +7,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
+import { ensureProjectLanguage } from './catalog';
 import { readExistingProjectIdentity, openProject } from './openProject';
 import {
   exportDesktopJym,
   isCurrentDesktopBackup,
   exportDesktopJyt,
   importDesktopJyt,
+  importDesktopJym,
 } from './projectExchange';
 const roots: string[] = [];
 const folder = () => {
@@ -42,6 +44,49 @@ it('rejects incomplete current-format public libraries without changing their by
   repair.close();
   expect(readExistingProjectIdentity(path)).toBe(id);
 });
+it('rejects a package whose project object language still has a child', () => {
+  const path = folder();
+  const source = openConfiguredFixture(path);
+  source.manuscripts.create({ title: { und: 'Text' } });
+  ensureProjectLanguage(source.db, {
+    id: 'east',
+    name: { und: 'East' },
+    sourceType: 'user-custom',
+  });
+  source.db
+    .prepare(
+      "UPDATE languages SET parent_id='synthetic-fixture-language', variety_kind='dialect' WHERE id='east'",
+    )
+    .run();
+  source.db
+    .prepare(
+      "UPDATE project_languages SET language_id='east' WHERE role='object' AND language_id='synthetic-fixture-language'",
+    )
+    .run();
+  source.close();
+  expect(readExistingProjectIdentity(path)).toBeTruthy();
+  const repair = openProject(path);
+  repair.db
+    .prepare(
+      "UPDATE project_languages SET language_id='synthetic-fixture-language' WHERE role='object' AND language_id='east'",
+    )
+    .run();
+  const jyt = exportDesktopJyt(repair.db);
+  const jym = exportDesktopJym(repair.db, path);
+  repair.close();
+  expect(isCurrentDesktopBackup(jym)).toBe(false);
+  const jytTarget = folder();
+  expect(() => importDesktopJyt(jytTarget, jyt)).toThrow(
+    'project object language still has a child language',
+  );
+  expect(() => readFileSync(join(jytTarget, 'project.sqlite'))).toThrow();
+  const jymTarget = folder();
+  expect(() => importDesktopJym(jymTarget, jym)).toThrow(
+    'project object language still has a child language',
+  );
+  expect(() => readFileSync(join(jymTarget, 'project.sqlite'))).toThrow();
+});
+
 it('rolls back a package with SQL-valid but empty manuscript language roles', () => {
   const path = folder();
   const source = openConfiguredFixture(path);

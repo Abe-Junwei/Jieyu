@@ -119,7 +119,11 @@ export function useDesktopTranscriptionTiming(
           await refresh();
           focusUnit(operation.target.unitId);
         } catch {
-          toast.showToast(t(locale, 'app.desktopTranscription.assignTimeRefreshFailed'), 'error');
+          toast.showToast(
+            t(locale, 'app.desktopTranscription.assignTimeRefreshFailed'),
+            'error',
+            0,
+          );
         }
       }
     } catch (failure) {

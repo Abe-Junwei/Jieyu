@@ -321,9 +321,10 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await expect(missingMic).toHaveCount(1);
     await expect(missingMic).toContainText(/No microphone|麦克风/);
     await expect(record).toBeEnabled();
+    await missingMic.hover();
     await capturePanelThemes(missingMic, 'microphone-unavailable');
-    await missingMic.locator('.transcription-toast-close').click();
-    await expect(missingMic).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await expect(missingMic).toHaveCount(0, { timeout: 8000 });
     await record.click();
     const stop = page.locator('.timeline-translation-audio-btn-recording');
     await expect(stop).toBeVisible();
@@ -374,11 +375,31 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await grantOralModel(page, sessionId);
     const manuscripts = await desktopCall<{ id: string }[]>(page, sessionId, 'manuscripts.list', {});
     const metadata = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.get', { id: manuscripts[0]!.id });
+    await desktopCall(page, sessionId, 'catalog.ensureProjectDefinition', {
+      id: 'oral-language',
+      name: { und: 'Oral language' },
+      sourceType: 'user-custom',
+    });
+    const project = await desktopCall<{ id: string }>(page, sessionId, 'project.get', {});
+    const projectMeta = await desktopCall<MetadataSnapshot>(page, sessionId, 'project.metadata.get', {
+      id: project.id,
+    });
+    await desktopCall(page, sessionId, 'project.metadata.update', {
+      id: project.id,
+      operationId: randomUUID(),
+      expectedRevision: projectMeta.revision,
+      patch: {
+        objectLanguages: projectMeta.objectLanguages,
+        workingLanguages: [
+          ...projectMeta.workingLanguages,
+          { languageId: 'oral-language', orthographyId: null },
+        ],
+      },
+    });
     const multilingual = await desktopCall<MetadataSnapshot>(page, sessionId, 'manuscripts.metadata.update', {
       id: metadata.id, expectedGeneration: metadata.lifecycleGeneration, expectedRevision: metadata.revision, operationId: randomUUID(),
       patch: { title: metadata.title.und, objectLanguages: metadata.objectLanguages,
         workingLanguages: [...metadata.workingLanguages, { languageId: 'oral-language' }],
-        newLanguages: [{ draftId: 'oral-language', definition: { name: { und: 'Oral language' }, sourceType: 'user-custom' } }],
       },
     });
     const required = await desktopCall<{id: string}>(page, sessionId, 'customFields.createDefinition', {

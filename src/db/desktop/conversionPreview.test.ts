@@ -196,6 +196,10 @@ it('reads shared writing B rather than host A, keeps nonselected bindings, and r
   db.exec(
     `INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES('other','{}','user-custom','now','now')`,
   );
+  for (const role of ['object', 'working'] as const)
+    db.prepare(
+      'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+    ).run('other', role);
   const other = f.call<{ id: string }>('orthographies.create', {
     languageId: 'other',
     name: { und: 'other' },
@@ -259,6 +263,10 @@ it('reads the four panel examples identically after generation, redo and project
   db.exec(
     "INSERT INTO languages(id,name_json,source_type,created_at,updated_at) VALUES('other','{}','user-custom','now','now')",
   );
+  for (const role of ['object', 'working'] as const)
+    db.prepare(
+      'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+    ).run('other', role);
   const other = f.call<{ id: string }>('orthographies.create', {
     languageId: 'other',
     name: { und: 'Retained' },

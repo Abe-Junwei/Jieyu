@@ -1,6 +1,8 @@
 import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
+import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { FormField } from '../components/ui/FormField';
 import { Link } from 'react-router-dom';
 import { desktopCorpusLocateHref } from './desktopCorpusLocate';
@@ -29,7 +31,22 @@ export function DesktopLayerLanguageMembers(props: {
 }) {
   const { locale, members } = props;
   const paths = projectLanguagePaths(props.catalog, locale);
-  const label = (id: string) => paths.get(id)?.path ?? id;
+  const displays = useQuery({
+    queryKey: [...desktopQueryKeys.session(props.sessionId), 'languageDisplays'],
+    queryFn: async () => {
+      const client = createDesktopClient({ desktopCall: props.call });
+      const project = await client.getProject(props.sessionId);
+      if (!project) return [];
+      return (await client.getProjectMetadata(props.sessionId, project.id)).languageDisplays ?? [];
+    },
+  });
+  const shown = shownLanguageNames(
+    displays.data ? { nodes: props.catalog, displays: displays.data } : undefined,
+    members.map((member) => member.languageId),
+    locale,
+  );
+  const path = (id: string) => paths.get(id)?.path ?? id;
+  const label = (id: string) => shown.get(id) ?? path(id);
   const orthographies = useQuery({
     queryKey: [
       ...desktopQueryKeys.session(props.sessionId),
@@ -84,9 +101,7 @@ export function DesktopLayerLanguageMembers(props: {
             variant="subtle"
             size="compact"
             aria-label={
-              t(locale, 'app.desktopTranscription.languageRemove') +
-              ' · ' +
-              label(member.languageId)
+              t(locale, 'app.desktopTranscription.languageRemove') + ' · ' + path(member.languageId)
             }
             disabled={
               member.languageId === props.defaultId || props.inUse.includes(member.languageId)
@@ -145,7 +160,7 @@ export function DesktopLayerLanguageMembers(props: {
               .filter((l) => filter.visible(l.id))
               .map((l) => (
                 <option key={l.id} value={l.id}>
-                  {label(l.id)}
+                  {path(l.id)}
                 </option>
               ))}
           </select>

@@ -244,6 +244,7 @@ function removeSpeakerFields(fields: Row): boolean {
 const VIDEO_MANUSCRIPT_TABLES = new Set([
   'project',
   'project_languages',
+  'project_language_display',
   'media',
   'project_assets',
   'fieldwork_metadata',

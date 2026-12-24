@@ -32,6 +32,8 @@ import type { historyState } from './sessionHistory';
 import { createDesktopClient } from './client';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
+import { ensureProjectLanguage } from './catalog';
+import { insertProjectLanguages } from './projectLanguages';
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();
@@ -613,3 +615,131 @@ it('restores ordered manuscript attachments and original bytes from a full packa
     }
   }
 });
+
+function setProjectLanguages(
+  f: Awaited<ReturnType<typeof fixture>>,
+  objectIds: string[],
+  workingIds: string[],
+) {
+  for (const id of new Set([...objectIds, ...workingIds]))
+    ensureProjectLanguage(f.db, {
+      id,
+      name: { und: id },
+      sourceType: 'user-custom',
+    });
+  insertProjectLanguages(f.db, f.project.id, {
+    objectLanguages: objectIds.map((languageId) => ({ languageId, orthographyId: null })),
+    workingLanguages: workingIds.map((languageId) => ({ languageId, orthographyId: null })),
+  });
+}
+
+it('writes import capture, reopens it, and restores the same capture and language after undo', async () => {
+  const f = await fixture();
+  setProjectLanguages(f, ['karang'], ['karang']);
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    ...f.input,
+    choice: {
+      kind: 'new',
+      information: f.input.choice.kind === 'new' ? f.input.choice.information : neverInformation(),
+      capture: {
+        locationText: 'Village gate',
+        capturePeriod: { startDate: { value: '2024-02-29', precision: 'day' } },
+      },
+    },
+  });
+  expect(saved.capture).toMatchObject({
+    locationText: 'Village gate',
+    capturePeriod: { start: { date: { value: '2024-02-29', precision: 'day' } } },
+  });
+  expect(saved.languages).toEqual([{ languageId: 'karang', orthographyId: null }]);
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id })).toEqual(saved);
+  const reopened = { ...f, db: requireDesktopSession(f.sessionId).db };
+  reopened.db.prepare('DELETE FROM project_languages WHERE project_id=?').run(f.project.id);
+  setProjectLanguages(reopened, ['karang', 'river'], ['karang']);
+  f.call('history.undo', f.request('undo'));
+  expect(() => f.call('assets.get', { assetId: saved.asset.id })).toThrow();
+  f.call('history.redo', f.request('redo'));
+  f.call('reopen');
+  const restored = f.call<AssetSnapshot>('assets.get', { assetId: saved.asset.id });
+  expect(restored.capture).toEqual(saved.capture);
+  expect(restored.languages).toEqual(saved.languages);
+});
+
+it('does not attach a language when object languages are missing or not unique', async () => {
+  const none = await fixture();
+  expect(none.call<AssetSnapshot>('assets.import', none.input).languages).toEqual([]);
+  const many = await fixture();
+  setProjectLanguages(many, ['karang', 'river'], ['working-only']);
+  expect(many.call<AssetSnapshot>('assets.import', many.input).languages).toEqual([]);
+  const working = await fixture();
+  setProjectLanguages(working, ['karang'], ['working-only']);
+  expect(working.call<AssetSnapshot>('assets.import', working.input).languages).toEqual([
+    { languageId: 'karang', orthographyId: null },
+  ]);
+  const workingOnly = await fixture();
+  setProjectLanguages(workingOnly, ['object-lang'], ['working-only']);
+  workingOnly.db.prepare("DELETE FROM project_languages WHERE role='object'").run();
+  expect(workingOnly.call<AssetSnapshot>('assets.import', workingOnly.input).languages).toEqual([]);
+});
+
+it('rejects reuse payloads that try to overwrite capture and keeps the existing record', async () => {
+  const f = await fixture();
+  const first = f.call<AssetSnapshot>('assets.import', {
+    ...f.input,
+    choice: {
+      kind: 'new',
+      information: f.input.choice.kind === 'new' ? f.input.choice.information : neverInformation(),
+      capture: { locationText: 'Keep me' },
+    },
+  });
+  const candidateId = await f.prepare();
+  expect(() =>
+    f.call('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: {
+        kind: 'reuse',
+        assetId: first.asset.id,
+        assetExpectedRevision: first.asset.metadata_revision,
+        capture: { locationText: 'Overwrite' },
+      },
+      association: null,
+    }),
+  ).toThrow('unknown asset field');
+  expect(() =>
+    f.call('assets.import', {
+      candidateId,
+      operationId: randomUUID(),
+      choice: {
+        kind: 'reuse',
+        assetId: first.asset.id,
+        assetExpectedRevision: first.asset.metadata_revision,
+        information: { displayName: 'Overwrite' },
+        languages: [{ languageId: 'karang', orthographyId: null }],
+      },
+      association: null,
+    }),
+  ).toThrow('unknown asset field');
+  const reused = f.call<AssetSnapshot>('assets.import', {
+    candidateId,
+    operationId: randomUUID(),
+    choice: {
+      kind: 'reuse',
+      assetId: first.asset.id,
+      assetExpectedRevision: first.asset.metadata_revision,
+    },
+    association: null,
+  });
+  expect(reused.asset.id).toBe(first.asset.id);
+  expect(reused.capture).toEqual(first.capture);
+  expect(reused.languages).toEqual(first.languages);
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId: first.asset.id }).capture).toEqual(
+    first.capture,
+  );
+});
+
+function neverInformation(): never {
+  throw new Error('fixture import is new');
+}

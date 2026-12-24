@@ -654,6 +654,24 @@
       ]
     },
     {
+      "scope": "desktop/project-language-display",
+      "status": "current",
+      "basis": "2026-12-24 用户确认 3B 展示名与正字法同排，取代新建语言行对应布局。展示名纯输入、正字法标准下拉、更多菜单就地添加方言或土语。登记层级使用 >。首页、文稿和资料信息读回样例保留原节点。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:12692"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:3876"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:4218"}
+      ]
+    },
+    {
+      "scope": "desktop/project-language-roles-most-specific",
+      "status": "current",
+      "basis": "2026-12-23 用户确认「按落地精稿执行」。对象语言与工作语言独立，同一路径只保留最具体节点，祖先可无角色，已有语料归属不随角色调整改写。画板 434:169637。展示名称界面留第 3B 片。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "434:169637"}
+      ]
+    },
+    {
       "scope": "desktop/project-languages-horizontal-variety-tree",
       "status": "current",
       "basis": "2026-12-15 用户选定甲版细线谱系，仅采用方言与土语分区。331:1 展示整页与关键状态，331:1857 为尺寸稿。语言 → 方言 → 土语，禁止跨级新增。父节点悬停、选中或键盘聚焦时显示加号，沿新分支就地录入，无统计与树内下拉。标准列距 320px、节点直径 9px、线宽 1px、分叉右侧支线 104px、同级土语中心距 64px。主线起点距名称末端 8px。加号显示时，名称后留 4px 放置 24×24px 按钮，主线从按钮右缘后 4px 起，分叉和子节点位置不变。父节点居首末子节点中心，竖线含两端像素。窄窗英文 140% 按长名称扩列并横向滚动。已接入项目语言页并同步 329:3568 关联状态与 308:56320 六张编辑态。采用范围仅限此分区。",
@@ -1293,6 +1311,16 @@
     }
   ],
   "retired": [
+    {
+      "replacements": [{"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:12692"}],
+      "basis": "2026-12-24 采用 3B 同排稿，清退分组、早期卡片与三版对照；正字法菜单候选核对时已不在文件中。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:4645"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:8791"}
+      ]
+    },
   {
     "nodes": [
       {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2363"},

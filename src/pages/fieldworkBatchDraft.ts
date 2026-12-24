@@ -20,6 +20,7 @@ export type Field = (typeof fields)[number];
 export type Choice = 'people' | 'genres' | 'keywords' | 'languages' | 'roles';
 export type Options = Record<Choice, Map<string, string>> & {
   languagePaths: ReadonlyMap<string, { path: string }>;
+  languageNames?: ReadonlyMap<string, string>;
 };
 export type Action = 'keep' | 'set' | 'clear' | 'add' | 'replace';
 export type Draft = {
@@ -93,7 +94,12 @@ export function present(row: Row, key: Field, options: Options, unknownLanguage:
       );
     case 'languages':
       return row.languages
-        ?.map((l) => options.languagePaths.get(l.languageId)?.path ?? unknownLanguage)
+        ?.map(
+          (l) =>
+            options.languageNames?.get(l.languageId) ??
+            options.languagePaths.get(l.languageId)?.path ??
+            unknownLanguage,
+        )
         .join(' · ');
     case 'people':
       return row.relations.people

@@ -601,7 +601,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         expect((await add.boundingBox())!.x).toEqual((await sources.boundingBox())!.x);
         await expect(fields.getByRole('button', { name: 'From source' })).toHaveCSS(
           'padding-right',
-          '12px',
+          await add.evaluate((button) => getComputedStyle(button).paddingRight),
         );
         await fields.getByRole('button', { name: 'From source' }).press('Enter');
         const previewDialog = page.getByRole('dialog', { name: 'From source' });

@@ -138,7 +138,7 @@ describe('TimelineTranslationAudioControls', () => {
     const label = again.getAttribute('aria-label') ?? '';
     expect(screen.queryByText(label)).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     const tip = screen.getByText(label);
     expect(tip.className).toBe('jieyu-icon-tip');

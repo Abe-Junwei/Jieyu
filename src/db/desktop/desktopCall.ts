@@ -137,6 +137,7 @@ import {
   splitAnalysisNode,
   submitAnalysis,
 } from './analysisRestore';
+import { assertProjectDirectoryLanguage } from './projectLanguages';
 import {
   createBridge,
   createOrthography,
@@ -993,9 +994,10 @@ const operationHandlers = {
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['orthographies.create']['check']>,
     ) =>
-      editCatalog(ctx.db, ctx.sessionId, 'orthographyCreate', 'orthography', input, () =>
-        createOrthography(ctx.db, input),
-      ),
+      editCatalog(ctx.db, ctx.sessionId, 'orthographyCreate', 'orthography', input, () => {
+        assertProjectDirectoryLanguage(ctx.db, input.languageId);
+        return createOrthography(ctx.db, input);
+      }),
   },
   'orthographies.list': {
     run: (ctx: ContractCtx, input: ReturnType<DesktopOperations['orthographies.list']['check']>) =>

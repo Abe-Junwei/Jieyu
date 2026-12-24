@@ -3,7 +3,7 @@ import { DirectoryRecovery } from './DirectoryFooter';
 import { useDirectorySave } from './useDirectorySave';
 import { useEditorFocus } from '../hooks/ui/useEditorFocus';
 import { useDirectoryDetail } from './useDirectoryDetail';
-import { languageDirectoryOptions } from './languageDirectoryOptions';
+import { languageDirectoryOptions, listedLanguages } from './languageDirectoryOptions';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { ProjectColumns } from './ProjectColumns';
 import { useRef, useState, useImperativeHandle } from 'react';
@@ -70,7 +70,7 @@ export function DesktopLanguageDirectory({
         locale,
       ).options
     : null;
-  const { options, parts, id, root } = languageDirectoryOptions(
+  const { options, parts, id, root, inDirectory } = languageDirectoryOptions(
     nodes,
     snapshot,
     selectedNode,
@@ -87,9 +87,16 @@ export function DesktopLanguageDirectory({
     model.historyVersion,
   );
   const deleting = editing.startsWith('delete/') ? editing.slice(7) : '';
-  const roots = options.filter((o) => !o.parent);
-  const index = roots.findIndex((row) => row.id === deleting);
-  const neighbor = roots[index + 1]?.id ?? roots[index - 1]?.id;
+  const rows = listedLanguages(
+    options,
+    new Set(
+      [...(snapshot?.objectLanguages ?? []), ...(snapshot?.workingLanguages ?? [])].map(
+        (row) => row.languageId,
+      ),
+    ),
+  );
+  const index = rows.findIndex((row) => row.id === deleting);
+  const neighbor = rows[index + 1]?.id ?? rows[index - 1]?.id;
   const nameSelector = 'input[name="name"]';
   const selectDetail = () => {
     directoryScroll.current = directoryRef.current?.closest('.project-info-scroll')?.scrollTop ?? 0;
@@ -103,9 +110,9 @@ export function DesktopLanguageDirectory({
     if (!key && tab === 'languages') {
       resetProfile((value) => value + 1);
       if ((deleting && (saved || !layout)) || (!saved && editing === 'register')) {
-        const target = deleting ? (saved ? neighbor : deleting) : root;
+        const target = deleting ? (saved ? neighbor : deleting) : id;
         setShowDetail(false);
-        focus(directoryRef, `[data-node="${CSS.escape(target ?? root)}"]`, '.directory-choice');
+        focus(directoryRef, `[data-node="${CSS.escape(target ?? id)}"]`, '.directory-choice');
       } else {
         setShowDetail(true);
         focus(
@@ -265,7 +272,7 @@ export function DesktopLanguageDirectory({
         {...{ tab, model, edit, layout }}
         options={navigation ?? options}
         staged={staged.map((d) => d.id)}
-        selected={tab === 'languages' && !layout ? deleting || root : id}
+        selected={tab === 'languages' && !layout ? deleting || id : id}
         directoryRef={directoryRef}
         choose={(next) => {
           if (layout && next === id) {
@@ -309,7 +316,12 @@ export function DesktopLanguageDirectory({
               back={() => setShowDetail(false)}
             />
           )}
-          {!catalog && <DirectoryPicker {...{ editing, id, selectNode, options }} />}
+          {!catalog && (
+            <DirectoryPicker
+              {...{ editing, id, selectNode }}
+              options={options.filter((o) => o.id === id || rows.includes(o))}
+            />
+          )}
           {model.recordOpen && !retrySave && (!catalog || editing === 'register') && (
             <p role="status">{t(locale, 'app.directory.stay')}</p>
           )}
@@ -346,7 +358,7 @@ export function DesktopLanguageDirectory({
           {context && tab === 'orthographies' && (
             <SchemeCatalog
               key={id + ':' + profileVersion}
-              {...{ context, parts }}
+              {...{ context, parts, inDirectory }}
               selected={selectedScheme}
               select={selectScheme}
             />

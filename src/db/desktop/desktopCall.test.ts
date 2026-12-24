@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createDesktopClient } from './client';
 import { callDesktopFixture as callDesktopSession } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
+import { createOrthography } from './catalog';
 
 const roots: string[] = [];
 
@@ -190,12 +191,12 @@ describe('desktop call', () => {
       sourceType: 'built-in-reviewed',
       iso6393: 'eng',
     }) as { id: string };
-    const orthography = callDesktopSession(session.sessionId, 'orthographies.create', {
+    const orthography = createOrthography(requireDesktopSession(session.sessionId).db, {
       languageId: language.id,
       name: { en: 'Latin' },
       scriptTag: 'Latn',
       sourceType: 'built-in-reviewed',
-    }) as { id: string };
+    });
     const parent = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
       key: 'parent',
@@ -203,6 +204,12 @@ describe('desktop call', () => {
       tierType: 'time-aligned',
       contentType: 'transcription',
     }) as { id: string };
+    for (const role of ['object', 'working'] as const)
+      requireDesktopSession(session.sessionId)
+        .db.prepare(
+          'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+        )
+        .run(language.id, role);
     const layer = callDesktopSession(session.sessionId, 'layers.create', {
       manuscriptId: manuscript.id,
       key: 'tx',

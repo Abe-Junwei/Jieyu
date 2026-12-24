@@ -16,6 +16,7 @@ import {
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { t, useLocale, type Locale } from '../i18n';
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
+import type { ShownLanguageDirectory } from './shownLanguageNames';
 
 function manuscriptFailureText(locale: Locale, error: unknown): string {
   const message = error instanceof Error ? error.message : '';
@@ -42,6 +43,7 @@ export function useDesktopManuscriptCreationController(
   const [lists, setLists] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [allowed, setAllowed] = useState<CreationLanguageLists>({ object: [], working: [] });
   const [catalog, setCatalog] = useState<CreationCatalogLanguage[]>([]);
+  const [languageDirectory, setLanguageDirectory] = useState<ShownLanguageDirectory>();
   const [mode, setMode] = useState<'existing' | 'import' | 'none'>(
     initialAsset ? 'existing' : initialMode,
   );
@@ -112,6 +114,7 @@ export function useDesktopManuscriptCreationController(
         ),
       );
       setCatalog(entries);
+      setLanguageDirectory({ nodes: languages, displays: project.languageDisplays ?? [] });
       setAllowed(initial);
       setLists(initial);
     } catch {
@@ -223,6 +226,7 @@ export function useDesktopManuscriptCreationController(
     setLists,
     allowed,
     catalog,
+    languageDirectory,
     mode,
     setMode,
     source,

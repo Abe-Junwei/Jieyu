@@ -16,7 +16,11 @@ export function prepareAnnotationImport(db: InstanceType<typeof Database>, raw: 
   const projectId = getProjectIdentity(db)?.id;
   if (projectId === undefined) throw new Error('project is missing');
   const project = readMetadata(db, 'project', projectId);
-  const lists = prepareCreationLanguages(db, { ...project, newLanguages: [] });
+  const lists = prepareCreationLanguages(db, {
+    objectLanguages: project.objectLanguages,
+    workingLanguages: project.workingLanguages,
+    newLanguages: [],
+  });
   if (
     !lists.objectLanguages.some((member) => member.languageId === fields.objectLanguageId) ||
     !lists.workingLanguages.some((member) => member.languageId === fields.workingLanguageId)

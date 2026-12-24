@@ -1,4 +1,12 @@
 import type Database from 'better-sqlite3';
+import type { LanguageDisplay } from '../../desktop/languageDisplay';
+import {
+  directoryLanguageIds,
+  parentMapFromDrafts,
+  projectDirectoryLanguageIds,
+  roleMembers,
+  rollbackRoleAfterRemoval,
+} from '../../desktop/languageRoleNormalize';
 import {
   createOrthography,
   ensureProjectLanguage,
@@ -27,6 +35,8 @@ export interface CreationLanguages {
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
   newLanguages: InlineLanguage[];
+  /** Project only. Listed languages change; the rest keep their saved setting. */
+  languageDisplays?: LanguageDisplay[];
 }
 
 /** A fresh project database has no catalog. These failures are knowable before any directory exists. */
@@ -41,10 +51,13 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
   const drafts = new Map(input.newLanguages.map((entry) => [entry.draftId, entry]));
   if (drafts.size !== input.newLanguages.length)
     throw new FreshCreationLanguageError('language draft identity is duplicated');
-  const roles = [input.objectLanguages, input.workingLanguages].map(
-    (members) => new Set(members.map((member) => member.languageId)),
+  const parentById = parentMapFromDrafts(input.newLanguages);
+  const objectLanguages = roleMembers('object', input.objectLanguages, parentById);
+  const workingLanguages = input.workingLanguages;
+  const used = directoryLanguageIds(
+    [...objectLanguages, ...workingLanguages].map((member) => member.languageId),
+    parentById,
   );
-  const used = new Set(roles.flatMap((members) => [...members]));
   const glottocodes = new Set<string>();
   for (const { draftId, parentId, varietyKind, definition } of drafts.values()) {
     if (definition.glottocode !== undefined) {
@@ -66,21 +79,12 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
     const name = definition.name.und ?? Object.values(definition.name)[0];
     if (name === undefined || name.trim() === '')
       throw new FreshCreationLanguageError('language variety name is missing');
-    if (roles.some((members) => members.has(parentId) !== members.has(draftId)))
-      throw new FreshCreationLanguageError('language variety must inherit its parent roles');
   }
   for (const languageId of used)
     if (!drafts.has(languageId)) throw new FreshCreationLanguageError('language is missing');
-}
-
-function assertInheritedVarietyRoles(parentId: string, draftId: string, lists: CreationLanguages) {
-  for (const members of [lists.objectLanguages, lists.workingLanguages]) {
-    if (
-      members.some((row) => row.languageId === parentId) !==
-      members.some((row) => row.languageId === draftId)
-    )
-      throw new Error('language variety must inherit its parent roles');
-  }
+  for (const { languageId } of input.languageDisplays ?? [])
+    if (!used.has(languageId))
+      throw new FreshCreationLanguageError('language is outside the project directory');
 }
 
 /** Called inside creation's transaction, after receipt replay has been checked. */
@@ -89,11 +93,66 @@ export function prepareCreationLanguages(
   input: CreationLanguages,
   additional: LanguageSelection[] = [],
   freshProject = false,
+  projectRoles = freshProject,
+  removedLanguageIds: ReadonlySet<string> = new Set(),
 ) {
   if (freshProject) assertFreshCreationLanguages(input);
-  const used = new Set(
-    [...input.objectLanguages, ...input.workingLanguages].map((row) => row.languageId),
+  const parentById = new Map(
+    (
+      db.prepare('SELECT id, parent_id AS parentId FROM languages').all() as {
+        id: string;
+        parentId: string | null;
+      }[]
+    ).map((row) => [row.id, row.parentId]),
   );
+  for (const draft of input.newLanguages) parentById.set(draft.draftId, draft.parentId ?? null);
+  const objectLanguages = projectRoles
+    ? roleMembers('object', input.objectLanguages, parentById, removedLanguageIds)
+    : input.objectLanguages;
+  const workingLanguages = input.workingLanguages;
+  const roleIds = [...objectLanguages, ...workingLanguages].map((row) => row.languageId);
+  const used = !projectRoles
+    ? new Set(roleIds)
+    : freshProject
+      ? directoryLanguageIds(roleIds, parentById)
+      : // A newly chosen root language joins the directory with its existing varieties.
+        projectDirectoryLanguageIds(
+          [
+            ...(
+              db.prepare('SELECT language_id AS languageId FROM project_languages').all() as {
+                languageId: string;
+              }[]
+            ).map((row) => row.languageId),
+            ...roleIds.filter((id) => (parentById.get(id) ?? null) === null),
+          ],
+          parentById,
+        );
+  if (projectRoles) {
+    for (const draft of input.newLanguages)
+      if (
+        draft.parentId === undefined &&
+        [...objectLanguages, ...workingLanguages].some((row) => row.languageId === draft.draftId)
+      )
+        used.add(draft.draftId);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const draft of input.newLanguages) {
+        if (used.has(draft.draftId) || draft.parentId === undefined) continue;
+        if (used.has(draft.parentId)) {
+          used.add(draft.draftId);
+          grew = true;
+        }
+      }
+    }
+  }
+  if (projectRoles)
+    for (const member of [...objectLanguages, ...workingLanguages])
+      if (!used.has(member.languageId))
+        throw new Error('language is outside the project directory');
+  for (const { languageId } of input.languageDisplays ?? [])
+    if (!projectRoles || !used.has(languageId) || removedLanguageIds.has(languageId))
+      throw new Error('language is outside the project directory');
   // Install parents before children even if a caller sends the local variety first.
   const registrations = [...input.newLanguages].sort(
     (a, b) => Number(a.varietyKind === 'vernacular') - Number(b.varietyKind === 'vernacular'),
@@ -128,14 +187,13 @@ export function prepareCreationLanguages(
         .prepare('SELECT variety_kind,parent_id FROM languages WHERE id=?')
         .get(parent) as
         { variety_kind: LanguageVarietyKind | null; parent_id: string | null } | undefined;
-      if (!used.has(parentId) || !row) throw Error('project parent is missing');
+      if (!row) throw Error('project parent is missing');
       if (
         varietyKind === 'dialect'
           ? row.parent_id !== null || row.variety_kind !== null || identities.has(parentId)
           : row.variety_kind !== 'dialect' || row.parent_id === null
       )
         throw Error('language variety hierarchy is invalid');
-      assertInheritedVarietyRoles(parentId, draftId, input);
     }
     db.prepare('UPDATE languages SET parent_id=?,variety_kind=? WHERE id=?').run(
       parent,
@@ -150,11 +208,18 @@ export function prepareCreationLanguages(
     ),
   );
   for (const item of input.newOrthographies ?? []) {
-    if (!usedOrthographies.has(item.draftId) || orthographies.has(item.draftId))
+    const languageId = identities.get(item.definition.languageId) ?? item.definition.languageId;
+    if (
+      orthographies.has(item.draftId) ||
+      (!projectRoles && !usedOrthographies.has(item.draftId)) ||
+      (projectRoles &&
+        (!used.has(item.definition.languageId) ||
+          db.prepare('SELECT id FROM languages WHERE id=?').get(languageId) === undefined))
+    )
       throw new Error('unused or duplicate orthography registration');
     const created = createOrthography(db, {
       ...item.definition,
-      languageId: identities.get(item.definition.languageId) ?? item.definition.languageId,
+      languageId,
     });
     orthographies.set(item.draftId, created.id);
   }
@@ -183,9 +248,59 @@ export function prepareCreationLanguages(
     }
     return result;
   };
+  const resolvedObject = resolve(objectLanguages);
+  const resolvedWorking = resolve(workingLanguages);
+  if (!projectRoles)
+    return {
+      objectLanguages: resolvedObject,
+      workingLanguages: resolvedWorking,
+      identities,
+      orthographies,
+      resolveMembers: resolve,
+    };
+  parentById.clear();
+  for (const row of db.prepare('SELECT id, parent_id AS parentId FROM languages').all() as {
+    id: string;
+    parentId: string | null;
+  }[])
+    parentById.set(row.id, row.parentId);
+  const previousRoles = {
+    object: db
+      .prepare(
+        "SELECT language_id AS languageId, orthography_id AS orthographyId FROM project_languages WHERE role='object' ORDER BY sort_order",
+      )
+      .all() as LanguageSelection[],
+    working: db
+      .prepare(
+        "SELECT language_id AS languageId, orthography_id AS orthographyId FROM project_languages WHERE role='working' ORDER BY sort_order",
+      )
+      .all() as LanguageSelection[],
+  };
+  const settle = (role: 'object' | 'working', members: LanguageSelection[]) => {
+    let next = members;
+    if (!freshProject && removedLanguageIds.size > 0) {
+      const held = [...next];
+      for (const row of previousRoles[role])
+        if (
+          removedLanguageIds.has(row.languageId) &&
+          !held.some((item) => item.languageId === row.languageId)
+        )
+          held.push(row);
+      next = rollbackRoleAfterRemoval(role, held, removedLanguageIds, parentById, (languageId) => {
+        const prior = previousRoles[role].find((row) => row.languageId === languageId);
+        return prior ?? { languageId, orthographyId: null };
+      });
+    }
+    // Callers decide which roles move onto new children; the server only enforces the object rule.
+    return roleMembers(role, next, parentById, removedLanguageIds);
+  };
   return {
-    objectLanguages: resolve(input.objectLanguages),
-    workingLanguages: resolve(input.workingLanguages),
+    objectLanguages: settle('object', resolvedObject),
+    workingLanguages: settle('working', resolvedWorking),
+    languageDisplays: (input.languageDisplays ?? []).map((row) => ({
+      ...row,
+      languageId: identities.get(row.languageId) ?? row.languageId,
+    })),
     identities,
     orthographies,
     resolveMembers: resolve,
@@ -195,23 +310,60 @@ export function prepareCreationLanguages(
 export function insertProjectLanguages(
   db: SqliteDatabase,
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ): void {
   insertLists(db, 'project_languages', 'project_id', id, lists);
 }
 export function insertManuscriptLanguages(
   db: SqliteDatabase,
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ): void {
   insertLists(db, 'manuscript_languages', 'manuscript_id', id, lists);
 }
+/** ADR-0204: only project-directory languages (roles, their ancestors and registered varieties) take new orthographies. */
+export function assertProjectDirectoryLanguage(db: SqliteDatabase, languageId: string): void {
+  if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(languageId) === undefined)
+    throw new Error('language is missing');
+  const parentById = new Map(
+    (
+      db.prepare('SELECT id, parent_id AS parentId FROM languages').all() as {
+        id: string;
+        parentId: string | null;
+      }[]
+    ).map((row) => [row.id, row.parentId]),
+  );
+  const roles = (
+    db.prepare('SELECT language_id AS languageId FROM project_languages').all() as {
+      languageId: string;
+    }[]
+  ).map((row) => row.languageId);
+  if (!projectDirectoryLanguageIds(roles, parentById).has(languageId))
+    throw new Error('language is outside the project directory');
+}
+
+/** New citations use current project roles. Existing citations and this write's registrations stay. */
+export function assertSelectableLanguage(
+  db: SqliteDatabase,
+  languageId: string,
+  retained: ReadonlySet<string>,
+  registering: ReadonlySet<string> = new Set(),
+): void {
+  if (db.prepare('SELECT 1 FROM languages WHERE id=?').get(languageId) === undefined)
+    throw new Error('language is missing');
+  if (retained.has(languageId) || registering.has(languageId)) return;
+  if (
+    db.prepare('SELECT 1 FROM project_languages WHERE language_id=?').get(languageId) === undefined
+  )
+    throw new Error('language is not a current project role');
+}
+
 function insertLists(
   db: SqliteDatabase,
   table: 'project_languages' | 'manuscript_languages',
   owner: 'project_id' | 'manuscript_id',
   id: string,
-  lists: Omit<CreationLanguages, 'newLanguages'>,
+  lists: Pick<CreationLanguages, 'objectLanguages' | 'workingLanguages'>,
 ) {
   const insert = db.prepare(
     `INSERT INTO ${table} (${owner},role,language_id,orthography_id,sort_order) VALUES (?,?,?,?,?)`,

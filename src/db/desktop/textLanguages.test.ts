@@ -72,6 +72,10 @@ function setup(body = 'ab cd') {
     l.id,
     'second-language',
   );
+  for (const role of ['object', 'working'] as const)
+    db.prepare(
+      'INSERT OR IGNORE INTO project_languages(project_id,language_id,role,sort_order) SELECT id,?,?,1 FROM project',
+    ).run('second-language', role);
   const languageId = (
     db.prepare('SELECT language_id FROM layers WHERE id=?').get(l.id) as { language_id: string }
   ).language_id;

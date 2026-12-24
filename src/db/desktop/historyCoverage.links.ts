@@ -235,6 +235,29 @@ export const coverageScenarios = {
     expect(test.capture()).toEqual(after);
     test.replay(saved);
   },
+  'assets.import|capture-language|desktop:call': async (verify, endpoint: Endpoint = 'jump') => {
+    const f = fixture();
+    const input = {
+      candidateId: await candidate(f),
+      operationId: 'capture-language',
+      choice: {
+        kind: 'new',
+        information: { displayName: 'Image' },
+        capture: { locationText: 'Village gate' },
+      },
+      association: null,
+    };
+    const test = change(f, input, [], endpoint, null, []);
+    const saved = verify(test.effect) as AssetSnapshot;
+    expect(saved.capture?.locationText).toBe('Village gate');
+    expect(saved.languages).toEqual([
+      { languageId: 'synthetic-fixture-language', orthographyId: null },
+    ]);
+    const after = test.capture();
+    expect(f.call('assets.import', input)).toEqual(saved);
+    expect(test.capture()).toEqual(after);
+    test.replay(saved);
+  },
   'assets.import|new-linked|desktop:call': async (verify, endpoint: Endpoint = 'jump') => {
     const f = fixture(),
       a = target(f.a);

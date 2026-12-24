@@ -256,8 +256,7 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
   const sidePaneMessages = getSidePaneSidebarMessages(locale);
   const { showToast } = useToast();
   const notifyLibraryBackup = useCallback(
-    (message: string, variant: 'success' | 'error') =>
-      showToast(message, variant, variant === 'error' ? 0 : undefined),
+    (message: string, variant: 'success' | 'error') => showToast(message, variant),
     [showToast],
   );
   const exportLibraryBackup = useLibraryBackupExport({ locale, notify: notifyLibraryBackup });
@@ -421,7 +420,6 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
         showToast(
           tf(locale, 'transcription.projectHub.previewFailed', { message: detail }),
           'error',
-          0,
         );
       } finally {
         setPreviewBusy(false);
@@ -660,7 +658,6 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
       showToast(
         tf(locale, 'transcription.projectHub.timeMappingDialogSaveFailed', { message: detail }),
         'error',
-        0,
       );
     }
   }, [activeTextTimeMapping, locale, onApplyTextTimeMapping, showToast]);
@@ -676,14 +673,13 @@ export function LeftRailProjectHub(props: LeftRailProjectHubProps) {
       showToast(
         tf(locale, 'transcription.projectHub.timeMappingDialogSaveFailed', { message: detail }),
         'error',
-        0,
       );
     }
   }, [locale, onApplyTextTimeMapping, showToast]);
 
   const closeMenu = useCallback(() => setIsOpen(false), []);
   const notifyDocumentError = useCallback(
-    (message: string) => showToast(message, 'error', 0),
+    (message: string) => showToast(message, 'error'),
     [showToast],
   );
   const { menu: documentMenu, dialog: documentDialog } = useAnnotationDocumentMenu({

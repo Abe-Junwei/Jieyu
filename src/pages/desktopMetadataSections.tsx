@@ -7,6 +7,7 @@ import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { FormField } from '../components/ui/FormField';
 import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
+import { lowestObjectMembers } from './desktopMetadataDraft';
 import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { MetadataKind, OverviewManuscript } from '../app/desktopProjectReadPageAccess';
@@ -110,6 +111,7 @@ export function desktopMetadataSections({
         change={model.setLists}
         disabled={disabled}
         validate={model.validationAttempt > 0}
+        directory={{ nodes: model.nodes, displays: model.displays ?? [] }}
       />
     ) : (
       <>
@@ -146,7 +148,15 @@ export function desktopMetadataSections({
                 definitions: model.languageDefinitions.filter((item) => item.required),
               }}
               disabled={disabled}
-              onChange={(next) => model.setLists((previous) => ({ ...previous, [role]: next }))}
+              onChange={(next) =>
+                model.setLists((previous) => ({
+                  ...previous,
+                  [role]:
+                    role === 'object'
+                      ? lowestObjectMembers(next, model.nodes, model.catalog)
+                      : next,
+                }))
+              }
               onRegister={() => onRegister(role)}
             />
           </div>

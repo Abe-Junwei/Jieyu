@@ -24,7 +24,7 @@ export const packages50 = { jyt: archive.jyt!, jym: archive.jym!, daily: archive
 export async function readers50() {
   vi.resetModules();
   // Format 50 has no conversion source column. Assert its historical column
-  // contract in this synthetic reader, keeping the real 53 reader strict.
+  // contract in this synthetic reader, keeping the real 54 reader strict.
   vi.doMock('../../src/db/desktop/conversionSource', () => ({
     assertConversionIntegrity(db: import('better-sqlite3').Database) {
       const columns = db.pragma('table_info(layers)') as { name: string }[];

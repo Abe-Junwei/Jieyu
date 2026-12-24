@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ProjectLanguage } from '../../src/db/desktop/catalog';
+import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import {
   launch,
   stubFolderDialog,
@@ -74,6 +75,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         input,
       );
       expect(created).toMatchObject({ id: input.id, iso6393: null, glottocode: null });
+      const project = await desktopCall<{ id: string }>(page, session, 'project.get', {});
+      const projectMeta = await desktopCall<MetadataSnapshot>(
+        page,
+        session,
+        'project.metadata.get',
+        { id: project.id },
+      );
+      await desktopCall(page, session, 'project.metadata.update', {
+        id: project.id,
+        operationId: randomUUID(),
+        expectedRevision: projectMeta.revision,
+        patch: {
+          objectLanguages: [
+            ...projectMeta.objectLanguages,
+            { languageId: input.id, orthographyId: null },
+          ],
+          workingLanguages: [
+            ...projectMeta.workingLanguages,
+            { languageId: input.id, orthographyId: null },
+          ],
+        },
+      });
       const request = {
         operationId: randomUUID(),
         title: { und: 'Text' },

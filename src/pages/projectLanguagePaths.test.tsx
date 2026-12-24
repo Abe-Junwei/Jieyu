@@ -49,15 +49,16 @@ function setup() {
     },
     ...locals,
   ];
-  const members = newLanguages.map((row) => ({ languageId: row.draftId }));
+  // ADR-0204: one role per path; Hill keeps the working role so it stays selectable.
+  const localRoles = locals.map((row) => ({ languageId: row.draftId }));
   createConfiguredProject(db, {
     operationId: 'create',
     projectId: 'project',
     authorizedTarget: folder,
     title: { und: 'Choices' },
     newLanguages,
-    objectLanguages: members,
-    workingLanguages: members,
+    objectLanguages: localRoles,
+    workingLanguages: [{ languageId: 'dialect' }],
   });
   const field = createDefinition(db, {
     targetType: 'project',
@@ -84,15 +85,15 @@ it('keeps distinct language identities and long prefixes in metadata, people, re
   const { sessionId, host, client, field } = setup();
   const nodes = await client.listLanguages(sessionId);
   const entries = await metadataCatalog(nodes, [], 'en-US', host, []);
-  const first = 'Root > Hill > River · #common-AA';
-  const second = 'Root > Hill > River · #common-AB';
+  const first = 'Root › Hill › River · #common-AA';
+  const second = 'Root › Hill › River · #common-AB';
   expect(entries.find((item) => item.draftId === 'common-AB')).toMatchObject({
     label: second,
     definition: { name: { und: 'River' } },
   });
   const detail = await client.participantDetail(sessionId, null);
   expect(detail.languages.find((item) => item.id === 'common-AB')).toMatchObject({
-    label: 'Root > Hill > River · #common-AB',
+    label: 'Root › Hill › River · #common-AB',
     aliases: expect.arrayContaining(['Valley']),
   });
   const references = await client.searchCustomReferences(sessionId, {
@@ -131,14 +132,14 @@ it('selects multiple existing project languages and distinguishes same-named var
   fireEvent.click(open);
   const checkbox = (name: RegExp) => screen.getByRole('checkbox', { name });
   expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-  expect(screen.getAllByRole('checkbox', { name: /Root > Hill > River/ })).toHaveLength(2);
+  expect(screen.getAllByRole('checkbox', { name: /Root › Hill › River/ })).toHaveLength(2);
   fireEvent.click(checkbox(/common-AA/));
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(open);
   expect(checkbox(/common-AA/)).not.toBeChecked();
   fireEvent.click(checkbox(/common-AB/));
-  fireEvent.click(checkbox(/^Root > Hill$/));
+  fireEvent.click(checkbox(/^Root › Hill$/));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   expect(change).toHaveBeenCalledTimes(1);
@@ -150,10 +151,9 @@ it('selects multiple existing project languages and distinguishes same-named var
   );
   view.rerender(ui('common-AB'));
   expect(screen.queryByRole('searchbox')).toBeNull();
-  expect(screen.getByText(/River · #common-AB/)).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: /Remove · Root > Hill > River · #common-AB/ }),
-  ).toBeEnabled();
+  expect(screen.getByText('River')).toBeVisible();
+  expect(screen.queryByText(/River · #common-AB/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Remove · River' })).toBeEnabled();
   expect(screen.queryByRole('combobox')).toBeNull();
   fireEvent.click(open);
   expect(checkbox(/common-AB/)).toBeChecked();
@@ -166,7 +166,7 @@ it('uses codes before ID hints, preserves parent distinctions and terminates on 
     { id: 'C', parentId: 'B', label: 'Child / IPA' },
     { id: 'D', parentId: 'D', label: 'Loop' },
   ]);
-  expect(paths.get('C')?.path).toBe('Root · aaa · abcd1235 > Child / IPA');
+  expect(paths.get('C')?.path).toBe('Root · aaa · abcd1235 › Child / IPA');
   expect(paths.get('D')?.path).toBe('Loop');
 });
 
@@ -199,7 +199,7 @@ it('hides document schemes and preserves hidden bindings during multi-selection 
     </LocaleProvider>
   );
   const view = render(ui(original));
-  const remove = await screen.findByRole('button', { name: /Remove .*common-AA/ });
+  const remove = await screen.findByRole('button', { name: 'Remove · River' });
   expect(screen.queryByRole('combobox')).toBeNull();
   fireEvent.click(remove);
   expect(change).toHaveBeenCalledWith([original[1]]);

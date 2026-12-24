@@ -1,6 +1,8 @@
 import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
 import type Database from 'better-sqlite3';
+import type { LanguageDisplay } from '../../desktop/languageDisplay';
+import { readLanguageDisplays, writeLanguageDisplays } from './languageDisplay';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
 import {
@@ -24,6 +26,8 @@ export interface MetadataSnapshot {
   readonly source?: { assetId: string; displayName: string } | null;
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
+  /** Project snapshots only. A language without a row is shown by its root language name. */
+  languageDisplays?: LanguageDisplay[];
   fieldValues: Record<string, unknown>;
   definitionRevisions: Record<string, number>;
 }
@@ -77,6 +81,7 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
     description: row.description,
     objectLanguages: role('object'),
     workingLanguages: role('working'),
+    ...(kind === 'project' ? { languageDisplays: readLanguageDisplays(db, id) } : {}),
     fieldValues: Object.fromEntries(
       values.map((value) => [value.definition_id, JSON.parse(value.value_json) as unknown]),
     ),
@@ -150,26 +155,21 @@ export function assertLanguageRemoval(
   retiringRegistrations?: ReadonlySet<string>,
 ): void {
   if (before.kind === 'project') {
-    const retained = new Set(
-      [...after.objectLanguages, ...after.workingLanguages].map((row) => row.languageId),
-    );
-    // A single undo can retire both a dialect and its local varieties. Any surviving child still blocks it.
+    // Role changes keep directory nodes and corpus citations. Only retiring a registration checks references.
     const retiring = JSON.stringify([...(retiringRegistrations ?? [])]);
-    for (const { languageId } of [...before.objectLanguages, ...before.workingLanguages]) {
+    for (const languageId of retiringRegistrations ?? []) {
       if (
-        !retained.has(languageId) &&
         db
           .prepare(
             `SELECT 1 WHERE EXISTS(SELECT 1 FROM fieldwork_asset_languages WHERE language_id=?1)
- OR EXISTS(SELECT 1 FROM languages WHERE (parent_id=?1 AND (?2=0 OR id NOT IN (SELECT value FROM json_each(?3)))) OR (?2=0 AND id=?1 AND parent_id IS NOT NULL))
- OR (?2=1 AND (EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
+ OR EXISTS(SELECT 1 FROM languages WHERE parent_id=?1 AND id NOT IN (SELECT value FROM json_each(?2)))
+ OR EXISTS(SELECT 1 FROM layer_languages WHERE language_id=?1)
  OR EXISTS(SELECT 1 FROM manuscript_languages WHERE language_id=?1)
- OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)))`,
+ OR EXISTS(SELECT 1 FROM orthographies o JOIN orthography_bridges b ON o.id IN (b.source_orthography_id,b.target_orthography_id) WHERE o.language_id=?1)`,
           )
           .get({
             1: languageId,
-            2: retiringRegistrations?.has(languageId) === true ? 1 : 0,
-            3: retiring,
+            2: retiring,
           }) !== undefined
       )
         throw Error('metadata language is in use');
@@ -207,6 +207,8 @@ export function writeMetadataSnapshot(
     target.id,
     target,
   );
+  if (target.kind === 'project')
+    writeLanguageDisplays(db, target.id, target.languageDisplays ?? []);
   db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
     target.kind,
     target.id,

@@ -16,6 +16,7 @@ import {
   dashboardRecording,
   dashboardTitle,
 } from './desktopDashboardDisplay';
+import { shownLanguageNames, type ShownLanguageDirectory } from './shownLanguageNames';
 
 export function DesktopDashboardContent({
   selection,
@@ -25,9 +26,11 @@ export function DesktopDashboardContent({
   onInfo,
   host,
   sessionId,
+  languageDirectory,
 }: {
   selection?: DashboardSelection | undefined;
   items: OverviewManuscript[];
+  languageDirectory?: ShownLanguageDirectory | undefined;
   view: ProjectContentView;
   onOpen: (item: OverviewManuscript) => void;
   onInfo: (item: OverviewManuscript) => void;
@@ -35,6 +38,17 @@ export function DesktopDashboardContent({
   sessionId: string;
 }) {
   const locale = useLocale();
+  const manuscriptLanguages = (item: OverviewManuscript) => {
+    const entries = item.languages?.object ?? [];
+    const shown = shownLanguageNames(
+      languageDirectory,
+      entries.map((entry) => entry.languageId),
+      locale,
+    );
+    return entries
+      .map((entry) => shown.get(entry.languageId) ?? dashboardTitle(entry.name, locale))
+      .join('、');
+  };
   const dateFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: view === 'cards' ? 'short' : 'medium',
     timeStyle: 'short',
@@ -118,11 +132,7 @@ export function DesktopDashboardContent({
             onMenu={(target, x, y) => showMenu(item, target, x, y)}
           >
             <div className="dashboard-entry-info">
-              <p>
-                {item.languages?.object
-                  .map((entry) => dashboardTitle(entry.name, locale))
-                  .join('、') || t(locale, 'app.workspace.languageUnknown')}
-              </p>
+              <p>{manuscriptLanguages(item) || t(locale, 'app.workspace.languageUnknown')}</p>
               {(view === 'list' ||
                 (item.recording && item.recording.availability !== 'available')) && (
                 <p>{dashboardRecording(item, locale)}</p>

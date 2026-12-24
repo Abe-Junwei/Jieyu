@@ -146,7 +146,7 @@ export function useDesktopTranscriptionAutoSegmentController(input: Input) {
           await latest.current.refresh();
         } catch {
           if (current())
-            showToast(t(locale, 'app.desktopTranscription.autoSegmentUnrefreshed'), 'error');
+            showToast(t(locale, 'app.desktopTranscription.autoSegmentUnrefreshed'), 'error', 0);
           return;
         }
       }
@@ -175,6 +175,7 @@ export function useDesktopTranscriptionAutoSegmentController(input: Input) {
               : 'transcription.projectMedia.vadFailed',
           ),
           'error',
+          error instanceof Error && error.message === EDIT_OUTCOME_UNKNOWN ? 0 : undefined,
         );
       }
     } finally {

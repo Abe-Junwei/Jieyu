@@ -4,6 +4,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
 import { CreationStamp } from './desktopMetadataSections';
+import { shownLanguageNames } from './shownLanguageNames';
 import {
   dashboardProjectProgress,
   dashboardRecordingDuration,
@@ -20,10 +21,19 @@ export function ContentRows({
 }) {
   const locale = useLocale();
   const counts = data.contentCounts;
-  const names = (role: 'object' | 'working') =>
-    new Intl.ListFormat(locale, { style: 'narrow' }).format(
-      data.project.languages?.[role].map((entry) => dashboardTitle(entry.name, locale)) ?? [],
-    ) || t(locale, 'app.workspace.languageUnknown');
+  const names = (role: 'object' | 'working') => {
+    const entries = data.project.languages?.[role] ?? [];
+    const shown = shownLanguageNames(
+      data.languageDirectory,
+      entries.map((entry) => entry.languageId),
+      locale,
+    );
+    return (
+      new Intl.ListFormat(locale, { style: 'narrow' }).format(
+        entries.map((entry) => shown.get(entry.languageId) ?? dashboardTitle(entry.name, locale)),
+      ) || t(locale, 'app.workspace.languageUnknown')
+    );
+  };
   const { manuscripts, progress } = data;
   const recordings = manuscripts.filter((m) => m.kind === 'recording-transcription').length;
   const texts = manuscripts.filter((m) => m.kind === 'text').length;

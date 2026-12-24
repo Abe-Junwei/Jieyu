@@ -71,7 +71,11 @@ export function useMetadataFormDraft(
     setLocation(folder);
     setLanguageDefinitions(fields.filter((field) => field.targetType === 'language'));
     setDefinitions(fields.filter((field) => field.targetType === kind));
-    setDirectory({ nodes: languages, schemes: orthographies });
+    setDirectory({
+      nodes: languages,
+      schemes: orthographies,
+      displays: (project ?? next).languageDisplays,
+    });
     if (preserve && snapshot) {
       if (next.revision !== preserve.revision) {
         setConflict(next);

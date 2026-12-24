@@ -4,10 +4,12 @@ import { metadataLists } from './desktopMetadataDraft';
 import { useLanguageExtensions } from '../hooks/desktop/useLanguageExtensions';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { useLanguageRemoval } from './useLanguageRemoval';
+import { useDirectoryDisplay } from './useDirectoryDisplay';
 import { useLayoutEffect, useState } from 'react';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { LanguageVarietyKind, ProfileChange } from '../app/desktopProjectReadPageAccess';
 import { bindingChanges } from './languageDirectoryOptions';
+import { replanRole } from '../desktop/languageRoleNormalize';
 
 export type Draft = {
   id: string;
@@ -29,8 +31,13 @@ function varietyView({ model, language, rootId }: DirectoryContext) {
   return { root, children, dialects, locals, visible };
 }
 
-export function useLanguageDraft(context: DirectoryContext, research: boolean) {
+export function useLanguageDraft(
+  context: DirectoryContext,
+  research: boolean,
+  registeredName: string,
+) {
   const { model, language, client, sessionId, run } = context;
+  const display = useDirectoryDisplay(context, registeredName);
   // Saving the directory must not commit pending edits in the project form.
   const [baseline, setBaseline] = useState(model.snapshot);
   const [lists, setLists] = useState(() =>
@@ -45,13 +52,18 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     const next = mergeDirectoryLists(baseline, snapshot, catalog, lists, () => {
       conflict = true;
     });
-    if (conflict) {
+    const setting = (data: typeof snapshot) =>
+      data.languageDisplays?.find((row) => row.languageId === language.id);
+    if (
+      conflict ||
+      (display?.change && JSON.stringify(setting(baseline)) !== JSON.stringify(setting(snapshot)))
+    ) {
       setConflict(snapshot);
       return;
     }
     setBaseline(snapshot);
     setLists(next);
-  }, [snapshot, baseline, catalog, lists, setConflict]);
+  }, [snapshot, baseline, catalog, lists, setConflict, display?.change, language.id]);
   const [basicDirty, setProfileDirty] = useState(false);
   const extensions = useLanguageExtensions(language, model.languageDefinitions);
   const profileDirty = basicDirty || extensions.dirty;
@@ -75,6 +87,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     validationAttempt,
   };
   const dirty =
+    !!display?.change ||
     profileDirty ||
     bindingChanges(local, language.id).defaultsChanged ||
     !!drafts.length ||
@@ -85,22 +98,21 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
   }, [dirty, research, setRecordOpen]);
   const save = (change: Extract<ProfileChange, { action: 'profile' }>) => {
     if (research) return context.save(change);
+    if (display?.change && display.validate(display.value)) return;
     if (baseline !== snapshot || model.conflict) return;
     if (removal.disabled || !snapshot || !dirty || language.revision === undefined) return;
-    const members = (role: 'object' | 'working') => {
-      const rows = visible(role).map((row) => ({
-        languageId: row.language.draftId,
-        orthographyId: row.orthographyId,
-      }));
-      const assigned = new Set(rows.map((row) => row.languageId));
-      for (const draft of drafts) {
-        if (assigned.has(draft.parentId)) {
-          assigned.add(draft.id);
-          rows.push({ languageId: draft.id, orthographyId: null });
-        }
-      }
-      return rows;
-    };
+    const members = (role: 'object' | 'working') =>
+      replanRole<{ languageId: string; orthographyId: string | null }>(
+        role,
+        lists[role].map((row) => ({
+          languageId: row.language.draftId,
+          orthographyId: row.orthographyId,
+        })),
+        new Set(removed),
+        model.nodes,
+        drafts.map((draft) => ({ draftId: draft.id, parentId: draft.parentId })),
+        (languageId) => ({ languageId, orthographyId: null }),
+      );
     const objectLanguages = members('object'),
       workingLanguages = members('working');
     if (
@@ -117,6 +129,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     const patch = {
       objectLanguages,
       workingLanguages,
+      ...(display?.change ? { languageDisplays: [display.change] } : {}),
       ...(profileDirty
         ? {
             languageProfile: {
@@ -159,6 +172,7 @@ export function useLanguageDraft(context: DirectoryContext, research: boolean) {
     removal,
     local: { ...context, model: local },
     save,
+    display,
     dirty,
     setProfileDirty,
     extensions,

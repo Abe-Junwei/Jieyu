@@ -10,6 +10,7 @@ import { t, useLocale } from '../i18n';
 import { useLocalStorage } from '../hooks/ui/useLocalStorage';
 import { CreationStamp } from './desktopMetadataSections';
 import { dashboardTitle } from './desktopDashboardDisplay';
+import { shownLanguageNames } from './shownLanguageNames';
 import { ContentRows } from './ProjectBasicInfo';
 import { ProjectModuleSummaries, type SummaryData } from './ProjectModuleSummaries';
 import { ProjectColumns } from './ProjectColumns';
@@ -75,10 +76,25 @@ export function ProjectInfoDetails({
   const missing = model.validationAttempt > 0 && !model.name.trim();
   const name = dashboardTitle(snapshot.title, locale);
   const working = t(locale, 'app.workspace.workingLanguages');
-  const labels = (role: 'objectLanguages' | 'workingLanguages') =>
-    snapshot[role]
-      .map((row) => model.catalog.find((l) => l.draftId === row.languageId)?.label)
+  const shownNames = (ids: string[]) =>
+    shownLanguageNames(
+      { nodes: model.nodes, displays: snapshot.languageDisplays ?? [] },
+      ids,
+      locale,
+    );
+  const labels = (role: 'objectLanguages' | 'workingLanguages') => {
+    const ids = snapshot[role].map((row) => row.languageId);
+    const shown = shownNames(ids);
+    return ids
+      .map((id) => shown.get(id) ?? model.catalog.find((l) => l.draftId === id)?.label)
       .join(' · ');
+  };
+  const workingCaption = () => {
+    const shown = shownNames(model.lists.working.map((row) => row.language.draftId));
+    return model.lists.working
+      .map((row) => shown.get(row.language.draftId) ?? row.language.label)
+      .join(' · ');
+  };
   return (
     <ProjectColumns catalog narrowDetail width={width ?? undefined} setWidth={setWidth}>
       <aside className="info-index">
@@ -177,11 +193,7 @@ export function ProjectInfoDetails({
                 locale={locale}
               />
             </FormDisclosure>
-            <FormDisclosure
-              title={working}
-              initial
-              caption={model.lists.working.map((row) => row.language.label).join(' · ')}
-            >
+            <FormDisclosure title={working} initial caption={workingCaption()}>
               <div className="info-working">
                 <WorkingLanguages model={model} disabled={disabled} />
                 <PanelButton

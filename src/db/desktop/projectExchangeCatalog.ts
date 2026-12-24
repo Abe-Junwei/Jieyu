@@ -121,6 +121,7 @@ export function projectManuscriptCatalog(tables: Tables, scope: 'all' | 'used' =
   tables.speakers = keepIds(tables.speakers, speakers);
   for (const name of [
     'project_languages',
+    'project_language_display',
     'language_display_names',
     'language_aliases',
     'language_catalog_history',

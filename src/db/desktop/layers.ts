@@ -7,6 +7,7 @@ import { writeRequiredFieldValues } from './customFields';
 import { insertHostLinks } from './layerHosts';
 import { readStringMap } from './stringMap';
 import { insertLayerLanguageMembers, type LayerLanguageMember } from './layerLanguages';
+import { assertSelectableLanguage } from './projectLanguages';
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
@@ -106,7 +107,11 @@ interface LayerRow {
   updated_at: string;
 }
 
-export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
+export function createLayer(
+  db: SqliteDatabase,
+  input: LayerCreate,
+  retainedLanguages: ReadonlySet<string> = new Set(),
+): Layer {
   rejectPendingSourceEdit(db, input.manuscriptId);
   if (
     input.tierType === 'time-aligned' &&
@@ -130,6 +135,8 @@ export function createLayer(db: SqliteDatabase, input: LayerCreate): Layer {
   const id = randomUUID();
   const now = new Date().toISOString();
   const write = db.transaction(() => {
+    for (const member of members)
+      assertSelectableLanguage(db, member.languageId, retainedLanguages);
     db.prepare(
       `INSERT INTO layers (
         id, manuscript_id, key, name_json, tier_type, content_type,

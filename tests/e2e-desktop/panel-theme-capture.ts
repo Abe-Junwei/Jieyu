@@ -79,9 +79,8 @@ export async function capturePanelThemes(
             : el.querySelectorAll<HTMLElement>('input, select, textarea, button, [tabindex]');
           const probe = document.createElement('span');
           probe.style.outline = '1.5px solid var(--focus-color)';
-          probe.style.outlineOffset = '-1.5px';
           document.body.append(probe);
-          const { outline: expected, outlineOffset: inset } = getComputedStyle(probe);
+          const { outline: expected } = getComputedStyle(probe);
           probe.remove();
           const results = [];
           for (const node of controls) {
@@ -112,11 +111,9 @@ export async function capturePanelThemes(
               )
                 ? expected
                 : undefined,
-              expectedOffset: node.matches('button.directory-tree-toggle')
-                ? inset
-                : node.matches('.project-info-page .desktop-tabs-underline button')
-                  ? '-4px'
-                  : '2px',
+              expectedOffset: node.matches('.project-info-page .desktop-tabs-underline button')
+                ? '-4px'
+                : '2px',
               shadow: style.boxShadow,
               invalid: node.getAttribute('aria-invalid'),
             });

@@ -370,4 +370,25 @@ describe('desktop project close and synchronized video', () => {
       expect(flags.desktopVideoAnnotationEnabled).toBe(proxy);
     },
   );
+
+  it.each([
+    ['', false],
+    ['0', false],
+    ['false', false],
+    ['1', true],
+  ] as const)('asset import fields %s', async (value, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({
+      VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED: value,
+    });
+    expect(flags.desktopAssetImportFieldsEnabled).toBe(expected);
+  });
+
+  it.each([
+    ['', false],
+    ['false', false],
+    ['1', true],
+  ] as const)('language display %s', async (value, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({ VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: value });
+    expect(flags.desktopLanguageDisplayEnabled).toBe(expected);
+  });
 });

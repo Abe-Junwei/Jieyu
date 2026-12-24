@@ -148,7 +148,8 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
         { time },
       ),
     draftSavedMessage: t(props.locale, 'app.desktopTranscription.draftSaved'),
-    notify: (message, tone) => toast.showToast(message, tone ?? 'error'),
+    notify: (message, tone, persist) =>
+      toast.showToast(message, tone ?? 'error', persist === true ? 0 : undefined),
     focusUnit: (unitId) =>
       restoreTimelineOpener(props.tierRootRef?.current, focus?.layerId ?? props.layerId, unitId),
     createRoute: { layers: props.allLayers ?? props.layers ?? [], links: props.links ?? [] },

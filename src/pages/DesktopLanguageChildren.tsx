@@ -1,6 +1,7 @@
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { useRef, useState } from 'react';
 import { removedNames, type Draft, type useLanguageDraft } from './useLanguageDraft';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -21,6 +22,11 @@ import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { FormDisclosure } from '../components/ui/FormDisclosure';
 import { DirectoryInput } from './DirectoryInput';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
+import {
+  directoryLanguageIds,
+  isLanguageAncestor,
+  parentMapFromNodes,
+} from '../desktop/languageRoleNormalize';
 
 type Node = DirectoryContext['model']['nodes'][number];
 const trigger = (draft: Draft) =>
@@ -53,15 +59,32 @@ export function DesktopLanguageChildren({
     ],
     locale,
   );
-  const title = (n: Node) => paths.get(n.id)!.label;
+  const shown = shownLanguageNames(
+    { nodes: model.nodes, displays: model.snapshot?.languageDisplays ?? [] },
+    model.nodes.map((node) => node.id),
+    locale,
+  );
+  const registered = (n: Node) => paths.get(n.id)!.label;
+  const title = (n: Node) => shown.get(n.id) ?? registered(n);
   const accessible = (id: string) => {
     const current = paths.get(id)!;
     return [...paths.values()].some((item) => item.id !== id && item.label === current.label)
       ? current.path
       : current.label;
   };
+  const parentById = parentMapFromNodes([
+    ...model.nodes,
+    ...drafts.map((draft) => ({ id: draft.id, parentId: draft.parentId })),
+  ]);
+  const roleIds = [
+    ...(model.snapshot?.objectLanguages ?? []),
+    ...(model.snapshot?.workingLanguages ?? []),
+    ...model.lists.object.map((row) => ({ languageId: row.language.draftId })),
+    ...model.lists.working.map((row) => ({ languageId: row.language.draftId })),
+  ].map((row) => row.languageId);
+  const directoryIds = directoryLanguageIds(roleIds, parentById);
   const assigned = (id: string) =>
-    [...model.lists.object, ...model.lists.working].some((row) => row.language.draftId === id);
+    directoryIds.has(id) || roleIds.some((roleId) => isLanguageAncestor(roleId, id, parentById));
   const blocked = (id: string) =>
     model.nodes.some((n) => n.parentId === id) || drafts.some((d) => d.parentId === id)
       ? t(locale, 'app.directory.hasChildren')
@@ -167,15 +190,16 @@ export function DesktopLanguageChildren({
     const canAdd = editable && (dialect || n.varietyKind === 'dialect');
     const hasChildren = !!(nested.length || leaves.length || group.length);
     const name = current ? rootName : title(n);
+    const identity = registered(n);
     const label = dialect
       ? t(locale, 'app.directory.addDialect')
       : current
         ? t(locale, 'app.directory.addVernacular')
-        : tf(locale, 'app.creation.localFor', { name });
+        : tf(locale, 'app.creation.localFor', { name: identity });
     return (
       <LanguageBranch
         key={n.id}
-        group={name}
+        group={identity}
         active={!!open || pending || (current && !hasChildren)}
         label={
           <>
@@ -225,7 +249,7 @@ export function DesktopLanguageChildren({
           <>
             {nested.map((child) => branch(child))}
             {leaves.map((child) => branch(child))}
-            {group.map((draft, index) => field(draft, index, name))}
+            {group.map((draft, index) => field(draft, index, identity))}
           </>
         )}
       </LanguageBranch>

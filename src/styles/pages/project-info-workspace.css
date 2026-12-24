@@ -98,9 +98,7 @@
   gap: 12px;
 }
 .info-workspace .directory aside .directory-tree-row {
-  padding-inline-start: calc(
-    var(--project-inset) - 24px + attr(data-depth type(<integer>), 0) * 24px
-  );
+  padding-inline-start: var(--project-inset);
 }
 .info-workspace .directory-node {
   padding: 0;
