@@ -29,7 +29,7 @@ describe('OralClipList', () => {
     fireEvent.pointerEnter(playlist);
     expect(screen.queryByText('播放清单')).toBeNull();
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(700);
     });
     expect(screen.getByText('播放清单').className).toBe('jieyu-icon-tip');
     vi.useRealTimers();
