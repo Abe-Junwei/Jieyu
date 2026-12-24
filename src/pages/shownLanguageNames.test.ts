@@ -1,5 +1,4 @@
-import { afterEach, beforeAll, expect, it } from 'vitest';
-import { featureFlags } from '../ai/config/featureFlags';
+import { beforeAll, expect, it } from 'vitest';
 import { preloadLocaleDictionary } from '../i18n';
 import { shownLanguageNames } from './shownLanguageNames';
 
@@ -10,21 +9,10 @@ const directory = {
   ],
   displays: [{ languageId: 'karang', mode: 'custom' as const, customValue: 'Kareng' }],
 };
-const enabled = featureFlags.desktopLanguageDisplayEnabled;
 beforeAll(() => preloadLocaleDictionary('en-US'));
-afterEach(() => {
-  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: enabled });
-});
 
-it('with the entry off, changes only languages that have a saved setting', () => {
-  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: false });
+it('names unsaved varieties by their own name and keeps saved custom names', () => {
   const names = shownLanguageNames(directory, ['karang', 'stone'], 'en-US');
-  expect([...names.keys()]).toEqual(['karang']);
   expect(names.get('karang')).toContain('Kareng');
-});
-
-it('with the entry on, names unsaved varieties by their own name', () => {
-  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: true });
-  const names = shownLanguageNames(directory, ['stone'], 'en-US');
   expect(names.get('stone')).toBe('Stone');
 });

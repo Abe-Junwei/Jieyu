@@ -568,34 +568,37 @@ it.each([false, true])(
   },
 );
 
-it('names unsaved new-transcript varieties by their own name when the display entry is on', async () => {
-  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: true });
-  fixture(false, false, false, { multipleObjects: true, created: vi.fn() }, (session) => {
-    const project = callDesktopSession(session, 'project.metadata.get', {
-      id: 'project',
-    }) as MetadataSnapshot;
-    callDesktopSession(session, 'project.metadata.update', {
-      id: 'project',
-      expectedRevision: project.revision,
-      operationId: 'seed-manuscript-root-name',
-      patch: {
-        objectLanguages: [{ languageId: 'south' }, { languageId: 'second' }],
-        workingLanguages: project.workingLanguages,
-        newLanguages: [
-          {
-            draftId: 'south',
-            parentId: 'language',
-            varietyKind: 'dialect',
-            definition: { name: { und: 'South' }, sourceType: 'user-custom' },
-          },
-        ],
-      },
+it.each([false, true])(
+  'names unsaved new-transcript varieties by their own name (editor %s)',
+  async (enabled) => {
+    Object.assign(featureFlags, { desktopLanguageDisplayEnabled: enabled });
+    fixture(false, false, false, { multipleObjects: true, created: vi.fn() }, (session) => {
+      const project = callDesktopSession(session, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot;
+      callDesktopSession(session, 'project.metadata.update', {
+        id: 'project',
+        expectedRevision: project.revision,
+        operationId: 'seed-manuscript-root-name',
+        patch: {
+          objectLanguages: [{ languageId: 'south' }, { languageId: 'second' }],
+          workingLanguages: project.workingLanguages,
+          newLanguages: [
+            {
+              draftId: 'south',
+              parentId: 'language',
+              varietyKind: 'dialect',
+              definition: { name: { und: 'South' }, sourceType: 'user-custom' },
+            },
+          ],
+        },
+      });
     });
-  });
-  const objects = within(await screen.findByRole('group', { name: /Object languages/ }));
-  expect(objects.getByRole('checkbox', { name: 'South' })).toBeChecked();
-  expect(objects.queryByRole('checkbox', { name: 'Karang › South' })).toBeNull();
-});
+    const objects = within(await screen.findByRole('group', { name: /Object languages/ }));
+    expect(objects.getByRole('checkbox', { name: 'South' })).toBeChecked();
+    expect(objects.queryByRole('checkbox', { name: 'Karang › South' })).toBeNull();
+  },
+);
 
 it('keeps the project draft while saving a local distribution place separately', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;

@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { languageDisplayNames, type LanguageDisplay } from '../desktop/languageDisplay';
 import { tf, type Locale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -15,8 +14,7 @@ export interface ShownLanguageDirectory {
 }
 
 /**
- * Display names for languages shown side by side. Ids left out keep the caller's own label:
- * with the entry off, only languages with a saved setting change.
+ * Display names for languages shown side by side. Unsaved languages use the node's own name.
  */
 export function shownLanguageNames(
   directory: ShownLanguageDirectory | undefined,
@@ -24,7 +22,7 @@ export function shownLanguageNames(
   locale: Locale,
 ): Map<string, string> {
   if (!directory) return new Map();
-  const names = languageDisplayNames(
+  return languageDisplayNames(
     directory.nodes.map(({ parentId, iso6393, glottocode, id, name }) => ({
       id,
       label: dashboardTitle(name, locale),
@@ -36,9 +34,4 @@ export function shownLanguageNames(
     ids,
     (name, detail) => tf(locale, 'app.directory.disambiguatedName', { name, detail }),
   );
-  if (!featureFlags.desktopLanguageDisplayEnabled) {
-    const saved = new Set(directory.displays.map((row) => row.languageId));
-    for (const id of names.keys()) if (!saved.has(id)) names.delete(id);
-  }
-  return names;
 }

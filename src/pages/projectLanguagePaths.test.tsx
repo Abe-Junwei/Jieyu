@@ -151,10 +151,9 @@ it('selects multiple existing project languages and distinguishes same-named var
   );
   view.rerender(ui('common-AB'));
   expect(screen.queryByRole('searchbox')).toBeNull();
-  expect(screen.getByText(/River · #common-AB/)).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: /Remove · Root › Hill › River · #common-AB/ }),
-  ).toBeEnabled();
+  expect(screen.getByText('River')).toBeVisible();
+  expect(screen.queryByText(/River · #common-AB/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Remove · River' })).toBeEnabled();
   expect(screen.queryByRole('combobox')).toBeNull();
   fireEvent.click(open);
   expect(checkbox(/common-AB/)).toBeChecked();
@@ -200,7 +199,7 @@ it('hides document schemes and preserves hidden bindings during multi-selection 
     </LocaleProvider>
   );
   const view = render(ui(original));
-  const remove = await screen.findByRole('button', { name: /Remove .*common-AA/ });
+  const remove = await screen.findByRole('button', { name: 'Remove · River' });
   expect(screen.queryByRole('combobox')).toBeNull();
   fireEvent.click(remove);
   expect(change).toHaveBeenCalledWith([original[1]]);
