@@ -1,4 +1,5 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import type { TextLanguageControllerInput as Input } from './desktopTranscriptionMetadataTypes';
 import { useQuery } from '@tanstack/react-query';
@@ -40,7 +41,13 @@ export function useDesktopTextLanguages(input: Input) {
     review: boolean;
     revision: number;
     reselect: boolean;
-    members: { id: string; name: string; aliases: readonly string[]; orthography: string }[];
+    members: {
+      id: string;
+      name: string;
+      shown?: string;
+      aliases: readonly string[];
+      orthography: string;
+    }[];
   } | null>(null);
   const toast = useToast();
   const catalog = useQuery({
@@ -56,6 +63,27 @@ export function useDesktopTextLanguages(input: Input) {
   const paths = useMemo(
     () => projectLanguagePaths(catalog.data ?? [], input.locale),
     [catalog.data, input.locale],
+  );
+  const displays = useQuery({
+    queryKey: [...desktopQueryKeys.session(input.sessionId ?? ''), 'languageDisplays'],
+    enabled: !!input.sessionId && !!input.desktopCall && input.hasRanges === true,
+    queryFn: async () => {
+      const client = createDesktopClient({ desktopCall: input.desktopCall! });
+      const project = await client.getProject(input.sessionId!);
+      if (!project) return [];
+      return (await client.getProjectMetadata(input.sessionId!, project.id)).languageDisplays ?? [];
+    },
+  });
+  const shown = useMemo(
+    () =>
+      shownLanguageNames(
+        catalog.data && displays.data
+          ? { nodes: catalog.data, displays: displays.data }
+          : undefined,
+        (catalog.data ?? []).map((node) => node.id),
+        input.locale,
+      ),
+    [catalog.data, displays.data, input.locale],
   );
   useEffect(() => {
     flight.current++;
@@ -80,24 +108,39 @@ export function useDesktopTextLanguages(input: Input) {
     }
     const token = ++flight.current;
     try {
-      const [state, layerMembers, catalog] = await Promise.all([
-        createDesktopClient({ desktopCall }).readTextLanguages(sessionId, unitId, textLayerId),
+      const client = createDesktopClient({ desktopCall });
+      const [state, layerMembers, catalog, project] = await Promise.all([
+        client.readTextLanguages(sessionId, unitId, textLayerId),
         desktopCall(sessionId, 'layers.listLanguageMembers', {
           id: textLayerId,
         }) as Promise<LayerLanguageMember[]>,
         desktopCall(sessionId, 'catalog.listLanguages', {}) as Promise<ProjectLanguage[]>,
+        client.getProject(sessionId),
       ]);
       if (selection && selection.body !== state.basis.baseBody)
         throw new Error('text language selection changed');
       const memberPaths = projectLanguagePaths(catalog, locale);
+      const memberNames = shownLanguageNames(
+        project
+          ? {
+              nodes: catalog,
+              displays:
+                (await client.getProjectMetadata(sessionId, project.id)).languageDisplays ?? [],
+            }
+          : undefined,
+        catalog.map((node) => node.id),
+        locale,
+      );
       const members = await Promise.all(
         layerMembers.map(async (m) => {
           const orthos = (await desktopCall(sessionId, 'orthographies.list', {
             languageId: m.languageId,
           })) as ProjectOrthography[];
+          const path = memberPaths.get(m.languageId)?.path ?? m.languageId;
           return {
             id: m.languageId,
-            name: memberPaths.get(m.languageId)?.path ?? m.languageId,
+            name: path,
+            shown: memberNames.get(m.languageId) ?? path,
             aliases: memberPaths.get(m.languageId)?.aliases ?? [],
             orthography: m.orthographyId
               ? layerLabel(
@@ -205,7 +248,7 @@ export function useDesktopTextLanguages(input: Input) {
         languageRanges: (ranges ?? []).map((r) => ({
           ...r,
           label: r.languageId
-            ? (paths.get(r.languageId)?.path ?? r.languageId)
+            ? (shown.get(r.languageId) ?? paths.get(r.languageId)?.path ?? r.languageId)
             : t(input.locale, 'app.desktopTranscription.languageReview'),
         })),
         ...(textLayerId && (featureFlags.desktopTextLanguagesEnabled || ranges?.length)

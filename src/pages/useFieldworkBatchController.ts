@@ -13,6 +13,7 @@ import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { useToast } from '../contexts/ToastContext';
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { displayPerson, termLabel } from './materialDraft';
 import {
   batchFailure,
@@ -54,6 +55,11 @@ async function loadData(
     keywords: new Map(),
     languages: new Map(),
     languagePaths: paths,
+    languageNames: shownLanguageNames(
+      metadata ? { nodes, displays: metadata.languageDisplays ?? [] } : undefined,
+      nodes.map((node) => node.id),
+      locale,
+    ),
   };
   for (const term of terms) {
     if (read.termRevisions[term.id] !== term.revision) throw Error('term changed');

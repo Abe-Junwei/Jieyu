@@ -1,4 +1,5 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames } from './shownLanguageNames';
 import { featureFlags } from '../ai/config/featureFlags';
 import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
 import { DeleteLanguage } from './LanguageDirectoryRowActions';
@@ -57,6 +58,17 @@ export function ProfileFields({
     return fields[field] ?? '';
   };
   const paths = projectLanguagePaths(context.model.nodes, locale);
+  const shown =
+    shownLanguageNames(
+      {
+        nodes: context.model.nodes,
+        displays: context.model.snapshot?.languageDisplays ?? [],
+      },
+      [language.id],
+      locale,
+    ).get(language.id) ??
+    paths.get(language.id)?.label ??
+    label;
   const fieldRow = (field: string, associatedForm?: string) => (
     <ProfileField
       key={field}
@@ -220,7 +232,7 @@ export function ProfileFields({
       }}
     >
       <div className="directory-language-heading">
-        <h2>{paths.get(language.id)?.label ?? label}</h2>
+        <h2>{shown}</h2>
         {featureFlags.desktopProjectInfoLayoutEnabled && (
           <div className="info-actions">
             <PanelButton
@@ -240,7 +252,7 @@ export function ProfileFields({
       </div>
       {form}
       <DesktopLanguageChildren
-        rootName={preview.name?.trim() || label}
+        rootName={preview.name?.trim() || shown}
         context={local}
         formId={formId}
         {...childrenDraft}

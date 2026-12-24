@@ -108,7 +108,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     );
     try {
       const page = await app.firstWindow();
-      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
+      await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1600, 960));
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
@@ -185,6 +185,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await openEditor();
       await editor.getByRole('tab', { name: zh ? '项目语言' : 'Project languages' }).click();
       await expect(editor.getByRole('heading', { name: 'Valley', exact: true })).toBeVisible();
+      const roles = editor
+        .locator('.directory-language-profile .form-disclosure > summary')
+        .filter({ hasText: zh ? '项目语言角色' : 'Project language roles' });
+      if (!(await editor.locator('.language-role-checks input').first().isVisible()))
+        await roles.click();
       const bindings = editor.locator('.language-bindings');
       const role = bindings.locator('input[name=object]');
       await role.uncheck();

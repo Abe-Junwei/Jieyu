@@ -1976,7 +1976,10 @@ it('validates, cancels and saves a display name on switch without changing regis
   const display = () => screen.getByRole('textbox', { name: 'Display name' });
   const change = (value: string) => fireEvent.change(display(), { target: { value } });
   expect(display()).toHaveValue('Karang › South');
+  expect(screen.getByRole('heading', { name: 'Karang › South' })).toBeVisible();
   expect(screen.getByRole('textbox', { name: 'Registered name' })).toHaveValue('South');
+  await screen.findByText('Dialects and local varieties', { selector: 'summary span' });
+  expect(document.querySelector('.variety-tree strong')).toHaveTextContent('Karang › South');
   change('  ');
   fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
   expect(await screen.findByText('Enter a display name')).toBeVisible();
@@ -1988,6 +1991,8 @@ it('validates, cancels and saves a display name on switch without changing regis
   fireEvent.click(screen.getByText('Karang', { selector: '.directory-node' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save and continue' }));
   await screen.findByDisplayValue('Karang');
+  expect(screen.getByRole('heading', { name: 'Village' })).toBeVisible();
+  expect(screen.getByText('Karang', { selector: '.directory-node' })).toBeVisible();
   cleanup();
   resetDesktopSessions();
   const { sessionId } = openDesktopSession(f.folder, [f.folder]);
@@ -2006,6 +2011,7 @@ it.each([false, true])(
     const f = await displayFixture(enabled);
     const saved = f.read();
     if (!enabled) expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Karang › South' })).toBeVisible();
     fireEvent.change(screen.getByDisplayValue('South'), { target: { value: 'South II' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await screen.findByText('Karang › South II', { selector: '.directory-node' });

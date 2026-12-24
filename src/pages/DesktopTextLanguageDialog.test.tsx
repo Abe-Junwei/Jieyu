@@ -52,6 +52,45 @@ it('shows existing readonly language details without offering a write or losing 
   expect(screen.queryByRole('combobox')).toBeNull();
   anchor.remove();
 });
+it('shows display names on readonly language details and keeps picker paths', () => {
+  const members = [
+    { id: 'a', name: 'Karang', shown: 'Village', orthography: '' },
+    { id: 'b', name: 'Karang › South', shown: 'South bank', orthography: 'Field' },
+  ];
+  const { rerender } = render(
+    <DesktopTextLanguageDialog
+      locale="en-US"
+      state={state}
+      review={false}
+      readOnly
+      members={members}
+      busy={false}
+      unknown={false}
+      error={null}
+      onClose={vi.fn()}
+      onSubmit={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('bc · South bank')).toBeVisible();
+  expect(screen.queryByText('Karang › South')).toBeNull();
+  rerender(
+    <DesktopTextLanguageDialog
+      locale="en-US"
+      state={state}
+      selection={{ body: 'abcd', start: 1, end: 3 }}
+      review={false}
+      readOnly={false}
+      members={members}
+      busy={false}
+      unknown={false}
+      error={null}
+      onClose={vi.fn()}
+      onSubmit={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('option', { name: /Karang › South/ })).toBeVisible();
+  expect(screen.queryByRole('option', { name: /South bank/ })).toBeNull();
+});
 it('keeps the counterpart when rechecking a form and allows a fresh native selection', () => {
   const submit = vi.fn();
   const props = {
