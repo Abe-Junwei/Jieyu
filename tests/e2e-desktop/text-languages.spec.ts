@@ -3,7 +3,7 @@ import type { UnitRecord } from '../../src/db/desktop/unitRecords';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type ElectronApplication, type Locator } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test';
 import {
   launch,
   stubFolderDialog,
@@ -15,6 +15,23 @@ import {
 } from './project-flow.fixtures';
 import type { LayerMetadataView } from '../../src/db/desktop/layerMetadata';
 import type { TextLanguageState } from '../../src/db/desktop/textLanguageWrite';
+import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
+/** New citations must hold a current project role. */
+async function addObjectLanguage(page: Page, sessionId: string, languageId: string) {
+  const { id } = await desktopCall<{ id: string }>(page, sessionId, 'project.get', {});
+  const current = await desktopCall<MetadataSnapshot>(page, sessionId, 'project.metadata.get', {
+    id,
+  });
+  await desktopCall(page, sessionId, 'project.metadata.update', {
+    id,
+    operationId: crypto.randomUUID(),
+    expectedRevision: current.revision,
+    patch: {
+      objectLanguages: [...current.objectLanguages, { languageId, orthographyId: null }],
+      workingLanguages: current.workingLanguages,
+    },
+  });
+}
 async function selectCharacter(editor: Locator, start: number) {
   await editor.focus();
   await editor.evaluate((field: HTMLTextAreaElement, offset) => {
@@ -77,6 +94,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         name: { und: 'River language' },
         sourceType: 'user-custom',
       });
+      await addObjectLanguage(page, sessionId, 'field-language-no-iso');
       let view = await desktopCall<LayerMetadataView>(page, sessionId, 'layers.metadata.get', {
         id: layerId,
       });
@@ -606,6 +624,7 @@ if (enabled) {
         name: { und: 'River language' },
         sourceType: 'user-custom',
       });
+      await addObjectLanguage(page, session, river);
       for (const id of [layerId, translation.id]) {
         const view = await call<LayerMetadataView>('layers.metadata.get', { id });
         await call('layers.metadata.update', {

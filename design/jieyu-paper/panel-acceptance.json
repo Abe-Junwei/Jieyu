@@ -11402,20 +11402,20 @@
   {
     "scope": "import-name-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-24T04:27:44.838Z",
+    "capturedAt": "2026-12-24T11:05:06.686Z",
     "light": {
-      "image": "b0b242942cf17e1c",
+      "image": "efed0fc7ca529030",
       "focused": 5
     },
     "dark": {
-      "image": "3907cc2a6765bee5",
+      "image": "be4c4577499d7e76",
       "focused": 5
     },
     "files": {
       "src/pages/DesktopProjectAssets.tsx": "21622a219e4b7544",
       "src/pages/DesktopAssetForm.tsx": "29fd02da328d9290",
       "src/pages/ImportNamingFields.tsx": "e749acce5e630c66",
-      "src/styles/pages/import-naming.css": "f7215325e81ffae2",
+      "src/styles/pages/import-naming.css": "66a7d3b59b1dfb47",
       "src/pages/DesktopAssetFormFooter.tsx": "4efcfbc455c59d33",
       "src/pages/ProjectAssetImportFlow.tsx": "2f7d2c212bf32f6a",
       "src/pages/NamingPresetMenu.tsx": "d0a2f3e8eff98ad0"
@@ -11424,13 +11424,13 @@
       {
         "scope": "import-name-ink",
         "spec": "tests/e2e-desktop/naming-import.spec.ts",
-        "capturedAt": "2026-12-24T04:27:44.841Z",
+        "capturedAt": "2026-12-24T11:05:06.917Z",
         "light": {
-          "image": "6c376e48a28743a6",
+          "image": "84d8f7a998e4380c",
           "focused": 5
         },
         "dark": {
-          "image": "e8a9de2d261abd2c",
+          "image": "815ba441fc5121c7",
           "focused": 5
         }
       },

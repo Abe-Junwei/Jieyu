@@ -86,7 +86,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
           ...base(),
           assetExpectedGeneration: current.asset.lifecycle_generation,
           patch: {
-            displayName: 'Field note / 合成',
+            displayName: 'Field note 合成',
             sourceText: 'Synthetic field visit',
             licenseText: 'Ask before sharing',
             accessText: 'Project only',
@@ -139,7 +139,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(result.targetCount).toBe(3);
       expect(result.noteAfterUndo).toBe(null);
       expect(result.asset).toMatchObject({
-        display_name: 'Field note / 合成',
+        display_name: 'Field note 合成',
         source_text: 'Synthetic field visit',
         license_text: 'Ask before sharing',
         access_text: 'Project only',

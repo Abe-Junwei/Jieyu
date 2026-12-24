@@ -35,6 +35,9 @@
   flex: 1;
   min-inline-size: 0;
 }
+.naming-menu {
+  min-inline-size: 0;
+}
 .import-naming-stem span {
   color: var(--text-secondary);
   max-inline-size: 40%;

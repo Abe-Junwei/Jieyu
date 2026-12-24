@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T04:27:06.272Z",
-  "aggregate": "ca7b68f60f4dd7ec3bb9418f429fcf7fa59eb6da1f28ba61267e2e1bd534186d",
+  "generatedAt": "2026-12-24T11:06:34.542Z",
+  "aggregate": "f99ccbd1eb6510b597fe28d62d5f4f36765017d4135c42b4ff5f9a1961c67c82",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -60,7 +60,7 @@
     "src/styles/pages/desktop-waveform-scroll.css": "da50c4f813b0dce6a2f6f5c1adf80e911072c4371d4562008922d7f1876b2e79",
     "src/styles/pages/feature-availability.css": "cd02d508ee77669e1f414677b073ca09b31ee617e8fb3b22ef42a268d9f97778",
     "src/styles/pages/home-page.css": "c793e6c1c814df8d8ada7e7f3fe45c86c6430a26b1980b1d74fc0f57c6db0f5b",
-    "src/styles/pages/import-naming.css": "f7215325e81ffae2c6867f10d1389fa64157703b66b375750853f7b7691a3187",
+    "src/styles/pages/import-naming.css": "66a7d3b59b1dfb47ceb59a7d993bda576722b0505fe0f04c35efbd4887599222",
     "src/styles/pages/interlocutor-picker.css": "cc0565bf17f538c10ad0627124009a0e004478c03fb9155da48c4f3b86233a11",
     "src/styles/pages/language-metadata-workspace.css": "77b9e2606757c8f86cd6e349cca43da4b2bdb44224d480a6e9fa290dc2ee4cb3",
     "src/styles/pages/lexicon-workspace.css": "036994f22b29984767b1f8c1cf747947fedb114526788052a8666d0c6a1c735c",
