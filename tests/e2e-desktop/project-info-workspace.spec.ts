@@ -1107,6 +1107,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(
               workspace.locator('.directory-tree-row[data-depth="2"]').first(),
             ).toHaveCSS('background-image', 'none');
+            // Roles sit on the most specific node, so defaults are edited on the variety.
+            await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
             const toggle = workspace.getByRole('switch', {
               name: zh ? '默认' : 'Default',
               exact: true,
@@ -1231,10 +1233,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
             await setDefault('working', true);
-            const englishChoice = workspace
-              .locator('.directory-choice')
-              .filter({ hasText: zh ? '英语' : 'English' })
-              .first();
+            const riverChoice = workspace.locator('.directory-choice').filter({ hasText: 'River' });
             const japanese = workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '日语' : 'Japanese' })
@@ -1247,7 +1246,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=submit]').click();
             await expect(workspace.locator('.scheme-preview')).toHaveText('x y z');
             await schemeName.fill('Unsaved Japanese scheme');
-            await englishChoice.click();
+            await riverChoice.click();
             await page
               .getByRole('dialog')
               .getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' })
@@ -1255,7 +1254,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(schemeName).toHaveValue('Unsaved Japanese scheme');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(schemeName).toHaveValue('Latin A');
-            await englishChoice.click();
+            await riverChoice.click();
             const picker = workspace.locator('.scheme-title select');
             await picker.selectOption({ label: 'Latin A · Latn' });
             await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
@@ -1474,11 +1473,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await expect.poll(scrollPosition).toEqual(beforeEdit);
         await workspace.locator('.directory-return').click();
         await workspace.locator('.info-heading select').selectOption('orthographies');
-        await workspace
-          .locator('.directory-choice')
-          .filter({ hasText: zh ? '英语' : 'English' })
-          .first()
-          .click();
+        await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
         await expect(workspace.locator('.scheme-profile')).toBeVisible();
         expect(
           await workspace
@@ -1548,7 +1543,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await bar.locator('[data-form-command=cancel]').click();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
-        await expectInlineChoices(working.locator('label'), 4);
+        await expectInlineChoices(working.locator('label'), 3);
         await expect(working.getByRole('checkbox', { name: 'River' })).toBeChecked();
         await name.fill('Cancel this');
         await capture('basic-dark');
@@ -1605,8 +1600,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           expect(twins.flat()).toHaveLength(2);
           expect(new Set(twins.flat().map((row) => row.languageId)).size).toBe(2);
           expect(new Set(twins.flat().map((row) => row.id)).size).toBe(2);
+          const catalog = await desktopCall<{ id: string }[]>(
+            reopened,
+            restored,
+            'catalog.listLanguages',
+            {},
+          );
           const languages = await Promise.all(
-            metadata.objectLanguages.map(({ languageId }) =>
+            catalog.map(({ id }) =>
               desktopCall<{
                 aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
@@ -1619,7 +1620,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                     country_code: string;
                   }[];
                 };
-              }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
+              }>(reopened, restored, 'catalog.getLanguage', { id }),
             ),
           );
           const surveyed = languages.filter(

@@ -495,7 +495,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(page.getByRole('heading', { name: renamed, exact: true })).toBeVisible();
       expect(fs.existsSync(path.join(folder, 'project.sqlite'))).toBe(true);
       expect(fs.existsSync(path.join(parent, renamed))).toBe(false);
-      if (tabbed) {
+      if (projectInfoLayout) {
         await expect(details.locator('.form-action-bar')).toHaveCount(0);
         await details
           .getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close', exact: true })
@@ -828,7 +828,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(start).toBeVisible();
         await checkMetadataFooter(asset);
         const bindings = asset.locator('[data-asset-language-fields]');
-        await expect(bindings.locator('.token-item')).toHaveCount(0);
+        // Import attaches the project's only object language (0b9cd2624).
+        await expect(bindings.locator('.token-item')).toHaveCount(1);
         const addLanguage = asset.getByRole('button', {
           name: locale === 'zh-CN' ? '选择项目语言' : 'Select project languages',
           exact: true,
@@ -2811,6 +2812,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await editProject.click();
       const details = page.getByRole(tabbed ? 'region' : 'dialog', { name: labels.details });
       if (fieldwork) {
+        // Reopening selects the first role holder; the place was saved on this language.
+        await details.getByRole('tab').nth(1).click();
+        await details
+          .locator('.directory aside .directory-choice')
+          .filter({ hasText: labels.language })
+          .click();
         await details.getByRole('tab').nth(3).click();
         await expect(details.getByText('Test valley')).toBeVisible();
         await expect(details.getByText('0, 0')).toBeVisible();

@@ -48,6 +48,21 @@ async function multilingualFixture(page: Page, session: string) {
     });
     parentId = saved.objectLanguages.at(-1)!.languageId;
   }
+  // Roles sit on the most specific node, so bindings need a second language to survive deletion.
+  const current = await read();
+  const draftId = randomUUID();
+  await call('project.metadata.update', {
+    id,
+    operationId: randomUUID(),
+    expectedRevision: current.revision,
+    patch: {
+      objectLanguages: [...current.objectLanguages, { languageId: draftId, orthographyId: null }],
+      workingLanguages: [...current.workingLanguages, { languageId: draftId, orthographyId: null }],
+      newLanguages: [
+        { draftId, definition: { name: { und: 'Neighbor' }, sourceType: 'user-custom' } },
+      ],
+    },
+  });
   const { id: manuscriptId } = await call<{ id: string }>('manuscripts.createText', {
     title: { und: 'Valley sample' },
     operationId: randomUUID(),
@@ -117,6 +132,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await openEditor();
       const editor = page.getByRole('region', { name: zh ? '项目信息' : 'Project details' });
       await editor.getByRole('tab', { name: zh ? '项目语言' : 'Project languages' }).click();
+      // The directory opens on the most specific role holder; Valley is deleted from its parent.
+      await editor.getByRole('button', { name: 'West', exact: true }).click();
       await editor
         .getByRole('button', { name: zh ? '删除「Valley」' : 'Delete Valley', exact: true })
         .press('Enter');
@@ -167,7 +184,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
 
       await openEditor();
       await editor.getByRole('tab', { name: zh ? '项目语言' : 'Project languages' }).click();
-      await editor.getByRole('button', { name: 'Valley', exact: true }).click();
+      await expect(editor.getByRole('heading', { name: 'Valley', exact: true })).toBeVisible();
       const bindings = editor.locator('.language-bindings');
       const role = bindings.locator('input[name=object]');
       await role.uncheck();
