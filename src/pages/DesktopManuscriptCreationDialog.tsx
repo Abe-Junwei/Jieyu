@@ -16,6 +16,7 @@ import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopManuscriptCreationController } from './useDesktopManuscriptCreationController';
 import { t, useLocale } from '../i18n';
+import { shownLanguageNames } from './shownLanguageNames';
 import '../styles/pages/desktop-project-creation.css';
 
 export function DesktopManuscriptCreationDialog({
@@ -55,14 +56,32 @@ export function DesktopManuscriptCreationDialog({
     'aria-describedby': missingSource ? 'source-error' : undefined,
   };
   const disabled = model.busy || model.unknown;
+  const shownFor = (role: 'object' | 'working') =>
+    shownLanguageNames(
+      model.languageDirectory,
+      model.allowed[role].map((entry) => entry.language.draftId),
+      locale,
+    );
+  const shown = {
+    object: shownFor('object'),
+    working: shownFor('working'),
+  };
+  const languageName = (role: 'object' | 'working', language: { draftId: string; label: string }) =>
+    shown[role].get(language.draftId) ?? language.label;
   const filter = useLanguageFilter(
-    model.catalog.map((language) => ({
-      id: language.draftId,
-      label: language.label,
-      aliases: (language.definition.aliases ?? [])
-        .filter((row) => row.aliasType === 'search')
-        .map((row) => row.alias),
-    })),
+    model.catalog.map((language) => {
+      const names = (['object', 'working'] as const)
+        .map((role) => shown[role].get(language.draftId))
+        .filter((name): name is string => Boolean(name));
+      return {
+        id: language.draftId,
+        label: names[0] ?? language.label,
+        path: [language.label, ...names].join(' '),
+        aliases: (language.definition.aliases ?? [])
+          .filter((row) => row.aliasType === 'search')
+          .map((row) => row.alias),
+      };
+    }),
     disabled,
   );
   return (
@@ -211,6 +230,7 @@ export function DesktopManuscriptCreationDialog({
                       const checked = model.lists[role].some(
                         (row) => row.language.draftId === entry.language.draftId,
                       );
+                      const name = languageName(role, entry.language);
                       // Matching entries first, with all other checked entries available for review.
                       if (
                         !checked &&
@@ -227,7 +247,7 @@ export function DesktopManuscriptCreationDialog({
                             key={entry.language.draftId}
                             className="manuscript-language-choice language-summary"
                           >
-                            <span>{entry.language.label}</span>
+                            <span>{name}</span>
                           </div>
                         );
                       return (
@@ -259,7 +279,7 @@ export function DesktopManuscriptCreationDialog({
                                 }));
                               }}
                             />
-                            <span>{entry.language.label}</span>
+                            <span>{name}</span>
                           </label>
                         </div>
                       );

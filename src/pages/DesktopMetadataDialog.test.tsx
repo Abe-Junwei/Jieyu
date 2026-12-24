@@ -511,6 +511,92 @@ it.each([false, true])(
   },
 );
 
+it.each([false, true])(
+  'shows display names on new transcript object languages (editor %s)',
+  async (enabled) => {
+    Object.assign(featureFlags, { desktopLanguageDisplayEnabled: enabled });
+    const created = vi.fn();
+    fixture(false, false, false, { multipleObjects: true, created }, (session) => {
+      const project = callDesktopSession(session, 'project.metadata.get', {
+        id: 'project',
+      }) as MetadataSnapshot;
+      callDesktopSession(session, 'project.metadata.update', {
+        id: 'project',
+        expectedRevision: project.revision,
+        operationId: 'seed-manuscript-display',
+        patch: {
+          objectLanguages: [{ languageId: 'south' }, { languageId: 'second' }],
+          workingLanguages: project.workingLanguages,
+          newLanguages: [
+            {
+              draftId: 'south',
+              parentId: 'language',
+              varietyKind: 'dialect',
+              definition: { name: { und: 'South' }, sourceType: 'user-custom' },
+            },
+          ],
+          languageDisplays: [{ languageId: 'south', mode: 'custom', customValue: 'Village' }],
+        },
+      });
+      const other = callDesktopSession(session, 'catalog.getLanguage', { id: 'second' }) as {
+        revision: number;
+      };
+      callDesktopSession(session, 'catalog.updateLanguage', {
+        id: 'second',
+        operationId: 'display-search-alias',
+        expectedRevision: other.revision,
+        change: {
+          action: 'profile',
+          fields: {},
+          searchAliasChanges: [{ id: null, alias: 'Delta' }],
+        },
+      });
+    });
+    const objects = within(await screen.findByRole('group', { name: /Object languages/ }));
+    expect(objects.getByRole('checkbox', { name: 'Village' })).toBeChecked();
+    expect(objects.queryByRole('checkbox', { name: 'Karang › South' })).toBeNull();
+    expect(objects.getByRole('checkbox', { name: 'Other' })).toBeChecked();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Village' } });
+    expect(objects.getByRole('checkbox', { name: 'Village' })).toBeChecked();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'South' } });
+    expect(objects.getByRole('checkbox', { name: 'Village' })).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Transcript name (required)'), {
+      target: { value: 'Shown names' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create transcript' }));
+    await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+  },
+);
+
+it('names unsaved new-transcript varieties by their own name when the display entry is on', async () => {
+  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: true });
+  fixture(false, false, false, { multipleObjects: true, created: vi.fn() }, (session) => {
+    const project = callDesktopSession(session, 'project.metadata.get', {
+      id: 'project',
+    }) as MetadataSnapshot;
+    callDesktopSession(session, 'project.metadata.update', {
+      id: 'project',
+      expectedRevision: project.revision,
+      operationId: 'seed-manuscript-root-name',
+      patch: {
+        objectLanguages: [{ languageId: 'south' }, { languageId: 'second' }],
+        workingLanguages: project.workingLanguages,
+        newLanguages: [
+          {
+            draftId: 'south',
+            parentId: 'language',
+            varietyKind: 'dialect',
+            definition: { name: { und: 'South' }, sourceType: 'user-custom' },
+          },
+        ],
+      },
+    });
+  });
+  const objects = within(await screen.findByRole('group', { name: /Object languages/ }));
+  expect(objects.getByRole('checkbox', { name: 'South' })).toBeChecked();
+  expect(objects.queryByRole('checkbox', { name: 'Karang › South' })).toBeNull();
+});
+
 it('keeps the project draft while saving a local distribution place separately', async () => {
   const { desktopProjectInfoTabsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
   Object.assign(featureFlags, {

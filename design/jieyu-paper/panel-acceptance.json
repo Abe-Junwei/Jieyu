@@ -2121,7 +2121,7 @@
   {
     "scope": "manuscript-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-21T04:25:35.293Z",
+    "capturedAt": "2026-12-24T08:08:06.522Z",
     "light": {
       "image": "3a048390e7a15405",
       "focused": 6
@@ -2131,7 +2131,7 @@
       "focused": 6
     },
     "files": {
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "84b0459ff04888b6",
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "411a08dc4215453c",
       "src/components/desktop/useLanguageFilter.tsx": "c3907e2ac06c75db"
     },
     "keyboard": "核对文稿创建的复选框和底部操作焦点。",
@@ -5964,17 +5964,17 @@
   {
     "scope": "project-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-24T04:07:44.664Z",
+    "capturedAt": "2026-12-24T08:10:31.759Z",
     "light": {
-      "image": "dcd0d12d829a4bba",
+      "image": "8f8c9d983ed76a05",
       "focused": 9
     },
     "dark": {
-      "image": "ced474688ae12dc3",
+      "image": "6bb90aad4858ee93",
       "focused": 9
     },
     "files": {
-      "src/styles/pages/desktop-project-creation.css": "9e55f1369dc14d21"
+      "src/styles/pages/desktop-project-creation.css": "85bac0a9f7cee955"
     },
     "keyboard": "新建项目位置选择、语言输入和右侧语言列表按钮可聚焦。点搜索框不展开列表。",
     "error": "缺少必要信息不创建项目。",

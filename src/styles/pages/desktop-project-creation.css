@@ -423,19 +423,18 @@
   gap: 8px;
 }
 .manuscript-language-choice {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  column-gap: 8px;
+  min-width: 0;
   min-height: 22px;
 }
 .manuscript-language-choice label {
   min-width: 0;
+  flex: 1;
 }
-.manuscript-language-choice label span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.manuscript-language-choice label span,
+.manuscript-language-choice.language-summary span {
+  overflow-wrap: anywhere;
 }
 .desktop-creation-dialog .dashboard-tabs {
   margin-bottom: 0;
