@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { featureFlags } from '../ai/config/featureFlags';
+import {
+  chooseCreationChild,
+  creationDisplayDraft,
+  removeCreationMember,
+} from './desktopCreationDisplayDraft';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type {
   ProjectCreationResult,
@@ -44,6 +50,10 @@ export function useDesktopProjectCreationController(
     lists: CreationLanguageLists;
     varieties: CreationVarieties;
   }>({ lists: { object: [], working: [] }, varieties: {} });
+  const [displayValues, setDisplayValues] = useState(new Map<string, string>());
+  const display = featureFlags.desktopLanguageDisplayEnabled
+    ? creationDisplayDraft({ lists, varieties }, displayValues)
+    : null;
   const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
   const [result, setResult] = useState<ProjectCreationResult | null>(recovery?.result ?? null);
   const [busy, setBusy] = useState(false);
@@ -160,7 +170,7 @@ export function useDesktopProjectCreationController(
       setError(null);
       return;
     }
-    if (!location || !lists.object.length || !lists.working.length) {
+    if (!location || !lists.object.length || !lists.working.length || display?.invalid.size) {
       setError(null);
       return;
     }
@@ -170,7 +180,17 @@ export function useDesktopProjectCreationController(
       await adopt(
         await host.createConfiguredProject(
           location.grantId,
-          creationFields(name, lists, varieties, localLanguages),
+          creationFields(
+            name,
+            display?.rows ?? lists,
+            varieties,
+            [
+              ...localLanguages,
+              ...lists.object.map((row) => row.language),
+              ...lists.working.map((row) => row.language),
+            ],
+            display?.displays,
+          ),
         ),
         isCurrent,
       );
@@ -188,6 +208,29 @@ export function useDesktopProjectCreationController(
     location,
     lists,
     varieties,
+    display: display && {
+      ...display,
+      values: displayValues,
+      change: (id: string, value: string) =>
+        setDisplayValues((previous) => new Map(previous).set(id, value)),
+      choose: (
+        role: CreationRole,
+        rootId: string,
+        item: Omit<CreationVariety, 'draftId'>,
+        reuse?: string,
+      ) => {
+        const draftId = reuse ?? crypto.randomUUID();
+        setDraft((previous) => chooseCreationChild(previous, role, rootId, { ...item, draftId }));
+        return draftId;
+      },
+      remove: (role: CreationRole, id: string) =>
+        setDraft((previous) => removeCreationMember(previous, role, id)),
+      scheme: (role: CreationRole, language: CreationCatalogLanguage, id: string | null) =>
+        setDraft((previous) => ({
+          ...previous,
+          lists: applyCreationScheme(previous.lists, role, language.draftId, language, id),
+        })),
+    },
     setRole: (role: CreationRole, members: CreationLanguageLists[CreationRole]) =>
       setDraft((previous) => replaceCreationRole(previous, role, members)),
     addScheme: (
@@ -217,10 +260,11 @@ export function useDesktopProjectCreationController(
           },
         ],
       };
-      setLocalLanguages((previous) => [
-        ...previous.filter((item) => item.draftId !== language.draftId),
-        updated,
-      ]);
+      if (!language.parentId)
+        setLocalLanguages((previous) => [
+          ...previous.filter((item) => item.draftId !== language.draftId),
+          updated,
+        ]);
       setDraft((previous) => ({
         ...previous,
         lists: applyCreationScheme(previous.lists, role, language.draftId, updated, draftId),

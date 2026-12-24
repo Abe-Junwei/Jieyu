@@ -104,6 +104,7 @@ export function DesktopDashboardManuscripts({
             selection={batch.selection}
             {...{ host, sessionId }}
             items={model.items}
+            languageDirectory={data.languageDirectory}
             view={model.view}
             onOpen={(item) => void model.open(item)}
             onInfo={onInfo}

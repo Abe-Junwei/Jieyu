@@ -165,6 +165,7 @@ export function metadataFieldsChanged(
 export interface DirectoryData {
   nodes: ProjectLanguage[];
   schemes: ProjectOrthography[];
+  displays?: MetadataSnapshot['languageDisplays'];
 }
 export async function readDirectory(
   client: ReturnType<typeof import('../app/desktopProjectReadPageAccess').createDesktopClient>,

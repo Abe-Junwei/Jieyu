@@ -1,4 +1,5 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
+import type { LanguageDisplay } from '../desktop/languageDisplay';
 import { mostSpecificRoleMembers } from '../desktop/languageRoleNormalize';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
 import {
@@ -24,6 +25,7 @@ export function creationFields(
   lists: CreationLanguageLists,
   varieties: CreationVarieties = {},
   catalog: CreationCatalogLanguage[] = [],
+  languageDisplays?: LanguageDisplay[],
 ): ProjectCreationFields {
   const parentById = creationParentMap(varieties);
   const select = (role: CreationRole) =>
@@ -57,6 +59,7 @@ export function creationFields(
     title: { und: name },
     objectLanguages,
     workingLanguages,
+    ...(languageDisplays?.length ? { languageDisplays } : {}),
     newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
       { draftId: parentId, definition },
       ...(varieties[parentId] ?? []).map(({ draftId, name, dialectId }) => ({

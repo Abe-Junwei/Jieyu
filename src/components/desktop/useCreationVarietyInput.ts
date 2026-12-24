@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { t, useLocale } from '../../i18n';
 
-type Entry = { id: string; value: string; error: string };
+type Entry = { id: string; value: string; error: string; dialectId?: string | undefined };
 
 export function useCreationVarietyInput() {
   const [entry, set] = useState<Entry | null>(null);
@@ -31,8 +31,8 @@ export function useCreationVarietyInput() {
     error,
     close,
     focus,
-    start(id: string) {
-      if (finish()) set({ id, value: '', error: '' });
+    start(id: string, dialectId?: string) {
+      if (finish()) set({ id, value: '', error: '', dialectId });
     },
     change(value: string) {
       if (entry) set({ ...entry, value, error: '' });

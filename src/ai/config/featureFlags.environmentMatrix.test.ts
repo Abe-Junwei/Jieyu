@@ -382,4 +382,13 @@ describe('desktop project close and synchronized video', () => {
     });
     expect(flags.desktopAssetImportFieldsEnabled).toBe(expected);
   });
+
+  it.each([
+    ['', false],
+    ['false', false],
+    ['1', true],
+  ] as const)('language display %s', async (value, expected) => {
+    const flags = await loadFeatureFlagsWithEnv({ VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: value });
+    expect(flags.desktopLanguageDisplayEnabled).toBe(expected);
+  });
 });

@@ -33,14 +33,14 @@ export function ProfileFields({
   inlineForm?: string;
 }) {
   const { language, editing, edit, label } = context;
-  const { save, dirty, local, extensions, setProfileDirty, childrenDraft, removal } =
-    useLanguageDraft(context, research);
+  const [preview, setPreview] = useState<Record<string, string>>({});
+  const { save, dirty, local, extensions, setProfileDirty, childrenDraft, removal, display } =
+    useLanguageDraft(context, research, preview.name || label);
   const locale = useLocale();
   const formId = useId();
   const profile = useRef<HTMLDivElement>(null);
   const errors = useFormErrorCount(profile);
   const restore = useRef('');
-  const [preview, setPreview] = useState<Record<string, string>>({});
   const fields = language.profile?.fields ?? {};
   const keys = research ? usage : main;
   const notes = JSON.parse(fields.notes_json ?? '{}') as Record<string, string>;
@@ -140,12 +140,28 @@ export function ProfileFields({
         <>
           <FormDisclosure title={t(locale, 'app.metadata.basic')} initial>
             <FormGrid>
-              <FormField label={t(locale, 'app.directory.name')}>
+              <FormField
+                label={t(locale, display ? 'app.directory.registeredName' : 'app.directory.name')}
+              >
                 <DirectoryInput name="name" defaultValue={label} required pattern=".*\S.*" />
               </FormField>
               {fieldRow('abbreviation')}
-              <LanguageSearchAliases {...extensions} />
+              {!display && <LanguageSearchAliases {...extensions} />}
               {['autonym', 'iso6393', 'glottocode'].map((field) => fieldRow(field))}
+              {display && (
+                <>
+                  <FormField label={t(locale, 'app.directory.displayName')}>
+                    <DirectoryInput
+                      name="displayName"
+                      required
+                      value={display.value}
+                      validateValue={display.validate}
+                      onChange={(event) => display.edit(event.currentTarget.value)}
+                    />
+                  </FormField>
+                  <LanguageSearchAliases {...extensions} />
+                </>
+              )}
             </FormGrid>
           </FormDisclosure>
           <input type="hidden" value={extensions.version} />
@@ -189,7 +205,8 @@ export function ProfileFields({
           restore.current = target.name;
         if (
           !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement) ||
-          target.form?.id !== formId
+          target.form?.id !== formId ||
+          target.name === 'displayName'
         )
           return;
         const data = new FormData(target.form);

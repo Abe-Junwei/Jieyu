@@ -1,3 +1,5 @@
+import { languagePathSeparator as separator } from './languagePaths';
+
 export type LanguageDisplayMode = 'root' | 'path' | 'custom';
 
 /** One setting per language and project. Both project roles read the same row. */
@@ -15,7 +17,6 @@ interface RegisteredLanguage {
   glottocode?: string | null;
 }
 
-const separator = ' / ';
 const key = (value: string) => value.trim().normalize('NFKC').toLowerCase();
 
 function duplicated(values: ReadonlyMap<string, string>, compare = key): Set<string> {

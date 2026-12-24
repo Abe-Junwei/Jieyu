@@ -188,18 +188,18 @@
   {
     "scope": "batch-selection-manuscripts",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-22T03:45:43.179Z",
+    "capturedAt": "2026-12-24T05:07:56.231Z",
     "light": {
-      "image": "c72195c9d8d9b120",
+      "image": "749a906f2c5f8a2a",
       "focused": 15
     },
     "dark": {
-      "image": "7d6ee56cb305df84",
+      "image": "aa1cdd6eeafee87f",
       "focused": 15
     },
     "files": {
-      "src/pages/DesktopDashboardManuscripts.tsx": "ea1c6cb3037398f3",
-      "src/pages/DesktopDashboardContent.tsx": "4b493128039b89cb",
+      "src/pages/DesktopDashboardManuscripts.tsx": "c344a69e4bd035d2",
+      "src/pages/DesktopDashboardContent.tsx": "9ed409b3ad80d12f",
       "src/pages/useDashboardBatchSelection.tsx": "6c70ed2720f84d66"
     },
     "keyboard": "空选无入口。Space 勾选、取消再勾选，两个列表均同步 1、2 项。取消无写入，返回批量入口。",
@@ -223,18 +223,18 @@
   {
     "scope": "qing-project",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T20:02:35.053Z",
+    "capturedAt": "2026-12-24T04:09:49.508Z",
     "light": {
-      "image": "ee7b2bdf9b8be42c",
+      "image": "cff62d8d4fefda4d",
       "focused": 19
     },
     "dark": {
-      "image": "fcfb00d20f8e8998",
+      "image": "880ac7b750926788",
       "focused": 19
     },
     "files": {
       "src/pages/DesktopCollectionState.tsx": "767b07fefa00a116",
-      "src/pages/DesktopDashboardPage.tsx": "b3dc0aca04c48448"
+      "src/pages/DesktopDashboardPage.tsx": "383e1a7697ef56b0"
     },
     "keyboard": "搜索、新建文稿和视图操作保留焦点环。",
     "error": "读取、失败与切换时不以空项目覆盖原状态。",
@@ -570,18 +570,18 @@
   {
     "scope": "rule-schemes",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T03:48:45.379Z",
+    "capturedAt": "2026-12-24T04:30:23.421Z",
     "light": {
-      "image": "c74e3f3fdea05d26",
-      "focused": 24
+      "image": "4f8da26e421e2c93",
+      "focused": 22
     },
     "dark": {
-      "image": "a825e5a35929e532",
-      "focused": 24
+      "image": "60c6344629c6dc41",
+      "focused": 22
     },
     "files": {
       "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
-      "src/pages/SchemeCatalog.tsx": "7310f578ed43b120"
+      "src/pages/SchemeCatalog.tsx": "8f392b6f4a274f17"
     },
     "keyboard": "项目语言目录与方案表单沿用原焦点序。切换英语方案后从更多进入转换规则，返回仍在正字法页。",
     "error": "日语方案改名未保存时切换英语，选择继续编辑保留输入，取消恢复原名，再切换可读回英语方案字符。指定不存在的本机字体显示回退提示。"
@@ -1380,21 +1380,21 @@
   {
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-23T13:37:58.830Z",
+    "capturedAt": "2026-12-24T04:09:27.888Z",
     "light": {
-      "image": "27499331d134f7fd",
+      "image": "c04db28a9cd32a3c",
       "focused": 24
     },
     "dark": {
-      "image": "146a24c65a3ebfc3",
+      "image": "766801082a028d5b",
       "focused": 24
     },
     "files": {
       "src/components/desktop/CreationInputTag.tsx": "5fdfcccf2a1211af",
       "src/components/desktop/CreationLanguageMember.tsx": "3381fdbb44e100e1",
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "4ea376ea5b98e44e",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "89f046147c1eaf29",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "ca13373427dd3aa2",
-      "src/components/desktop/DesktopProjectCreationDialog.tsx": "ff08890e053db5f6"
+      "src/components/desktop/DesktopProjectCreationDialog.tsx": "372c082cb035002b"
     },
     "keyboard": "点搜索框只进入输入，点语言列表才展开候选。Enter 添加土语，退格移除标签，Escape 关闭列表并回到添加按钮。双角色共享草稿并核对同名节点的不同路径。角色下移后根语言卡片仍保留，最具体节点显示对象语言标记。",
     "error": "同路径重名要求选择，复用不增行，明确新建分配独立标识。取消移除保留子项。",
@@ -3870,17 +3870,17 @@
   {
     "scope": "material-asset-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T03:46:03.492Z",
+    "capturedAt": "2026-12-24T05:09:49.538Z",
     "light": {
-      "image": "64a4caa7639aa6c8",
+      "image": "b447f23d1d3420bf",
       "focused": 6
     },
     "dark": {
-      "image": "c3f661f767b454e1",
+      "image": "d4fda1077dc0c254",
       "focused": 6
     },
     "files": {
-      "src/pages/DesktopAssetLanguages.tsx": "da677fbecbe14c2b"
+      "src/pages/DesktopAssetLanguages.tsx": "dfe4522864d96f1c"
     },
     "keyboard": "在标签框按 Enter 展开，空格多选，Esc 放弃勾选并回到触发框。点 × 仅移除对应关联。",
     "error": "已选项可取消勾选，资料允许清空。保留现有关联时不改变隐藏的正字法。",
@@ -3955,17 +3955,17 @@
   {
     "scope": "material-manuscript",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T03:05:03.823Z",
+    "capturedAt": "2026-12-24T05:09:56.836Z",
     "light": {
-      "image": "a573772c6abcaf7e",
+      "image": "532ee582ca5194df",
       "focused": 22
     },
     "dark": {
-      "image": "6c0b967f1211ae3d",
+      "image": "a5096d665982a126",
       "focused": 22
     },
     "files": {
-      "src/pages/desktopMetadataSections.tsx": "3990cb0690779c70"
+      "src/pages/desktopMetadataSections.tsx": "2746a4f6844793af"
     },
     "keyboard": "分别打开对象语言和工作语言选择器，预选原有项，勾选多种后确认并保存重开。",
     "error": "每类至少保留一种，未选择时确定不可用，不创建语言或改动项目语言配置。",
@@ -5195,19 +5195,19 @@
   {
     "scope": "info-workspace-basic",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T05:35:56.552Z",
+    "capturedAt": "2026-12-24T04:30:16.688Z",
     "light": {
-      "image": "f4938873f6b3984e",
+      "image": "08c1547e97d591fb",
       "focused": 11
     },
     "dark": {
-      "image": "6f162afcb3a0139e",
+      "image": "98270968a8463488",
       "focused": 11
     },
     "files": {
       "src/components/ui/FormLayout.tsx": "78be7079cb2d1ccb",
-      "src/pages/ProjectBasicInfo.tsx": "e509138a67d02dbf",
-      "src/pages/ProjectInfoDetails.tsx": "181b3b829dca27a5",
+      "src/pages/ProjectBasicInfo.tsx": "5ac44702e788f18b",
+      "src/pages/ProjectInfoDetails.tsx": "edb335374246abb3",
       "src/pages/ProjectModuleSummaries.tsx": "a0a07bda3428529d"
     },
     "keyboard": "中英文左栏可同时展开语言和参与者，空格收起参与者。收起语言时逐帧检查标题区高度不变，整行高度不反弹。切换页签时 Esc 回到名称，Tab 进入位置。",
@@ -5496,17 +5496,17 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageDirectory.tsx": "232dcc78ebf37b69"
+      "src/pages/DesktopLanguageDirectory.tsx": "483ae65345e63deb"
     },
     "scope": "info-usage-saved",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-22T14:53:46.880Z",
+    "capturedAt": "2026-12-24T04:30:40.951Z",
     "light": {
-      "image": "febb15c8db26dac7",
+      "image": "e485af0cb1d970f6",
       "focused": 14
     },
     "dark": {
-      "image": "92e51a9642597742",
+      "image": "28234d9d3ecdad73",
       "focused": 14
     },
     "keyboard": "展开目录选语言，键盘进入编辑，保存后焦点可见。",
@@ -5514,17 +5514,17 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageDetails.tsx": "179483b48ec85869"
+      "src/pages/DesktopLanguageDetails.tsx": "71f0845e71e42947"
     },
     "scope": "token-alias",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T15:59:51.312Z",
+    "capturedAt": "2026-12-24T04:30:18.795Z",
     "light": {
-      "image": "8a1b483370c5482e",
+      "image": "3c8430caca8e716c",
       "focused": 22
     },
     "dark": {
-      "image": "8effec67989048de",
+      "image": "22da08cfdd29d1b4",
       "focused": 22
     },
     "keyboard": "检索别名紧跟简称。回车连续录入，退格选中再移除，点击条目编辑后 Esc 恢复，保存并退出重开。",
@@ -5964,7 +5964,7 @@
   {
     "scope": "project-create",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-23T13:47:32.982Z",
+    "capturedAt": "2026-12-24T04:07:44.664Z",
     "light": {
       "image": "dcd0d12d829a4bba",
       "focused": 9
@@ -5974,7 +5974,7 @@
       "focused": 9
     },
     "files": {
-      "src/styles/pages/desktop-project-creation.css": "3cba5e7a79463e1a"
+      "src/styles/pages/desktop-project-creation.css": "9e55f1369dc14d21"
     },
     "keyboard": "新建项目位置选择、语言输入和右侧语言列表按钮可聚焦。点搜索框不展开列表。",
     "error": "缺少必要信息不创建项目。",
@@ -10321,17 +10321,17 @@
   },
   {
     "files": {
-      "src/pages/TranscriptLanguageFields.tsx": "b9df841c6189294d"
+      "src/pages/TranscriptLanguageFields.tsx": "53457f13bde536df"
     },
     "scope": "material-transcript-top",
     "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
-    "capturedAt": "2026-12-22T02:47:46.950Z",
+    "capturedAt": "2026-12-24T05:09:45.567Z",
     "light": {
-      "image": "dc22ae8e45c3083a",
+      "image": "22f87bdd0ef5b53d",
       "focused": 10
     },
     "dark": {
-      "image": "65aa14349597f998",
+      "image": "066ba5a3a621e4e6",
       "focused": 10
     },
     "keyboard": "对象与工作语言分别多选，展开可选正字法并指定方案，保存重开核对选择与目录。",
@@ -11622,5 +11622,23 @@
     },
     "keyboard": "开发版原生摘要按 Enter 展开，键盘焦点在重复错误刷新后仍保留，空格折叠。",
     "error": "注入两次相同的可恢复校验错误，计数从 1 增至 2，亮暗主题核对摘要和次数均使用正文前景色。"
+  },
+  {
+    "scope": "creation-display",
+    "spec": "tests/e2e-desktop/language-display.spec.ts",
+    "capturedAt": "2026-12-24T04:16:12.543Z",
+    "light": {
+      "image": "d1ef25ecd350547b",
+      "focused": 11
+    },
+    "dark": {
+      "image": "ff9cd75bef5ed13a",
+      "focused": 11
+    },
+    "files": {
+      "src/components/desktop/CreationDisplayCards.tsx": "b8fc3c194578ba7e"
+    },
+    "keyboard": "亮暗主题焦点审计各覆盖 11 处，含展示名输入框、正字法下拉和更多菜单。",
+    "error": "开关默认关闭时不显示卡片。展示名未改时不写自定义值，保存重开后读回自定义名称。"
   }
 ]

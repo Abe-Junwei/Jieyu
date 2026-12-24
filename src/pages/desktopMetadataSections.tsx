@@ -110,6 +110,7 @@ export function desktopMetadataSections({
         change={model.setLists}
         disabled={disabled}
         validate={model.validationAttempt > 0}
+        directory={{ nodes: model.nodes, displays: model.displays ?? [] }}
       />
     ) : (
       <>

@@ -34,13 +34,19 @@ const roots: string[] = [];
 beforeAll(() => preloadLocaleDictionary('en-US'));
 // The original panel scenarios exercise the fallback. workspaceFixture opts into the new layout.
 beforeEach(() => {
-  const { desktopProjectInfoLayoutEnabled, desktopDistributionOnlineEnabled } = featureFlags;
+  const {
+    desktopProjectInfoLayoutEnabled,
+    desktopDistributionOnlineEnabled,
+    desktopLanguageDisplayEnabled,
+  } = featureFlags;
   Object.assign(featureFlags, {
+    desktopLanguageDisplayEnabled: false,
     desktopProjectInfoLayoutEnabled: false,
     desktopDistributionOnlineEnabled: false,
   });
   return () => {
     Object.assign(featureFlags, {
+      desktopLanguageDisplayEnabled,
       desktopProjectInfoLayoutEnabled,
       desktopDistributionOnlineEnabled,
     });
@@ -1847,6 +1853,95 @@ it('refreshes the whole catalog after another edit intervenes before receipt ins
   expect(screen.queryByRole('button', { name: 'Check save result' })).toBeNull();
   expect(context.read().revision).toBe(2);
 });
+
+async function displayFixture(enabled: boolean) {
+  Object.assign(featureFlags, {
+    desktopProjectInfoLayoutEnabled: true,
+    desktopLanguageDisplayEnabled: enabled,
+  });
+  const f = fixture(false, false, false, undefined, (session) => {
+    const project = m1Call<MetadataSnapshot>(session, 'project.metadata.get', { id: 'project' });
+    m1Call(session, 'project.metadata.update', {
+      id: 'project',
+      expectedRevision: project.revision,
+      operationId: 'seed-display',
+      patch: {
+        objectLanguages: [{ languageId: 'south' }],
+        workingLanguages: project.workingLanguages,
+        newLanguages: [
+          {
+            draftId: 'south',
+            parentId: 'language',
+            varietyKind: 'dialect',
+            definition: { name: { und: 'South' }, sourceType: 'user-custom' },
+          },
+        ],
+        languageDisplays: [
+          { languageId: 'language', mode: 'custom', customValue: 'Village' },
+          { languageId: 'south', mode: 'path', customValue: null },
+        ],
+      },
+    });
+  });
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+  await screen.findByDisplayValue('South');
+  return f;
+}
+
+it('validates, cancels and saves a display name on switch without changing registration', async () => {
+  const f = await displayFixture(true);
+  const display = () => screen.getByRole('textbox', { name: 'Display name' });
+  const change = (value: string) => fireEvent.change(display(), { target: { value } });
+  expect(display()).toHaveValue('Karang > South');
+  expect(screen.getByRole('textbox', { name: 'Registered name' })).toHaveValue('South');
+  change('  ');
+  fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+  expect(await screen.findByText('Enter a display name')).toBeVisible();
+  expect(display()).toHaveFocus();
+  change('Discard me');
+  fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
+  expect(display()).toHaveValue('Karang > South');
+  change(' Village ');
+  fireEvent.click(screen.getByText('Karang', { selector: '.directory-node' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save and continue' }));
+  await screen.findByDisplayValue('Karang');
+  cleanup();
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  expect(m1Language(sessionId, 'south')).toMatchObject({ name: { und: 'South' } });
+  expect(
+    m1Call<MetadataSnapshot>(sessionId, 'project.metadata.get', { id: 'project' }).languageDisplays,
+  ).toEqual([
+    { languageId: 'language', mode: 'custom', customValue: 'Village' },
+    { languageId: 'south', mode: 'custom', customValue: 'Village' },
+  ]);
+});
+
+it.each([false, true])(
+  'keeps saved path and custom names on unrelated edits (editor %s)',
+  async (enabled) => {
+    const f = await displayFixture(enabled);
+    const saved = f.read();
+    if (!enabled) expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
+    fireEvent.change(screen.getByDisplayValue('South'), { target: { value: 'South II' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await screen.findByText('South II', { selector: '.directory-node' });
+    expect(f.read().languageDisplays).toEqual(saved.languageDisplays);
+    if (!enabled) return;
+    fireEvent.change(await screen.findByDisplayValue('Karang > South II'), {
+      target: { value: 'Karang' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await waitFor(() =>
+      expect(f.read().languageDisplays).toContainEqual({
+        languageId: 'south',
+        mode: 'root',
+        customValue: null,
+      }),
+    );
+  },
+);
 
 it('previews a dialect and its local variety before a single save, undo, redo and reopen', async () => {
   const f = workspaceFixture();

@@ -202,7 +202,7 @@ export function applyCreationScheme(
   role: CreationRole,
   languageId: string,
   updated: CreationCatalogLanguage,
-  draftId: string,
+  draftId: string | null,
 ): CreationLanguageLists {
   const members = (key: CreationRole) =>
     lists[key].map((row) =>
