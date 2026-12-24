@@ -1,5 +1,6 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
-import { mostSpecificRoleMembers } from '../desktop/languageRoleNormalize';
+import type { LanguageDisplay } from '../desktop/languageDisplay';
+import { mostSpecificRoleMembers, roleMembers } from '../desktop/languageRoleNormalize';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
 import {
   creationDirectoryIds,
@@ -24,16 +25,17 @@ export function creationFields(
   lists: CreationLanguageLists,
   varieties: CreationVarieties = {},
   catalog: CreationCatalogLanguage[] = [],
+  languageDisplays?: LanguageDisplay[],
 ): ProjectCreationFields {
   const parentById = creationParentMap(varieties);
-  const select = (role: CreationRole) =>
-    mostSpecificRoleMembers(
-      lists[role].map((row) => ({
-        languageId: row.language.draftId,
-        orthographyId: row.orthographyId,
-      })),
-      parentById,
-    );
+  const select = (role: CreationRole) => {
+    const rows = lists[role].map((row) => ({
+      languageId: row.language.draftId,
+      orthographyId: row.orthographyId,
+    }));
+    // Creation drafts keep the card's ancestors for rollback; they are never submitted.
+    return roleMembers(role, mostSpecificRoleMembers(rows, parentById), parentById);
+  };
   const objectLanguages = select('object');
   const workingLanguages = select('working');
   const directoryIds = creationDirectoryIds(lists, varieties);
@@ -48,23 +50,30 @@ export function creationFields(
     ...new Map(
       members.flatMap((row) =>
         row.language.orthographies
-          .filter((item) => item.draftId === row.orthographyId)
+          .filter(
+            (item) =>
+              item.draftId === row.orthographyId && directoryIds.has(item.definition.languageId),
+          )
           .map((item) => [item.draftId, item] as const),
       ),
     ).values(),
   ];
+  const displays = languageDisplays?.filter((row) => directoryIds.has(row.languageId));
   return {
     title: { und: name },
     objectLanguages,
     workingLanguages,
+    ...(displays?.length ? { languageDisplays: displays } : {}),
     newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
       { draftId: parentId, definition },
-      ...(varieties[parentId] ?? []).map(({ draftId, name, dialectId }) => ({
-        draftId,
-        parentId: dialectId ?? parentId,
-        varietyKind: dialectId ? ('vernacular' as const) : ('dialect' as const),
-        definition: { name: { und: name }, sourceType: 'user-custom' as const },
-      })),
+      ...(varieties[parentId] ?? [])
+        .filter(({ draftId }) => directoryIds.has(draftId))
+        .map(({ draftId, name, dialectId }) => ({
+          draftId,
+          parentId: dialectId ?? parentId,
+          varietyKind: dialectId ? ('vernacular' as const) : ('dialect' as const),
+          definition: { name: { und: name }, sourceType: 'user-custom' as const },
+        })),
     ]),
     ...(orthographies.length
       ? {

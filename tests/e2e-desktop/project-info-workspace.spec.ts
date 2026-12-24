@@ -389,7 +389,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               const input = tree.getByRole('textbox');
               await input.fill(value);
               await input.press('Enter');
-              await expect(directory.getByText(value, { exact: true })).toBeVisible();
+              await expect(
+                directory
+                  .locator('.directory-node')
+                  .filter({ hasText: new RegExp(`(?:^| › )${value}$`) }),
+              ).toBeVisible();
             };
             await add(zh ? '添加方言' : 'Add dialect', 'South');
             await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
@@ -425,6 +429,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(river).toBeEnabled();
             await river.click();
             await expect(field).toHaveValue('River');
+            // Adding a variety moves only the object role; the defaults check below needs both.
+            const roles = workspace.locator('.language-bindings');
+            if (!(await roles.locator('input[name=working]').isVisible()))
+              await roles.locator('summary').first().click();
+            await roles.locator('input[name=working]').check();
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(bar).toHaveCount(0);
             await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
             await expect(field).toHaveValue(saved);
             parentLanguageId = (await directory
@@ -474,7 +485,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
             await river.click();
             await expect(workspace.locator('.info-title')).toHaveCSS('border-bottom-width', '0px');
-            await expect(workspace.locator('.info-title h2')).toContainText('South > River');
+            await expect(workspace.locator('.info-title h2')).toContainText('South › River');
             await workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '英语' : 'English' })
@@ -1111,11 +1122,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=cancel]').click();
           }
           if (id === 'orthographies') {
-            // The parent no longer holds roles after they move to the River variety.
-            await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
-            await expect(
-              workspace.locator('.directory-tree-row[data-depth="2"]').first(),
-            ).toHaveCSS('background-image', 'none');
+            // Roles sit on the most specific node, so defaults are edited on the variety.
+            const riverRow = workspace
+              .locator('.directory-tree-row')
+              .filter({ hasText: 'South › River' });
+            await riverRow.locator('.directory-choice').click();
+            await expect(riverRow).toHaveAttribute('data-selected', 'true');
+            await expect(riverRow).toHaveCSS('background-image', 'none');
             const toggle = workspace.getByRole('switch', {
               name: zh ? '默认' : 'Default',
               exact: true,
@@ -1554,7 +1567,6 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
         await expectInlineChoices(working.locator('label'), 3);
-        await expect(working.getByRole('checkbox', { name: /South$/ })).toHaveCount(0);
         await expect(working.getByRole('checkbox', { name: 'River' })).toBeChecked();
         await name.fill('Cancel this');
         await capture('basic-dark');
@@ -1611,14 +1623,15 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           expect(twins.flat()).toHaveLength(2);
           expect(new Set(twins.flat().map((row) => row.languageId)).size).toBe(2);
           expect(new Set(twins.flat().map((row) => row.id)).size).toBe(2);
-          // Survey and distribution data remain on the parent after its roles move to River.
+          const catalog = await desktopCall<{ id: string }[]>(
+            reopened,
+            restored,
+            'catalog.listLanguages',
+            {},
+          );
+          expect(catalog.map(({ id }) => id)).toContain(parentLanguageId);
           const languages = await Promise.all(
-            [
-              ...new Set([
-                parentLanguageId,
-                ...metadata.objectLanguages.map((row) => row.languageId),
-              ]),
-            ].map((languageId) =>
+            catalog.map(({ id }) =>
               desktopCall<{
                 aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
@@ -1631,7 +1644,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
                     country_code: string;
                   }[];
                 };
-              }>(reopened, restored, 'catalog.getLanguage', { id: languageId }),
+              }>(reopened, restored, 'catalog.getLanguage', { id }),
             ),
           );
           const surveyed = languages.filter(

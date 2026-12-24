@@ -14,7 +14,7 @@ import { interruptHistory, manuscriptScope, readCommittedHistory } from './sessi
 import { withEditReceipt } from './editReceipts';
 import { getManuscript } from './manuscripts';
 import { createDefinition } from './customFields';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -2356,6 +2356,7 @@ it('registers dialects and allows local varieties only below dialects on reopen'
   }
   const saved = f.call<MetadataSnapshot>('project.metadata.update', input);
   expect(saved.objectLanguages.map((row) => row.languageId)).toEqual(['dialect']);
+  expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['lang', 'dialect']);
   expect(f.call('catalog.getLanguage', { id: 'lang' })).toMatchObject({ id: 'lang' });
   expect(f.call('project.metadata.update', input)).toEqual(saved);
   f.call('history.undo', f.request(scope, 'undo', 'undo-varieties'));
@@ -2395,7 +2396,10 @@ it('registers dialects and allows local varieties only below dialects on reopen'
     callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
   ).toMatchObject({
     objectLanguages: [{ languageId: 'nested', orthographyId: null }],
-    workingLanguages: [{ languageId: 'nested', orthographyId: null }],
+    workingLanguages: ['lang', 'dialect', 'nested'].map((languageId) => ({
+      languageId,
+      orthographyId: null,
+    })),
   });
 });
 
@@ -3559,7 +3563,7 @@ it('keeps the submitted roles when a child is registered and reopens', () => {
   ).toMatchObject({ id: 'east', parentId: 'lang' });
 });
 
-it('moves an ancestor role onto a grandchild registered from a roleless dialect and keeps old citations', () => {
+it('replaces ancestor roles with a newly registered grandchild and keeps old citations', () => {
   const f = fixture();
   const made = f.make('Cited');
   const dialect = f.input(f.read('project', 'project'), 'Original', 'register-east');
@@ -3571,9 +3575,9 @@ it('moves an ancestor role onto a grandchild registered from a roleless dialect 
       definition: { name: { und: 'East' }, sourceType: 'user-custom' },
     },
   ];
+  dialect.patch.objectLanguages = [{ languageId: 'east', orthographyId: null }];
   f.call('project.metadata.update', dialect);
   const restore = f.input(f.read('project', 'project'), 'Original', 'restore-root-role');
-  restore.patch.objectLanguages = [{ languageId: 'lang', orthographyId: null }];
   restore.patch.workingLanguages = [{ languageId: 'lang', orthographyId: null }];
   f.call('project.metadata.update', restore);
   const grandchild = f.input(f.read('project', 'project'), 'Original', 'register-stoneford');
@@ -3834,8 +3838,47 @@ it('rejects a project whose role is held by both a language and its dialect', ()
     )
     .run();
   expect(() => assertProjectBusinessIntegrity(f.db)).toThrow(
-    'project language role is not the most specific node on its path',
+    'project object language role includes an ancestor of another object language',
   );
+});
+
+it('rejects a project whose object language still has a child and leaves the file unchanged', () => {
+  const f = fixture();
+  const east = f.input(f.read('project', 'project'), 'Original', 'register-east-leaf');
+  east.patch.newLanguages = [
+    {
+      draftId: 'east',
+      parentId: 'lang',
+      varietyKind: 'dialect',
+      definition: { name: { und: 'East' }, sourceType: 'user-custom' },
+    },
+  ];
+  east.patch.objectLanguages = [{ languageId: 'east', orthographyId: null }];
+  f.call('project.metadata.update', east);
+  expect(() => assertProjectBusinessIntegrity(f.db)).not.toThrow();
+  resetDesktopSessions();
+  expect(readExistingProjectIdentity(f.folder)).toBe('project');
+  const reopened = openDesktopSession(f.folder, [f.folder]);
+  expect(
+    callDesktopSession(reopened.sessionId, 'project.metadata.get', { id: 'project' }),
+  ).toMatchObject({
+    objectLanguages: [{ languageId: 'east', orthographyId: null }],
+    workingLanguages: [{ languageId: 'lang', orthographyId: null }],
+  });
+  requireDesktopSession(reopened.sessionId)
+    .db.prepare(
+      "UPDATE project_languages SET language_id='lang' WHERE project_id='project' AND role='object' AND language_id='east'",
+    )
+    .run();
+  expect(() =>
+    assertProjectBusinessIntegrity(requireDesktopSession(reopened.sessionId).db),
+  ).toThrow('project object language still has a child language');
+  resetDesktopSessions();
+  const before = readFileSync(join(f.folder, 'project.sqlite'));
+  expect(() => readExistingProjectIdentity(f.folder)).toThrow(
+    'project object language still has a child language',
+  );
+  expect(readFileSync(join(f.folder, 'project.sqlite')).equals(before)).toBe(true);
 });
 
 it('rolls a deleted child role back to the remaining most specific node and reopens', () => {

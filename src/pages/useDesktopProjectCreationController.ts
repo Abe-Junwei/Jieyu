@@ -4,24 +4,10 @@ import type {
   ProjectCreationResult,
   ProjectCreationRecovery,
 } from '../desktop/projectCreationTypes';
-import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
-import { dashboardTitle } from './desktopDashboardDisplay';
 import { projectCreationName } from '../desktop/projectCreationName';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
-import {
-  creationFields,
-  type CreationLanguageLists,
-  type CreationRole,
-  type CreationVarieties,
-  type CreationVariety,
-} from './desktopProjectCreationDraft';
-import {
-  appendCreationVariety,
-  applyCreationScheme,
-  dropCreationVariety,
-  registerCreationRole,
-  replaceCreationRole,
-} from './desktopLanguageRoleDraft';
+import { creationFields } from './desktopProjectCreationDraft';
+import { useDesktopCreationLanguages } from './useDesktopCreationLanguages';
 import { useDesktopFormToast } from '../hooks/desktop/useDesktopFormToast';
 import { t, useLocale, type DictKey } from '../i18n';
 
@@ -40,11 +26,8 @@ export function useDesktopProjectCreationController(
   const [location, setLocation] = useState<{ grantId: string; parentPath: string } | null>(
     recovery ? { grantId: recovery.grantId, parentPath: recovery.parentPath } : null,
   );
-  const [{ lists, varieties }, setDraft] = useState<{
-    lists: CreationLanguageLists;
-    varieties: CreationVarieties;
-  }>({ lists: { object: [], working: [] }, varieties: {} });
-  const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
+  const languages = useDesktopCreationLanguages();
+  const { lists, varieties, localLanguages, display } = languages;
   const [result, setResult] = useState<ProjectCreationResult | null>(recovery?.result ?? null);
   const [busy, setBusy] = useState(false);
   useEffect(clearToast, [name, location, lists, varieties, clearToast]);
@@ -160,7 +143,7 @@ export function useDesktopProjectCreationController(
       setError(null);
       return;
     }
-    if (!location || !lists.object.length || !lists.working.length) {
+    if (!location || !lists.object.length || !lists.working.length || display?.invalid.size) {
       setError(null);
       return;
     }
@@ -170,7 +153,17 @@ export function useDesktopProjectCreationController(
       await adopt(
         await host.createConfiguredProject(
           location.grantId,
-          creationFields(name, lists, varieties, localLanguages),
+          creationFields(
+            name,
+            display?.rows ?? lists,
+            varieties,
+            [
+              ...localLanguages,
+              ...lists.object.map((row) => row.language),
+              ...lists.working.map((row) => row.language),
+            ],
+            display?.displays,
+          ),
         ),
         isCurrent,
       );
@@ -186,83 +179,12 @@ export function useDesktopProjectCreationController(
       setName(value);
     },
     location,
-    lists,
-    varieties,
-    setRole: (role: CreationRole, members: CreationLanguageLists[CreationRole]) =>
-      setDraft((previous) => replaceCreationRole(previous, role, members)),
-    addScheme: (
-      role: CreationRole,
-      language: CreationCatalogLanguage,
-      input: Pick<
-        CreationCatalogLanguage['orthographies'][number]['definition'],
-        'name' | 'scriptTag' | 'fields'
-      >,
-    ) => {
-      const draftId = crypto.randomUUID();
-      const label = dashboardTitle(input.name, locale).normalize('NFC');
-      const updated: CreationCatalogLanguage = {
-        ...language,
-        orthographies: [
-          ...language.orthographies,
-          {
-            draftId,
-            label,
-            definition: {
-              languageId: language.draftId,
-              name: { und: label },
-              scriptTag: input.scriptTag,
-              ...(input.fields && Object.keys(input.fields).length ? { fields: input.fields } : {}),
-              sourceType: 'user-custom',
-            },
-          },
-        ],
-      };
-      setLocalLanguages((previous) => [
-        ...previous.filter((item) => item.draftId !== language.draftId),
-        updated,
-      ]);
-      setDraft((previous) => ({
-        ...previous,
-        lists: applyCreationScheme(previous.lists, role, language.draftId, updated, draftId),
-      }));
-    },
-    addVariety: (
-      languageId: string,
-      item: Omit<CreationVariety, 'draftId'>,
-      role: CreationRole,
-    ) => {
-      const name = item.name.trim().normalize('NFC');
-      if (!name) return;
-      const draftId = crypto.randomUUID();
-      setDraft((previous) =>
-        appendCreationVariety(
-          previous,
-          localLanguages,
-          languageId,
-          { ...item, draftId, name },
-          role,
-        ),
-      );
-    },
-    removeVariety: (languageId: string, draftId: string) =>
-      setDraft((previous) => dropCreationVariety(previous, localLanguages, languageId, draftId)),
-    localLanguages,
+    ...languages,
     result,
     busy,
     choose,
     submit,
     command,
-    register: (role: CreationRole, language: CreationCatalogLanguage) => {
-      const known =
-        [...lists.object, ...lists.working].find((row) => row.language.draftId === language.draftId)
-          ?.language ??
-        localLanguages.find((row) => row.draftId === language.draftId) ??
-        language;
-      setLocalLanguages((previous) =>
-        previous.some((row) => row.draftId === known.draftId) ? previous : [...previous, known],
-      );
-      setDraft((previous) => registerCreationRole(previous, role, known));
-    },
     close: () => {
       if (pending.current) return;
       if (result === null || (result.state === 'unknown' && result.reason === 'unverified'))

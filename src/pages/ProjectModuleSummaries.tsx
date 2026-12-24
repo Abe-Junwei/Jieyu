@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ParticipantRow, ProjectLanguage } from '../app/desktopProjectReadPageAccess';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
+import { shownLanguageNames } from './shownLanguageNames';
 import { DirectoryDisclosure } from './DirectoryDisclosure';
 import { matchesParticipantGroup, participantGroups } from './participantGroups';
 import { participantCount } from './ProjectParticipants';
@@ -37,7 +38,14 @@ export function ProjectModuleSummaries({
   labels: (role: 'objectLanguages' | 'workingLanguages') => string;
 }) {
   const locale = useLocale();
-  const names = new Map(model.nodes.map((node) => [node.id, dashboardTitle(node.name, locale)]));
+  const shown = shownLanguageNames(
+    { nodes: model.nodes, displays: model.snapshot?.languageDisplays ?? [] },
+    model.nodes.map((node) => node.id),
+    locale,
+  );
+  const names = new Map(
+    model.nodes.map((node) => [node.id, shown.get(node.id) ?? dashboardTitle(node.name, locale)]),
+  );
   const rows: Record<Exclude<InfoTab, 'basic'>, Row[]> = {
     languages: [
       [t(locale, 'app.workspace.objectLanguages'), labels('objectLanguages')],

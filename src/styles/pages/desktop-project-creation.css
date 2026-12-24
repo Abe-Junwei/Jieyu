@@ -423,19 +423,18 @@
   gap: 8px;
 }
 .manuscript-language-choice {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  column-gap: 8px;
+  min-width: 0;
   min-height: 22px;
 }
 .manuscript-language-choice label {
   min-width: 0;
+  flex: 1;
 }
-.manuscript-language-choice label span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.manuscript-language-choice label span,
+.manuscript-language-choice.language-summary span {
+  overflow-wrap: anywhere;
 }
 .desktop-creation-dialog .dashboard-tabs {
   margin-bottom: 0;
@@ -499,6 +498,78 @@
 .creation-language-group {
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
+}
+
+.creation-display-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.creation-display-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--text-primary) 5%, var(--surface-panel));
+}
+.creation-display-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.creation-display-head .creation-language-name {
+  flex-wrap: wrap;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.creation-display-head .creation-language-name small {
+  color: var(--text-muted);
+  font-size: var(--type-meta-tool-size);
+  font-weight: 400;
+}
+.creation-display-menu {
+  position: relative;
+  flex: none;
+}
+.creation-display-menu > summary {
+  --icon-btn-height: var(--control-24);
+  --icon-btn-min-width: var(--control-24);
+  --icon-btn-padding: var(--space-1);
+  --icon-btn-border-radius: var(--radius-sm);
+  --icon-btn-background: transparent;
+  --icon-btn-border: 0;
+  list-style: none;
+}
+.creation-display-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.creation-display-menu[open] > summary {
+  background: var(--overlay-hover-soft);
+}
+.creation-display-menu > .desktop-action-menu {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+}
+.creation-display-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+@container (width < 21em) {
+  .creation-display-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
 }
 
 .creation-language-card {

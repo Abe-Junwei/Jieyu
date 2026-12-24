@@ -12,7 +12,7 @@ import { t, tf, useLocale } from '../i18n';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { CreationRole } from './desktopProjectCreationDraft';
 import { dashboardTitle } from './desktopDashboardDisplay';
-import { mostSpecificRoleMembers, parentMapFromNodes } from '../desktop/languageRoleNormalize';
+import { hasChildLanguage, parentMapFromNodes } from '../desktop/languageRoleNormalize';
 
 const roles = ['object', 'working'] as const;
 
@@ -139,15 +139,11 @@ export function LanguageBindings({ context }: { context: DirectoryContext; addin
           orthographyId: restore === undefined ? (original[index]?.orthographyId ?? null) : restore,
         });
       }
-      return {
-        ...previous,
-        [role]: mostSpecificRoleMembers(
-          rows.map((row) => ({ ...row, languageId: row.language.draftId })),
-          parentMapFromNodes(model.nodes),
-        ).map(({ languageId: _languageId, ...row }) => row),
-      };
+      return { ...previous, [role]: rows };
     });
   };
+  const subdivided =
+    !member('object') && hasChildLanguage(language.id, parentMapFromNodes(model.nodes));
   return (
     <div ref={container} className="language-bindings">
       <FormDisclosure
@@ -158,8 +154,15 @@ export function LanguageBindings({ context }: { context: DirectoryContext; addin
         <RoleChecks
           checked={(role) => !!member(role)}
           change={toggle}
+          locked={subdivided ? 'object' : undefined}
           invalid={(role) => model.validationAttempt > 0 && !model.lists[role].length}
         />
+        {subdivided && (
+          <p className="language-binding-hint language-role-hint">
+            <JieyuIcon name="Info" className={JIEYU_ICON_INLINE} />
+            {t(locale, 'app.directory.objectLowestOnly')}
+          </p>
+        )}
         {roles.map((role) =>
           !member(role) &&
           model.lists[role].length > 0 &&

@@ -7,6 +7,7 @@ import { DesktopProjectCreationDialog } from './DesktopProjectCreationDialog';
 import type { DesktopReadHost } from '../../desktop/projectReadHost';
 import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
 import type { ProjectCreationFields } from '../../desktop/projectCreationTypes';
+import { featureFlags } from '../../ai/config/featureFlags';
 const english: CreationCatalogLanguage = {
   draftId: 'catalog:eng',
   label: 'English',
@@ -349,6 +350,39 @@ it('shares variety drafts across roles and submits them as catalog children', as
     .map((entry) => entry.draftId);
   expect(fields.objectLanguages.map((row) => row.languageId).sort()).toEqual(vernacularIds.sort());
   expect(fields.workingLanguages).toEqual([{ languageId: english.draftId, orthographyId: null }]);
+});
+
+it('submits one edited display name per language from the display cards', async () => {
+  const enabled = featureFlags.desktopLanguageDisplayEnabled;
+  Object.assign(featureFlags, { desktopLanguageDisplayEnabled: true });
+  try {
+    const app = show();
+    await fill();
+    const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+    fireEvent.click(object.getByRole('menuitem', { name: 'Add dialect' }));
+    fireEvent.change(object.getByRole('textbox', { name: 'Add dialect to English' }), {
+      target: { value: 'River' },
+    });
+    fireEvent.click(object.getByRole('button', { name: 'Add' }));
+    const name = object.getByRole('textbox', { name: 'Display name' });
+    expect(name).toHaveValue('River');
+    fireEvent.change(name, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+    expect(object.getByRole('alert')).toBeVisible();
+    expect(app.submitted()).toBeNull();
+    fireEvent.change(name, { target: { value: 'English (River)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+    await waitFor(() => expect(app.submitted()).not.toBeNull());
+    const fields = app.submitted()!;
+    const [dialect] = fields.newLanguages.filter((entry) => entry.varietyKind === 'dialect');
+    expect(fields.languageDisplays).toEqual([
+      { languageId: dialect!.draftId, mode: 'custom', customValue: 'English (River)' },
+    ]);
+    expect(fields.objectLanguages.map((row) => row.languageId)).toEqual([dialect!.draftId]);
+    expect(fields.workingLanguages.map((row) => row.languageId)).toEqual([english.draftId]);
+  } finally {
+    Object.assign(featureFlags, { desktopLanguageDisplayEnabled: enabled });
+  }
 });
 
 it('removes the name validation toast when its field is corrected', async () => {

@@ -17,7 +17,13 @@ export function DesktopTextLanguageDialog(props: {
   reselect?: boolean;
   pendingOnly?: boolean;
   readOnly: boolean;
-  members: { id: string; name: string; aliases?: readonly string[]; orthography: string }[];
+  members: {
+    id: string;
+    name: string;
+    shown?: string;
+    aliases?: readonly string[];
+    orthography: string;
+  }[];
   busy: boolean;
   unknown: boolean;
   error: DictKey | null;
@@ -66,7 +72,8 @@ export function DesktopTextLanguageDialog(props: {
     },
     [props.returnFocus],
   );
-  const name = (id: string) => props.members.find((m) => m.id === id)?.name ?? id;
+  const member = (id: string) => props.members.find((m) => m.id === id);
+  const name = (id: string) => member(id)?.shown ?? member(id)?.name ?? id;
   const label = (key: DictKey) => t(locale, key);
   const intersect = state.ranges.filter((r) => r.start < selection.end && r.end > selection.start);
   const choiceLabel = label('app.desktopTranscription.languageSet');

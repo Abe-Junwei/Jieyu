@@ -147,7 +147,16 @@ jobs:
           VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
           VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '0'
           VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED: '1'
-        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork|1d-1 project creation form|project language directory and role bindings persist after reopening|1d-1 Dashboard browse'
+        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork|1d-1 project creation form|1d-1 Dashboard browse'
+      - name: Project language directory and role bindings (current layout)
+        env:
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep 'project language directory and role bindings persist after reopening'
+      - name: Language display names (flag on)
+        env:
+          VITE_DESKTOP_DASHBOARD_V1_ENABLED: '1'
+          VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: '1'
+        run: npm run test:e2e:desktop-project -- --grep 'language display names persist'
       - name: Operation history UI (default setting)
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

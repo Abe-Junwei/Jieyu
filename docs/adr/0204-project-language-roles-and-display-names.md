@@ -1,7 +1,7 @@
 ---
 title: ADR 0204 - 项目语言角色、语料归属与展示名称
 doc_type: adr
-status: accepted
+status: superseded
 owner: repo
 last_reviewed: 2026-12-23
 source_of_truth: decision-record
@@ -12,6 +12,8 @@ depends_on:
 ---
 
 # ADR 0204：项目语言角色、语料归属与展示名称
+
+> 状态：superseded by [ADR-0205](./0205-object-language-leaves-and-display-names.md)。角色最具体节点、展示名默认根语言名称等条款已由 0205 替代；下面原文保留。
 
 2026-12-23。用户确认语言目录、项目角色和语料归属分开。没有历史项目，不保留旧继承规则，也不做迁移。
 

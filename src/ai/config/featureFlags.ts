@@ -164,6 +164,8 @@ const desktopFieldworkPanelsEnabled =
 
 const desktopAssetImportFieldsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED) ?? false;
+const desktopLanguageDisplayEnabled =
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED) ?? false;
 
 const desktopProjectInfoLayoutEnabled =
   desktopFieldworkPanelsEnabled &&
@@ -221,6 +223,7 @@ export const featureFlags = {
   desktopAssetImportFieldsEnabled,
   desktopAssetNamingEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_NAMING_ENABLED) ?? false,
+  desktopLanguageDisplayEnabled,
   desktopDistributionOnlineEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
     desktopProjectInfoLayoutEnabled,

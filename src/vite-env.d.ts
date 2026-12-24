@@ -62,6 +62,7 @@ interface ImportMetaEnv {
   /** Optional override for `desktopAssetImportFieldsEnabled` (true/false, 1/0). Default off. */
   readonly VITE_DESKTOP_ASSET_NAMING_ENABLED?: string;
   readonly VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED?: string;
+  readonly VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED?: string;
 }
 
 interface ImportMeta {

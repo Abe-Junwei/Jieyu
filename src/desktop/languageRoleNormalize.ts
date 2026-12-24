@@ -21,7 +21,7 @@ export function isLanguageAncestor(
   return languageAncestors(nodeId, parentById).includes(ancestorId);
 }
 
-/** Keep only the most specific node of each role on a path. Different branches may share a role. */
+/** Keep only the most specific node on a path. Different branches stay. */
 export function mostSpecificRoleMembers<T extends { languageId: string }>(
   members: readonly T[],
   parentById: LanguageParentMap,
@@ -34,6 +34,30 @@ export function mostSpecificRoleMembers<T extends { languageId: string }>(
           isLanguageAncestor(member.languageId, other.languageId, parentById),
       ),
   );
+}
+
+export function hasChildLanguage(
+  id: string,
+  parentById: LanguageParentMap,
+  removedIds: ReadonlySet<string> = new Set(),
+): boolean {
+  for (const [child, parent] of parentById)
+    if (parent === id && !removedIds.has(child)) return true;
+  return false;
+}
+
+/**
+ * Object languages are only the lowest nodes, so one chain counts as one language.
+ * Working languages keep whatever was chosen, including an ancestor.
+ */
+export function roleMembers<T extends { languageId: string }>(
+  role: 'object' | 'working',
+  members: readonly T[],
+  parentById: LanguageParentMap,
+  removedIds?: ReadonlySet<string>,
+): T[] {
+  if (role === 'working') return [...members];
+  return members.filter((row) => !hasChildLanguage(row.languageId, parentById, removedIds));
 }
 
 export function directoryLanguageIds(
@@ -77,7 +101,7 @@ export function parentMapFromDrafts(
   return new Map([...drafts].map((draft) => [draft.draftId, draft.parentId ?? null]));
 }
 
-/** Adding a child moves every role the parent currently holds onto that child. */
+/** Adding a child moves the parent's object role onto that child. */
 export function moveRolesToChild<T extends { languageId: string }>(
   members: readonly T[],
   parentId: string,
@@ -87,7 +111,7 @@ export function moveRolesToChild<T extends { languageId: string }>(
   return [...members.filter((row) => row.languageId !== parentId), child];
 }
 
-/** Registering a child moves an ancestor role onto that child. */
+/** Every new dialect or local variety starts as an object language; a new chain counts once. */
 export function moveRolesOntoNewChildren<T extends { languageId: string }>(
   members: readonly T[],
   children: Iterable<{ draftId: string; parentId?: string | null }>,
@@ -96,26 +120,50 @@ export function moveRolesOntoNewChildren<T extends { languageId: string }>(
 ): T[] {
   const rows = [...members];
   const assigned = new Set(rows.map((row) => row.languageId));
-  const ordered = [...children].sort(
-    (left, right) =>
-      languageAncestors(left.draftId, parentById).length -
-      languageAncestors(right.draftId, parentById).length,
-  );
-  for (const child of ordered) {
-    if (assigned.has(child.draftId)) continue;
-    const ancestors = languageAncestors(child.draftId, parentById);
-    if (!ancestors.some((id) => assigned.has(id))) continue;
+  for (const child of children) {
+    if (!child.parentId || assigned.has(child.draftId)) continue;
     rows.push(makeChild(child));
     assigned.add(child.draftId);
   }
   return mostSpecificRoleMembers(rows, parentById);
 }
 
+/** One save can remove nodes and add children; roll back first, then hand on to the new ones. */
+export function replanRole<T extends { languageId: string }>(
+  role: 'object' | 'working',
+  members: readonly T[],
+  removedIds: ReadonlySet<string>,
+  nodes: readonly { id: string; parentId?: string | null }[],
+  added: readonly { draftId: string; parentId?: string }[],
+  make: (languageId: string) => T,
+): T[] {
+  const existing = parentMapFromNodes(nodes);
+  const rows = rollbackRoleAfterRemoval(role, members, removedIds, existing, make);
+  if (role === 'working') return rows;
+  return moveRolesOntoNewChildren(
+    rows,
+    added,
+    new Map([...existing, ...parentMapFromDrafts(added)]),
+    (child) => make(child.draftId),
+  );
+}
+
+/** Choosing a subdivided language as object means its lowest subdivisions. */
+export function lowestLanguageIds(
+  id: string,
+  nodes: readonly { id: string; parentId?: string | null }[],
+): string[] {
+  const children = nodes.filter((node) => node.parentId === id);
+  return children.length ? children.flatMap((node) => lowestLanguageIds(node.id, nodes)) : [id];
+}
+
 /**
  * After a node is removed, restore the role to the nearest remaining ancestor
- * unless another descendant of that ancestor still holds the role.
+ * unless another descendant of that ancestor still holds the role. The object
+ * role also needs that ancestor to have no children left.
  */
 export function rollbackRoleAfterRemoval<T extends { languageId: string }>(
+  role: 'object' | 'working',
   members: readonly T[],
   removedIds: ReadonlySet<string>,
   parentById: LanguageParentMap,
@@ -130,11 +178,12 @@ export function rollbackRoleAfterRemoval<T extends { languageId: string }>(
       const blocked = [...held].some(
         (id) => id !== ancestor && isLanguageAncestor(ancestor, id, parentById),
       );
-      if (blocked) break;
+      if (blocked || (role === 'object' && hasChildLanguage(ancestor, parentById, removedIds)))
+        break;
       next.push(restore(ancestor));
       held.add(ancestor);
       break;
     }
   }
-  return mostSpecificRoleMembers(next, parentById);
+  return next;
 }

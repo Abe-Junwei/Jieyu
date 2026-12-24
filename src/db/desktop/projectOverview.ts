@@ -6,6 +6,8 @@ import { getProjectIdentity } from './projectIdentity';
 import { listManuscripts } from './manuscripts';
 import { mediaRelpath, playableRecording } from './media';
 import { readStringMap } from './stringMap';
+import { readLanguageDisplays } from './languageDisplay';
+import type { LanguageDisplay } from '../../desktop/languageDisplay';
 import {
   readOverviewProgress,
   sumOverviewProgress,
@@ -76,6 +78,38 @@ export interface ProjectOverview {
     image: number;
     document: number;
     other: number;
+  };
+  /** Registered tree and saved display settings; the renderer computes shown names per locale. */
+  languageDirectory?: {
+    nodes: {
+      id: string;
+      name: Record<string, string>;
+      parentId: string | null;
+      iso6393: string | null;
+      glottocode: string | null;
+    }[];
+    displays: LanguageDisplay[];
+  };
+}
+
+function languageDirectory(
+  db: SqliteDatabase,
+  projectId: string,
+): NonNullable<ProjectOverview['languageDirectory']> {
+  const rows = db
+    .prepare(
+      'SELECT id, name_json AS nameJson, parent_id AS parentId, iso6393, glottocode FROM languages ORDER BY id',
+    )
+    .all() as {
+    id: string;
+    nameJson: string;
+    parentId: string | null;
+    iso6393: string | null;
+    glottocode: string | null;
+  }[];
+  return {
+    nodes: rows.map(({ nameJson, ...row }) => ({ ...row, name: readStringMap(nameJson) })),
+    displays: readLanguageDisplays(db, projectId),
   };
 }
 
@@ -240,6 +274,7 @@ export function readProjectOverview(db: SqliteDatabase, folder: string): Project
       .get() as NonNullable<ProjectOverview['contentCounts']>;
     const snapshot = {
       contentCounts,
+      languageDirectory: languageDirectory(db, project.id),
       project: {
         id: project.id,
         title: project.title,

@@ -4,6 +4,7 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
 import { ProjectLanguagePicker } from './ProjectLanguagePicker';
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { shownLanguageNames, type ShownLanguageDirectory } from './shownLanguageNames';
 
 type Rows = NonNullable<AssetSnapshot['languages']>;
 export function DesktopAssetLanguages({
@@ -23,6 +24,7 @@ export function DesktopAssetLanguages({
 }) {
   const locale = useLocale();
   const [directory, setDirectory] = useState<{ id: string; label: string; member: boolean }[]>([]);
+  const [names, setNames] = useState<ShownLanguageDirectory>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
@@ -38,7 +40,8 @@ export function DesktopAssetLanguages({
         [...snapshot.objectLanguages, ...snapshot.workingLanguages].map((row) => row.languageId),
       );
       const paths = projectLanguagePaths(nodes, locale);
-      if (live)
+      if (live) {
+        setNames({ nodes, displays: snapshot.languageDisplays ?? [] });
         setDirectory(
           nodes.map(({ id, iso6393 }) => {
             const path = paths.get(id)!.path;
@@ -49,6 +52,7 @@ export function DesktopAssetLanguages({
             };
           }),
         );
+      }
     }
     void load().catch(() => {
       if (live) setFailed(true);
@@ -58,6 +62,12 @@ export function DesktopAssetLanguages({
     };
   }, [host.desktopCall, sessionId, locale]);
   if (failed) return <p role="alert">{t(locale, 'app.directory.error')}</p>;
+  // Selected chips are read-only names; the picker options keep registered paths.
+  const shown = shownLanguageNames(
+    names,
+    rows.map((row) => row.languageId),
+    locale,
+  );
   return (
     <div data-asset-language-fields="">
       <ProjectLanguagePicker
@@ -68,7 +78,9 @@ export function DesktopAssetLanguages({
         selected={rows.map(({ languageId: id }) => ({
           id,
           label:
-            directory.find((item) => item.id === id)?.label ?? t(locale, 'app.directory.unknown'),
+            shown.get(id) ??
+            directory.find((item) => item.id === id)?.label ??
+            t(locale, 'app.directory.unknown'),
         }))}
         apply={(ids) =>
           change(

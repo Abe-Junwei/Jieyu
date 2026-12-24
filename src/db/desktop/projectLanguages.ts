@@ -2,9 +2,9 @@ import type Database from 'better-sqlite3';
 import type { LanguageDisplay } from '../../desktop/languageDisplay';
 import {
   directoryLanguageIds,
-  mostSpecificRoleMembers,
   parentMapFromDrafts,
   projectDirectoryLanguageIds,
+  roleMembers,
   rollbackRoleAfterRemoval,
 } from '../../desktop/languageRoleNormalize';
 import {
@@ -52,8 +52,8 @@ export function assertFreshCreationLanguages(input: CreationLanguages): void {
   if (drafts.size !== input.newLanguages.length)
     throw new FreshCreationLanguageError('language draft identity is duplicated');
   const parentById = parentMapFromDrafts(input.newLanguages);
-  const objectLanguages = mostSpecificRoleMembers(input.objectLanguages, parentById);
-  const workingLanguages = mostSpecificRoleMembers(input.workingLanguages, parentById);
+  const objectLanguages = roleMembers('object', input.objectLanguages, parentById);
+  const workingLanguages = input.workingLanguages;
   const used = directoryLanguageIds(
     [...objectLanguages, ...workingLanguages].map((member) => member.languageId),
     parentById,
@@ -107,11 +107,9 @@ export function prepareCreationLanguages(
   );
   for (const draft of input.newLanguages) parentById.set(draft.draftId, draft.parentId ?? null);
   const objectLanguages = projectRoles
-    ? mostSpecificRoleMembers(input.objectLanguages, parentById)
+    ? roleMembers('object', input.objectLanguages, parentById, removedLanguageIds)
     : input.objectLanguages;
-  const workingLanguages = projectRoles
-    ? mostSpecificRoleMembers(input.workingLanguages, parentById)
-    : input.workingLanguages;
+  const workingLanguages = input.workingLanguages;
   const roleIds = [...objectLanguages, ...workingLanguages].map((row) => row.languageId);
   const used = !projectRoles
     ? new Set(roleIds)
@@ -288,13 +286,13 @@ export function prepareCreationLanguages(
           !held.some((item) => item.languageId === row.languageId)
         )
           held.push(row);
-      next = rollbackRoleAfterRemoval(held, removedLanguageIds, parentById, (languageId) => {
+      next = rollbackRoleAfterRemoval(role, held, removedLanguageIds, parentById, (languageId) => {
         const prior = previousRoles[role].find((row) => row.languageId === languageId);
         return prior ?? { languageId, orthographyId: null };
       });
     }
-    // Callers decide which roles move onto new children; the server keeps their explicit choice.
-    return mostSpecificRoleMembers(next, parentById);
+    // Callers decide which roles move onto new children; the server only enforces the object rule.
+    return roleMembers(role, next, parentById, removedLanguageIds);
   };
   return {
     objectLanguages: settle('object', resolvedObject),

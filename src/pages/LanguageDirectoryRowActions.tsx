@@ -1,4 +1,5 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
+import { parentMapFromNodes, rollbackRoleAfterRemoval } from '../desktop/languageRoleNormalize';
 import { LanguageRemovalReferences } from './LanguageRemovalReferences';
 import { useLanguageRemoval } from './useLanguageRemoval';
 import { FormDeleteConfirmation } from '../components/ui/FormLayout';
@@ -40,10 +41,17 @@ export function DeleteLanguage({ context }: { context: DirectoryContext }) {
   const locale = useLocale();
   const label = projectLanguagePaths(model.nodes, locale).get(language.id)!.path;
   const snapshot = model.snapshot!;
-  const objectLanguages = snapshot.objectLanguages.filter((row) => row.languageId !== language.id);
-  const workingLanguages = snapshot.workingLanguages.filter(
-    (row) => row.languageId !== language.id,
-  );
+  // Removing a dialect hands the role back to its parent, as the storage layer does.
+  const remaining = (role: 'object' | 'working') =>
+    rollbackRoleAfterRemoval<{ languageId: string; orthographyId: string | null }>(
+      role,
+      snapshot[`${role}Languages`],
+      new Set([language.id]),
+      parentMapFromNodes(model.nodes),
+      (languageId) => ({ languageId, orthographyId: null }),
+    );
+  const objectLanguages = remaining('object');
+  const workingLanguages = remaining('working');
   const preview = useLanguageRemoval(context, [language.id]);
   const blocked =
     model.nodes.some((node) => node.parentId === language.id) ||

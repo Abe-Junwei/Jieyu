@@ -1,3 +1,6 @@
+import { languagePathSeparator as separator } from './languagePaths';
+
+/** `root` is the stored token for the default: the node's own registered name. */
 export type LanguageDisplayMode = 'root' | 'path' | 'custom';
 
 /** One setting per language and project. Both project roles read the same row. */
@@ -15,8 +18,19 @@ interface RegisteredLanguage {
   glottocode?: string | null;
 }
 
-const separator = ' / ';
 const key = (value: string) => value.trim().normalize('NFKC').toLowerCase();
+
+/** What a typed display name means, given the node's registered names from the outermost in. */
+export function languageDisplayFor(
+  languageId: string,
+  value: string,
+  parts: readonly string[],
+): LanguageDisplay {
+  const same = (name: string) => value === name.trim().normalize('NFC');
+  if (same(parts.at(-1)!)) return { languageId, mode: 'root', customValue: null };
+  if (same(parts.join(separator))) return { languageId, mode: 'path', customValue: null };
+  return { languageId, mode: 'custom', customValue: value };
+}
 
 function duplicated(values: ReadonlyMap<string, string>, compare = key): Set<string> {
   const groups = new Map<string, string[]>();
@@ -53,17 +67,18 @@ export function languageDisplayNames(
     if (chain.length === 0) continue;
     const setting = settings.get(id);
     const mode = setting?.mode ?? 'root';
+    const own = chain.at(-1)!;
     switch (mode) {
       case 'root':
-        base.set(id, chain[0]!);
-        details.set(id, chain.slice(1));
+        base.set(id, own);
+        details.set(id, chain.slice(0, -1));
         break;
       case 'path':
         base.set(id, chain.join(separator));
         details.set(id, []);
         break;
       case 'custom':
-        base.set(id, setting?.customValue ?? chain[0]!);
+        base.set(id, setting?.customValue ?? own);
         details.set(id, chain);
         break;
       default: {

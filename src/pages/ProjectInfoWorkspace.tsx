@@ -88,7 +88,6 @@ export function ProjectInfoWorkspace({
   );
   const { snapshot, recordOpen, busy, unknown } = model;
   const disabled = busy || unknown;
-  const collapsed = useRef(new Map<string, Set<string>>());
   const counts = [...profiles.values()];
   const known = counts.length === model.nodes.length;
   const total = (kind: 'places' | 'observations') =>
@@ -276,7 +275,6 @@ export function ProjectInfoWorkspace({
                       setSchemes,
                       footer,
                       leave,
-                      collapsed: collapsed.current,
                     }}
                     tab={active}
                     manageSchemes={() => {

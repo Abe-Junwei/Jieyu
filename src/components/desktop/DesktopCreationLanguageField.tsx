@@ -28,6 +28,7 @@ export function DesktopCreationLanguageField({
   multipleSelection = false,
   closeOnSelect = false,
   varieties,
+  children,
   addLabel,
   onChange,
   onRegister,
@@ -43,6 +44,7 @@ export function DesktopCreationLanguageField({
   multipleSelection?: boolean;
   closeOnSelect?: boolean;
   varieties?: VarietyEditor;
+  children?: React.ReactNode;
   /** When set, languages are chosen from `local` and the catalog search box is not shown. */
   addLabel?: string;
   onChange: (next: SelectedCreationLanguage[]) => void;
@@ -500,9 +502,9 @@ export function DesktopCreationLanguageField({
             )}
           </div>
         ))}
-      {groupTitle && selected.length > 0 && (
-        <div className="creation-language-group">{members}</div>
-      )}
+      {groupTitle &&
+        selected.length > 0 &&
+        (children ?? <div className="creation-language-group">{members}</div>)}
       {error && (
         <span id={`${id}-error`} className="dialog-field-error">
           {error}

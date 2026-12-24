@@ -5,6 +5,7 @@ import {
   moveRolesOntoNewChildren,
   parentMapFromDrafts,
   rollbackRoleAfterRemoval,
+  roleMembers,
 } from '../desktop/languageRoleNormalize';
 import type {
   CreationLanguageLists,
@@ -99,12 +100,24 @@ export function addVarietyToCreationRole(
       );
   return retainCreationRoleRoots(
     lists,
-    {
-      ...lists,
-      [role]: members.map(({ languageId: _languageId, ...row }) => row),
-    },
+    moveObjectOntoChild(
+      {
+        ...lists,
+        [role]: members.map(({ languageId: _languageId, ...row }) => row),
+      },
+      child,
+    ),
     varieties,
   );
+}
+
+/** New dialects and local varieties start as object languages, including from the working card. */
+export function moveObjectOntoChild(
+  lists: CreationLanguageLists,
+  child: SelectedCreationLanguage,
+): CreationLanguageLists {
+  if (lists.object.some((row) => row.language.draftId === child.language.draftId)) return lists;
+  return { ...lists, object: [...lists.object, { ...child, orthographyId: null }] };
 }
 
 export function creationRoleMemberIds(
@@ -112,9 +125,14 @@ export function creationRoleMemberIds(
   varieties: CreationVarieties,
   role: CreationRole,
 ): string[] {
-  return mostSpecificRoleMembers(
-    lists[role].map((row) => ({ languageId: row.language.draftId })),
-    creationParentMap(varieties),
+  const parentById = creationParentMap(varieties);
+  return roleMembers(
+    role,
+    mostSpecificRoleMembers(
+      lists[role].map((row) => ({ languageId: row.language.draftId })),
+      parentById,
+    ),
+    parentById,
   ).map((row) => row.languageId);
 }
 
@@ -146,6 +164,7 @@ export function removeVarietiesFromCreationRoles(
   const parentById = creationParentMap(varieties);
   const next = (role: CreationRole) =>
     rollbackRoleAfterRemoval(
+      role,
       lists[role].map((row) => ({ ...row, languageId: row.language.draftId })),
       removedIds,
       parentById,
@@ -183,7 +202,30 @@ export function replaceCreationRole(
     const rootId = creationRootId(row.language.draftId, previous.varieties);
     return nextRoots.has(rootId) && row.language.draftId !== rootId;
   });
-  const lists = { ...previous.lists, [role]: [...members, ...kept] };
+  // Choosing a subdivided language as object means its subdivisions.
+  const added =
+    role === 'object'
+      ? members.flatMap(({ language }) => {
+          const entries = previous.varieties[language.draftId] ?? [];
+          if (
+            kept.some(
+              (row) =>
+                creationRootId(row.language.draftId, previous.varieties) === language.draftId,
+            )
+          )
+            return [];
+          return entries.map((entry) => ({
+            language: previous.lists.working.find((row) => row.language.draftId === entry.draftId)
+              ?.language ?? {
+              ...varietyLanguage(language, entry.draftId, entry.name),
+              parentId: entry.dialectId ?? language.draftId,
+              iso6393: null,
+            },
+            orthographyId: null,
+          }));
+        })
+      : [];
+  const lists = { ...previous.lists, [role]: [...members, ...kept, ...added] };
   const selected = new Set(
     [...lists.object, ...lists.working].map(({ language }) =>
       creationRootId(language.draftId, previous.varieties),
@@ -202,7 +244,7 @@ export function applyCreationScheme(
   role: CreationRole,
   languageId: string,
   updated: CreationCatalogLanguage,
-  draftId: string,
+  draftId: string | null,
 ): CreationLanguageLists {
   const members = (key: CreationRole) =>
     lists[key].map((row) =>

@@ -19,6 +19,7 @@ import {
   dashboardTitle,
 } from './desktopDashboardDisplay';
 import '../styles/pages/desktop-dashboard.css';
+import { shownLanguageNames } from './shownLanguageNames';
 
 export function DesktopDashboardPage({
   host,
@@ -73,25 +74,34 @@ export function DesktopDashboardPage({
         {data && (
           <>
             <dl className="dashboard-language-summary">
-              {(['object', 'working'] as const).map((role) => (
-                <div key={role}>
-                  <dt>
-                    {t(
-                      locale,
-                      role === 'object'
-                        ? 'app.workspace.objectLanguages'
-                        : 'app.workspace.workingLanguages',
-                    )}
-                  </dt>
-                  <dd>
-                    {languageList.format(
-                      data.project.languages?.[role].map((entry) =>
-                        dashboardTitle(entry.name, locale),
-                      ) ?? [],
-                    ) || t(locale, 'app.workspace.languageUnknown')}
-                  </dd>
-                </div>
-              ))}
+              {(['object', 'working'] as const).map((role) => {
+                const entries = data.project.languages?.[role] ?? [];
+                const shown = shownLanguageNames(
+                  data.languageDirectory,
+                  entries.map((entry) => entry.languageId),
+                  locale,
+                );
+                return (
+                  <div key={role}>
+                    <dt>
+                      {t(
+                        locale,
+                        role === 'object'
+                          ? 'app.workspace.objectLanguages'
+                          : 'app.workspace.workingLanguages',
+                      )}
+                    </dt>
+                    <dd>
+                      {languageList.format(
+                        entries.map(
+                          (entry) =>
+                            shown.get(entry.languageId) ?? dashboardTitle(entry.name, locale),
+                        ),
+                      ) || t(locale, 'app.workspace.languageUnknown')}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
             <div className="dashboard-summary">
               <p>

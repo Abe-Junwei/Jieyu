@@ -207,6 +207,21 @@ it.each([true, false])(
   },
 );
 
+it('shows display names for current languages and keeps choice paths', () => {
+  const props = fixture();
+  for (const row of props.data.targets) row.languages = [{ languageId: 'l', orthographyId: null }];
+  props.options.languageNames = new Map([['l', 'Village']]);
+  props.draft.actions.languages = 'add';
+  render(
+    <LocaleProvider locale="en-US">
+      <FieldworkBatchFields {...props} change={() => {}} />
+    </LocaleProvider>,
+  );
+  expect(screen.getByTitle('Village')).toBeVisible();
+  expect(screen.getByRole('checkbox', { name: 'English' })).toBeVisible();
+  expect(screen.queryByRole('checkbox', { name: 'Village' })).toBeNull();
+});
+
 it('normalizes batch endpoints, skips kept inputs and validates a zero pair', () => {
   const { data, draft, options } = fixture();
   draft.actions = { startDate: 'set', endDate: 'set', coordinates: 'set' };

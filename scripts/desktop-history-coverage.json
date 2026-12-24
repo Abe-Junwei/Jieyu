@@ -3858,6 +3858,22 @@
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
+    "src/db/desktop/projectOverview.ts#readProjectOverview.media|sql:prepare:a67771133ac6": {
+      "count": 1,
+      "cases": [
+        "assets.import|standalone|desktop:call",
+        "participants.save|localProof|desktop:call",
+        "media.create|register|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectOverview.ts#languageDirectory.nodes.name|domain-call:readStringMap": {
+      "count": 1,
+      "cases": ["project.overview|manuscripts|desktop:call"]
+    },
+    "src/db/desktop/projectOverview.ts#languageDirectory.displays|domain-call:readLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.overview|manuscripts|desktop:call"]
+    },
     "src/db/desktop/sessionEdit.ts#<module>|domain-call:historyHoldsAsset": {
       "count": 1,
       "cases": [
@@ -7201,7 +7217,7 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
-    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.objectLanguages|domain-call:mostSpecificRoleMembers": {
+    "src/db/desktop/projectLanguages.ts#assertFreshCreationLanguages.objectLanguages|domain-call:roleMembers": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
@@ -7213,7 +7229,7 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
-    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.objectLanguages|domain-call:mostSpecificRoleMembers": {
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.objectLanguages|domain-call:roleMembers": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
@@ -7221,7 +7237,7 @@
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },
-    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.settle|domain-call:mostSpecificRoleMembers": {
+    "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.settle|domain-call:roleMembers": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
     },

@@ -13,6 +13,7 @@ import { ModalPanel } from '../ui/ModalPanel';
 import { PanelButton } from '../ui/PanelButton';
 import { FormField } from '../ui/FormField';
 import { DesktopCreationLanguageField } from './DesktopCreationLanguageField';
+import { CreationDisplayCards } from './CreationDisplayCards';
 import { DesktopCreationLanguageRegistration } from './DesktopCreationLanguageRegistration';
 import { t, useLocale } from '../../i18n';
 import '../../styles/pages/desktop-project-creation.css';
@@ -283,7 +284,20 @@ export function DesktopProjectCreationDialog({
                   onRegister={() => {
                     if (input.finish()) setRegistration(role);
                   }}
-                />
+                >
+                  {model.display && (
+                    <CreationDisplayCards
+                      role={role}
+                      display={model.display}
+                      varieties={model.varieties}
+                      input={input}
+                      disabled={model.busy}
+                      onNewScheme={(language) => {
+                        if (input.finish()) setScheme({ role, language });
+                      }}
+                    />
+                  )}
+                </DesktopCreationLanguageField>
               </div>
             ))}
             <p className="creation-hint">{t(locale, 'app.creation.hint')}</p>

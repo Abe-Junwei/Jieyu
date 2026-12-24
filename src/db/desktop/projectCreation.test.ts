@@ -14,6 +14,9 @@ import { createDesktopClient } from './client';
 import { createOrthography } from './catalog';
 import { listManuscripts } from './manuscripts';
 import type { ConfiguredManuscriptInput, ConfiguredManuscriptResult } from './projectCreation';
+import type { CreationCatalogLanguage } from '../../desktop/creationCatalogTypes';
+import { appendCreationVariety, replaceCreationRole } from '../../pages/desktopLanguageRoleDraft';
+import { creationFields } from '../../pages/desktopProjectCreationDraft';
 
 const roots: string[] = [];
 const projects: ReturnType<typeof openProject>[] = [];
@@ -968,5 +971,66 @@ it('keeps the working role on a dialect after the object card adds a child on fr
   ).toMatchObject({
     objectLanguages: [{ languageId: 'stoneford', orthographyId: null }],
     workingLanguages: [{ languageId: 'west', orthographyId: null }],
+  });
+});
+
+it('creates a project after a leftover dialect loses its object role and reopens', () => {
+  const karang: CreationCatalogLanguage = {
+    draftId: 'karang',
+    label: 'Karang',
+    english: 'Karang',
+    iso6393: null,
+    orthographies: [],
+    definition: { name: { und: 'Karang' }, sourceType: 'user-custom' },
+  };
+  const river: CreationCatalogLanguage = {
+    draftId: 'river',
+    label: 'River',
+    english: 'River',
+    iso6393: null,
+    orthographies: [],
+    definition: { name: { und: 'River' }, sourceType: 'user-custom' },
+  };
+  const drafted = appendCreationVariety(
+    {
+      lists: {
+        object: [
+          { language: karang, orthographyId: null },
+          { language: river, orthographyId: null },
+        ],
+        working: [{ language: karang, orthographyId: null }],
+      },
+      varieties: {},
+    },
+    [karang, river],
+    'karang',
+    { draftId: 'east', name: 'East' },
+    'object',
+  );
+  const withoutKarangObject = replaceCreationRole(drafted, 'object', [
+    { language: river, orthographyId: null },
+  ]);
+  const item = empty();
+  const created = createConfiguredProject(item.db, {
+    operationId: 'project-create-leftover-dialect',
+    projectId: 'host-project-id',
+    authorizedTarget: item.folder,
+    ...creationFields('Field', withoutKarangObject.lists, withoutKarangObject.varieties),
+  });
+  expect(created.objectLanguages.map((row) => row.languageId)).toEqual(['river']);
+  expect(created.workingLanguages.map((row) => row.languageId)).toEqual(['karang']);
+  item.project.close();
+  projects.splice(projects.indexOf(item.project), 1);
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(item.folder, [item.folder]);
+  expect(
+    callDesktopSession(sessionId, 'project.metadata.get', { id: created.project.id }),
+  ).toMatchObject({
+    objectLanguages: [{ languageId: 'river', orthographyId: null }],
+    workingLanguages: [{ languageId: 'karang', orthographyId: null }],
+  });
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'east' })).toBeNull();
+  expect(callDesktopSession(sessionId, 'catalog.getLanguage', { id: 'karang' })).toMatchObject({
+    id: 'karang',
   });
 });

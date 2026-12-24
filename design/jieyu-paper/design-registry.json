@@ -695,6 +695,16 @@
       ]
     },
     {
+      "scope": "desktop/project-language-display",
+      "status": "current",
+      "basis": "2026-12-24 用户确认 3B 展示名与正字法同排，取代新建语言行对应布局。展示名纯输入、正字法标准下拉、更多菜单就地添加方言或土语。登记层级使用 >。首页、文稿和资料信息读回样例保留原节点。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:12692"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:3876"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:4218"}
+      ]
+    },
+    {
       "scope": "desktop/project-language-roles-most-specific",
       "status": "current",
       "basis": "2026-12-23 用户确认「按落地精稿执行」。对象语言与工作语言独立，同一路径只保留最具体节点，祖先可无角色，已有语料归属不随角色调整改写。画板 434:169637。展示名称界面留第 3B 片。",
@@ -1342,6 +1352,16 @@
     }
   ],
   "retired": [
+    {
+      "replacements": [{"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:12692"}],
+      "basis": "2026-12-24 采用 3B 同排稿，清退分组、早期卡片与三版对照；正字法菜单候选核对时已不在文件中。",
+      "nodes": [
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "449:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:1"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:4645"},
+        {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "450:8791"}
+      ]
+    },
   {
     "nodes": [
       {"fileKey": "va44BZLBUSYRQ7KoiO3PJw", "nodeId": "308:2363"},

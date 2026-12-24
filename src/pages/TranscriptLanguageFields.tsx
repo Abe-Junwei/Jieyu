@@ -3,6 +3,7 @@ import { t, tf, useLocale } from '../i18n';
 import { MetadataDisclosure } from './MetadataDisclosure';
 import { ProjectLanguagePicker } from './ProjectLanguagePicker';
 import type { CreationLanguageLists } from './desktopProjectCreationDraft';
+import { shownLanguageNames, type ShownLanguageDirectory } from './shownLanguageNames';
 
 const roles = ['object', 'working'] as const;
 const item = ({ language }: CreationLanguageLists['object'][number]) => ({
@@ -16,20 +17,33 @@ export function TranscriptLanguageFields({
   change,
   disabled,
   validate,
+  directory,
 }: {
   allowed: CreationLanguageLists;
   lists: CreationLanguageLists;
   change: (lists: CreationLanguageLists) => void;
   disabled: boolean;
   validate: boolean;
+  directory?: ShownLanguageDirectory;
 }) {
   const locale = useLocale();
   const assigned = roles.flatMap((role) => lists[role]).filter((row) => row.orthographyId).length;
+  // Chosen languages show display names; the picker options keep registered labels.
+  const shownFor = (rows: CreationLanguageLists['object']) => {
+    const names = shownLanguageNames(
+      directory,
+      rows.map((row) => row.language.draftId),
+      locale,
+    );
+    return (language: CreationLanguageLists['object'][number]['language']) =>
+      names.get(language.draftId) ?? language.label;
+  };
   return (
     <>
       {roles.map((role) => {
         const rows = lists[role];
         const options = allowed[role];
+        const shown = shownFor(rows);
         return (
           <div key={role} data-metadata-role={role}>
             <ProjectLanguagePicker
@@ -40,7 +54,10 @@ export function TranscriptLanguageFields({
               )}
               disabled={disabled}
               required
-              selected={rows.map(item)}
+              selected={rows.map((row) => ({
+                id: row.language.draftId,
+                label: shown(row.language),
+              }))}
               options={options.map(item)}
               error={
                 validate && !rows.length ? t(locale, `app.metadata.${role}Required`) : undefined
@@ -66,8 +83,9 @@ export function TranscriptLanguageFields({
           title={t(locale, 'app.metadata.optionalSchemes')}
           caption={tf(locale, 'app.metadata.schemeCount', { count: assigned })}
         >
-          {roles.map(
-            (role) =>
+          {roles.map((role) => {
+            const shown = shownFor(lists[role]);
+            return (
               lists[role].length > 0 && (
                 <div className="language-schemes" key={role}>
                   <span className="dialog-field-label">
@@ -77,7 +95,7 @@ export function TranscriptLanguageFields({
                     const { language } = row;
                     return (
                       <div key={language.draftId} className="language-scheme-row">
-                        <span>{language.label}</span>
+                        <span>{shown(language)}</span>
                         {language.orthographies.length ? (
                           <select
                             className="select-caret"
@@ -85,7 +103,7 @@ export function TranscriptLanguageFields({
                             disabled={disabled}
                             aria-label={[
                               t(locale, `app.creation.${role}Title`),
-                              language.label,
+                              shown(language),
                               t(locale, 'app.creation.orthography'),
                             ].join(' · ')}
                             onChange={(e) =>
@@ -114,8 +132,9 @@ export function TranscriptLanguageFields({
                     );
                   })}
                 </div>
-              ),
-          )}
+              )
+            );
+          })}
         </MetadataDisclosure>
       </div>
     </>
