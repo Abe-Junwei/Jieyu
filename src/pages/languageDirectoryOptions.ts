@@ -45,6 +45,16 @@ export function languageDirectoryOptions(
   };
 }
 
+/** One row per language: lowest nodes, plus upper nodes listed in `keep`
+ * (those holding a role of their own, or currently open). */
+export function listedLanguages<T extends { id: string; parent: string | null }>(
+  options: readonly T[],
+  keep: ReadonlySet<string>,
+) {
+  const parents = new Set(options.map((o) => o.parent));
+  return options.filter((o) => !parents.has(o.id) || keep.has(o.id));
+}
+
 /** A missing membership differs from a role without a default (null). */
 export function bindingChanges(
   model: import('./DesktopLanguageDirectory').DirectoryContext['model'],

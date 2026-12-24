@@ -23,8 +23,8 @@ it('with the entry off, changes only languages that have a saved setting', () =>
   expect(names.get('karang')).toContain('Kareng');
 });
 
-it('with the entry on, names unsaved varieties after their root', () => {
+it('with the entry on, names unsaved varieties by their own name', () => {
   Object.assign(featureFlags, { desktopLanguageDisplayEnabled: true });
   const names = shownLanguageNames(directory, ['stone'], 'en-US');
-  expect(names.get('stone')).toBe('Karang');
+  expect(names.get('stone')).toBe('Stone');
 });

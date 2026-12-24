@@ -675,8 +675,6 @@ export const DICT_KEYS = [
   'app.directory.choose',
   'app.directory.backToDirectory',
   'app.directory.moreTabs',
-  'app.directory.expand',
-  'app.directory.collapse',
   'app.directory.noRole',
   'app.directory.schemeSummary',
   'app.directory.manageSchemes',

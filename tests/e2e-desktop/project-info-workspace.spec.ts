@@ -467,7 +467,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             const river = workspace.locator('.directory-choice').filter({ hasText: 'River' });
             await river.click();
             await expect(workspace.locator('.info-title')).toHaveCSS('border-bottom-width', '0px');
-            await expect(workspace.locator('.info-title h2')).toContainText('South > River');
+            await expect(workspace.locator('.info-title h2')).toContainText('South › River');
             await workspace
               .locator('.directory-choice')
               .filter({ hasText: zh ? '英语' : 'English' })
@@ -1104,9 +1104,6 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=cancel]').click();
           }
           if (id === 'orthographies') {
-            await expect(
-              workspace.locator('.directory-tree-row[data-depth="2"]').first(),
-            ).toHaveCSS('background-image', 'none');
             // Roles sit on the most specific node, so defaults are edited on the variety.
             await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
             const toggle = workspace.getByRole('switch', {

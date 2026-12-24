@@ -754,8 +754,6 @@ export const enUSDictionary = {
   'app.directory.choose': 'Use',
   'app.directory.backToDirectory': 'Back to directory',
   'app.directory.moreTabs': 'More tabs',
-  'app.directory.expand': 'Expand {name}',
-  'app.directory.collapse': 'Collapse {name}',
   'app.directory.noRole': 'No role',
   'app.directory.schemeSummary': 'Orthographies {count}',
   'app.directory.manageSchemes': 'Manage orthographies',

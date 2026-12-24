@@ -1,6 +1,7 @@
 import { matchesLanguage } from '../desktop/languagePaths';
 import { MotionRows } from '../components/ui/MotionRows';
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
+import { listedLanguages } from './languageDirectoryOptions';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { t, tf, useLocale } from '../i18n';
@@ -42,41 +43,13 @@ export function LanguageDirectoryNavigation({
   directoryRef: RefObject<HTMLElement | null>;
 }) {
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState<Set<string>>(
-    () => layout?.collapsed.get(tab) ?? new Set(),
+  const keep = new Set([
+    selected,
+    ...[...model.lists.object, ...model.lists.working].map((row) => row.language.draftId ?? ''),
+  ]);
+  const visible = listedLanguages(options, keep).filter(
+    (item) => !query.trim() || matchesLanguage(query, [item.path, ...(item.terms ?? [])]),
   );
-  const toggle = (id: string) =>
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(id)) next.add(id);
-      layout?.collapsed.set(tab, next);
-      return next;
-    });
-  const byId = new Map(options.map((item) => [item.id, item]));
-  const latestDraft = staged.at(-1);
-  const owner = latestDraft && byId.get(latestDraft)?.parent;
-  const ancestor = owner && byId.get(owner)?.parent;
-  useLayoutEffect(() => {
-    if (!latestDraft) return;
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      if (owner) next.delete(owner);
-      if (ancestor) next.delete(ancestor);
-      return next.size === previous.size ? previous : next;
-    });
-  }, [latestDraft, owner, ancestor]);
-  const visible = options.filter((item) => {
-    if (tab === 'languages' && !layout) return !item.parent;
-    if (query.trim()) return matchesLanguage(query, [item.path, ...(item.terms ?? [])]);
-    const seen = new Set<string>();
-    let parent = item.parent;
-    while (parent && !seen.has(parent)) {
-      if (collapsed.has(parent)) return false;
-      seen.add(parent);
-      parent = byId.get(parent)?.parent ?? null;
-    }
-    return true;
-  });
   const locale = useLocale();
   const languageTab = tab === 'languages';
   const schemesTab = tab === 'orthographies';
@@ -131,58 +104,18 @@ export function LanguageDirectoryNavigation({
             : tab === 'distribution'
               ? profile?.places.length
               : profile?.observations.length;
-          const depth = o.parts.length - 1;
-          const children = visible.filter((child) => child.parent === o.id);
-          const expandable =
-            (layout || !languageTab) &&
-            !query.trim() &&
-            options.some((child) => child.parent === o.id);
-          const expanded = !collapsed.has(o.id);
           const memberRoles = (['object', 'working'] as const).filter((k) =>
             model.lists[k].some((row) => row.language.draftId === o.id),
           );
           return (
-            <div
-              className="directory-tree-row"
-              key={o.id}
-              data-depth={Math.min(depth, 5)}
-              data-selected={selected === o.id}
-            >
-              {expandable ? (
-                <PanelButton
-                  variant="ghost"
-                  size="compact"
-                  className="directory-tree-toggle"
-                  aria-label={tf(
-                    locale,
-                    expanded ? 'app.directory.collapse' : 'app.directory.expand',
-                    { name: o.path },
-                  )}
-                  aria-expanded={expanded}
-                  disabled={locked}
-                  onClick={() => toggle(o.id)}
-                >
-                  <JieyuIcon name="ChevronRight" />
-                </PanelButton>
-              ) : (
-                (layout || !languageTab) && (
-                  <span className="directory-tree-toggle" aria-hidden="true" />
-                )
-              )}
+            <div className="directory-tree-row" key={o.id} data-selected={selected === o.id}>
               <PanelButton
                 className="directory-choice"
                 data-node={o.id}
                 onKeyDown={(event) => {
-                  let target: string | undefined;
-                  if (event.key === 'ArrowRight' && expandable) {
-                    if (!expanded) toggle(o.id);
-                    else target = children[0]?.id;
-                  } else if (event.key === 'ArrowLeft') {
-                    if (expandable && expanded) toggle(o.id);
-                    else target = o.parent ?? undefined;
-                  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                    target = visible[visible.indexOf(o) + (event.key === 'ArrowDown' ? 1 : -1)]?.id;
-                  } else return;
+                  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                  const step = event.key === 'ArrowDown' ? 1 : -1;
+                  const target = visible[visible.indexOf(o) + step]?.id;
                   event.preventDefault();
                   if (target)
                     directoryRef.current
@@ -191,11 +124,10 @@ export function LanguageDirectoryNavigation({
                 }}
                 aria-current={selected === o.id}
                 disabled={locked || staged.includes(o.id)}
-                aria-label={o.parent && !query.trim() ? o.path : undefined}
                 title={o.path}
                 onClick={() => choose(o.id)}
               >
-                <span className="directory-node">{query.trim() ? o.path : o.label}</span>
+                <span className="directory-node">{o.path}</span>
                 {layout && !languageTab && (
                   <small>
                     {count
@@ -221,7 +153,7 @@ export function LanguageDirectoryNavigation({
                   </small>
                 )}
               </PanelButton>
-              {languageTab && !layout && !o.parent && (
+              {languageTab && !layout && (
                 <LanguageDirectoryRowActions
                   name={o.path}
                   disabled={locked || unavailable}

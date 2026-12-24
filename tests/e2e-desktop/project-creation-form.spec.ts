@@ -1288,7 +1288,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await other.press('Enter');
       await expect(other).toHaveCount(0);
       await expect(objectRole.locator('.creation-variety-tag')).toContainText([
-        dialect + ' > ' + vernacular,
+        dialect + ' › ' + vernacular,
         'Discarded dialect > ' + vernacular,
       ]);
       const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
@@ -2069,77 +2069,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await editor.getByRole('tab').nth(2).click();
         const schemeTree = editor.locator('aside[data-tab=orthographies]');
         await expect(schemeTree.locator('select')).toHaveCount(0);
-        await expect(schemeTree.locator('[aria-current=true]')).toHaveText(river);
+        const riverPath = [labels.language, south, river].join(' › ');
+        await expect(schemeTree.locator('[aria-current=true] .directory-node')).toHaveText(
+          riverPath,
+        );
         await expect(editor.locator('.scheme-path')).toContainText(south);
         await expect(editor.locator('.scheme-path')).toContainText(river);
-        const southPath = labels.language + ' > ' + south;
-        const riverPath = southPath + ' > ' + river;
-        const dialectName = schemeTree
-          .getByRole('button', { name: southPath, exact: true })
-          .locator('.directory-node');
-        const varietyName = schemeTree
-          .getByRole('button', { name: riverPath, exact: true })
-          .locator('.directory-node');
-        await expect(dialectName).toHaveCSS('font-size', '14px');
+        // One row per language: the intermediate dialect has no row of its own.
+        await expect(schemeTree.locator('.directory-node', { hasText: south })).toHaveText(
+          riverPath,
+        );
+        const varietyName = schemeTree.locator('.directory-node', { hasText: river });
         await expect(varietyName).toHaveCSS('font-size', '16px');
         await expect(varietyName).toHaveCSS('font-weight', '600');
-        expect((await varietyName.boundingBox())!.x - (await dialectName.boundingBox())!.x).toBe(
-          24,
-        );
-        await expect(schemeTree.locator('.directory-tree-row[data-selected=true]')).toHaveCSS(
-          'height',
-          '44px',
-        );
         await capturePanelThemes(editor, 'directory-scheme-tree');
-        const branch = schemeTree.getByRole('button', { name: southPath, exact: true });
-        const toggle = schemeTree
-          .locator('.directory-tree-row')
-          .filter({ has: page.getByRole('button', { name: southPath, exact: true }) })
-          .locator('button.directory-tree-toggle');
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-        // Observe the collapse commit before even a short exit animation can finish.
-        await toggle.evaluate((button) => {
-          const observer = new MutationObserver(() => {
-            observer.disconnect();
-            const copy = document.querySelector('.directory-tree-row[data-motion-exit]');
-            button.setAttribute('data-exit-copy', String(!!copy));
-          });
-          observer.observe(button, { attributeFilter: ['aria-expanded'] });
-        });
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await expect(varietyName).toHaveCount(0);
-        expect(await toggle.getAttribute('data-exit-copy')).toBe('false');
-        await expect(toggle).toHaveCSS('outline-style', 'none');
-        await toggle.press('Enter');
-        await expect(varietyName).toBeVisible();
-        await toggle.press('Tab');
-        await page.keyboard.press('Shift+Tab');
-        await expect(toggle).toBeFocused();
-        await expectPanelFocus(toggle, true);
-        await capturePanelThemes(schemeTree, 'directory-fold');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await toggle.press('Space');
-        await expect(varietyName).toHaveCount(0);
-        await expect(toggle.locator('svg')).toHaveCSS('rotate', 'none');
-        await toggle.press('Enter');
-        await expect(varietyName).toBeVisible();
-        await expect(toggle.locator('svg')).toHaveCSS('rotate', '90deg');
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await branch.press('ArrowLeft');
-        await expect(schemeTree.getByRole('button', { name: riverPath, exact: true })).toBeHidden();
-        await branch.press('ArrowRight');
+        const riverRow = schemeTree.locator('.directory-choice', { hasText: riverPath });
         try {
           await window.evaluate((win) => win.setContentSize(800, 720));
           await expect(editor.locator('.scheme-path')).toBeHidden();
-          await schemeTree.getByRole('button', { name: riverPath, exact: true }).click();
+          await riverRow.click();
           await expect(editor.locator('.scheme-path')).toBeVisible();
           await expect(schemeTree).toBeHidden();
           await capturePanelThemes(editor, 'directory-scheme-tree-narrow');
           await editor.locator('.directory-return').click();
-          await expect(
-            schemeTree.getByRole('button', { name: riverPath, exact: true }),
-          ).toBeFocused();
+          await expect(riverRow).toBeFocused();
         } finally {
           await window.evaluate((win, size) => win.setContentSize(size[0]!, size[1]!), initialSize);
         }
@@ -2179,7 +2132,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(action(south)).toBeFocused();
         await action(river).hover();
         await action(zh ? '删除「河谷」' : 'Delete River').click();
-        await expect(childGroup.getByRole('status')).toContainText(south + ' > ' + river);
+        await expect(childGroup.getByRole('status')).toContainText(south + ' › ' + river);
         await capturePanelThemes(childGroup, 'directory-local-removal');
         await action(west).hover();
         await action(zh ? '删除「西部」' : 'Delete West').click();

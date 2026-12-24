@@ -1587,17 +1587,17 @@ it('groups same-named local varieties by saved dialect, moves roles to the most 
     expect(rows).toHaveLength(2);
     for (const row of rows)
       expect(
-        within(row).getByRole('button', { name: /^Karang > (South|West) > River$/ }),
+        within(row).getByRole('button', { name: /^Karang › (South|West) › River$/ }),
       ).toBeVisible();
     const southRow = within(button('South').closest('li')!);
-    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang > South > River' }));
-    expect(screen.getByText(/South > River/, { selector: 'p' })).toBeVisible();
+    fireEvent.click(southRow.getByRole('button', { name: 'Delete Karang › South › River' }));
+    expect(screen.getByText(/South › River/, { selector: 'p' })).toBeVisible();
     await waitFor(() => expect(button('Add local variety to South')).toBeEnabled());
     click('Add local variety to South');
     const duplicate = screen.getByRole('textbox', { name: 'Local varieties, entry 1' });
     fireEvent.change(duplicate, { target: { value: 'River' } });
     expect(duplicate).toBeValid();
-    fireEvent.click(southRow.getByRole('button', { name: /Use .*South > River/ }));
+    fireEvent.click(southRow.getByRole('button', { name: /Use .*South › River/ }));
     expect(duplicate).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull();
     cleanup();
@@ -1889,7 +1889,7 @@ it('validates, cancels and saves a display name on switch without changing regis
   const f = await displayFixture(true);
   const display = () => screen.getByRole('textbox', { name: 'Display name' });
   const change = (value: string) => fireEvent.change(display(), { target: { value } });
-  expect(display()).toHaveValue('Karang > South');
+  expect(display()).toHaveValue('Karang › South');
   expect(screen.getByRole('textbox', { name: 'Registered name' })).toHaveValue('South');
   change('  ');
   fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
@@ -1897,7 +1897,7 @@ it('validates, cancels and saves a display name on switch without changing regis
   expect(display()).toHaveFocus();
   change('Discard me');
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
-  expect(display()).toHaveValue('Karang > South');
+  expect(display()).toHaveValue('Karang › South');
   change(' Village ');
   fireEvent.click(screen.getByText('Karang', { selector: '.directory-node' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save and continue' }));
@@ -1922,10 +1922,10 @@ it.each([false, true])(
     if (!enabled) expect(screen.queryByRole('textbox', { name: 'Display name' })).toBeNull();
     fireEvent.change(screen.getByDisplayValue('South'), { target: { value: 'South II' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
-    await screen.findByText('South II', { selector: '.directory-node' });
+    await screen.findByText('Karang › South II', { selector: '.directory-node' });
     expect(f.read().languageDisplays).toEqual(saved.languageDisplays);
     if (!enabled) return;
-    fireEvent.change(await screen.findByDisplayValue('Karang > South II'), {
+    fireEvent.change(await screen.findByDisplayValue('Karang › South II'), {
       target: { value: 'South II' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
@@ -1952,19 +1952,21 @@ it('previews a dialect and its local variety before a single save, undo, redo an
   const tree = () => within(document.querySelector('aside[data-tab=languages]') as HTMLElement);
   const pair = async () => {
     await add('Add dialect', 'Dialects, entry 1', 'South');
-    expect(tree().getByText('South')).toBeVisible();
+    expect(tree().getByText('Karang › South')).toBeVisible();
     await add('Add local variety to South', 'Local varieties, entry 1', 'River');
-    expect(tree().getByText('River')).toBeVisible();
+    expect(tree().getByText('Karang › South › River')).toBeVisible();
     expect(f.read().objectLanguages).toHaveLength(1);
   };
   await pair();
   fireEvent.click(document.querySelector('[data-form-command=cancel]')!);
-  expect(tree().queryByText('South')).toBeNull();
-  expect(tree().queryByText('River')).toBeNull();
+  expect(tree().queryByText(/South/)).toBeNull();
+  expect(tree().queryByText(/River/)).toBeNull();
   await pair();
   fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
   await waitFor(() => expect(f.read().objectLanguages).toHaveLength(1));
-  await waitFor(() => expect(tree().getByText('River').closest('button')).toBeEnabled());
+  await waitFor(() =>
+    expect(tree().getByText('Karang › South › River').closest('button')).toBeEnabled(),
+  );
   const saved = f.read();
   expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['language']);
   const [local] = saved.objectLanguages;

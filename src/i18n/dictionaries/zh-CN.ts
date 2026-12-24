@@ -691,8 +691,6 @@ export const zhCNDictionary = {
   'app.directory.choose': '选用',
   'app.directory.backToDirectory': '返回目录',
   'app.directory.moreTabs': '更多页签',
-  'app.directory.expand': '展开{name}',
-  'app.directory.collapse': '收起{name}',
   'app.directory.noRole': '未设置角色',
   'app.directory.schemeSummary': '正字法 {count} 套',
   'app.directory.manageSchemes': '管理正字法',

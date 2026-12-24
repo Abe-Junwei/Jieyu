@@ -67,7 +67,6 @@
     .desktop-tx-context__chevron {
       transition: transform var(--duration-fast) ease-out;
     }
-    .directory-tree-toggle svg,
     .creation-language-row [aria-expanded] svg {
       transition: rotate var(--duration-fast) ease-out;
     }

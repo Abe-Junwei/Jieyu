@@ -36,7 +36,7 @@ it('joins registered names in path mode and never reuses an ancestor display nam
       ['bridge'],
       [custom('root', '自定义根'), { languageId: 'bridge', mode: 'path', customValue: null }],
     ),
-  ).toEqual({ bridge: '卡朗语 > 河谷话 > 石桥话' });
+  ).toEqual({ bridge: '卡朗语 › 河谷话 › 石桥话' });
   expect(names(['valley'], [custom('root', '自定义根')])).toEqual({ valley: '河谷话' });
 });
 
