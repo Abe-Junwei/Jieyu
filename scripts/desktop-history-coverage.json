@@ -4356,6 +4356,44 @@
         "manuscripts.metadata.update|title|desktop:call"
       ]
     },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays|commit:run": {
+      "count": 2,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays|sql:prepare:6f394e7d0cc8": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/languageDisplay.ts#writeLanguageDisplays.insert|sql:prepare:2a227c85937d": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/metadataSnapshot.ts#readMetadata.languageDisplays|domain-call:readLanguageDisplays": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|membership|desktop:call",
+        "project.metadata.get|fields|desktop:call"
+      ]
+    },
+    "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|domain-call:writeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectCreation.ts#createConfiguredProject|domain-call:writeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectIntegrity.ts#assertProjectBusinessIntegrity|domain-call:assertLanguageDisplayIntegrity": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectMetadata.ts#editMetadataBatch.target.languageDisplays|domain-call:mergeLanguageDisplays": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
     "src/db/desktop/metadataSnapshot.ts#writeMetadataSnapshot|sql:prepare:f72e8ff46db2": {
       "count": 1,
       "cases": [
@@ -7190,6 +7228,14 @@
     "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.used|domain-call:directoryLanguageIds": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/desktopCall.ts#operationHandlers.orthographies.create.run|domain-call:assertProjectDirectoryLanguage": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
+    },
+    "src/db/desktop/projectLanguages.ts#assertProjectDirectoryLanguage|domain-call:projectDirectoryLanguageIds": {
+      "count": 1,
+      "cases": ["orthographies.create|new|desktop:call"]
     },
     "src/db/desktop/projectLanguages.ts#prepareCreationLanguages.used|domain-call:projectDirectoryLanguageIds": {
       "count": 1,
@@ -11760,7 +11806,7 @@
     "notes.listLexeme": "ER listLexemeNotes",
     "notes.saveLexeme": "EU editLexicon saveLexemeNote",
     "notes.update": "EU editContentNote updateContentNote",
-    "orthographies.create": "EU editCatalog createOrthography",
+    "orthographies.create": "EU editCatalog assertProjectDirectoryLanguage createOrthography",
     "orthographies.list": "ER listOrthographies",
     "orthographies.update": "EU editCatalog updateOrthography",
     "points.create": "CU withEditReceipt createPoint rememberSessionEdit",

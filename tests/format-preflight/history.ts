@@ -32,6 +32,11 @@ import { readStoredUnit } from '../../src/db/desktop/units';
 
 const root = process.env.JIEYU_MATRIX!;
 const rev = process.env.JIEYU_REVISION!;
+// Audio and video stopped accepting an orthography within format 53.
+const mediaScheme = version >= 53 ? null : 'scheme';
+// One role now keeps only the most specific language on a path.
+const ancestorRole =
+  version >= 53 ? '' : " UNION ALL SELECT id,'object','parent',NULL,1 FROM project";
 const dir = (label: string) => join(root, label);
 const fresh = () => mkdtempSync(dir('restore-'));
 const day = '2026-12-21';
@@ -43,7 +48,9 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
-  '54': '5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862',
+  '55': 'd76686031c4957a0e354b0ac6365778067933f9fdcee86a1ffee417bdff27f2b',
+  '54b': '5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862',
+  '54': '940236387c2df96ba85af5bc0bbcb63070a6b83a25c02a99b0c4d21d893f3e27',
   '53': 'af43968bbd67a81db4e183af1eb676f75cb3cbbb1c5dfcfbfc08bda56751294e',
   '52': 'a9094be1f2c9291500f44f60231ce3c4a72577cafdd2e6cc20a78a741c08b407',
   '49': 'e3a067ab4179b592a9b875e6c75bbc7ce34e7df8cdeaf9b06692c9c5bc86b175',
@@ -82,14 +89,17 @@ function build() {
     UPDATE languages SET parent_id='parent' WHERE id='child';
     INSERT INTO orthographies(id,language_id,name_json,created_at,updated_at) VALUES ('scheme','child','{"und":"Scheme"}','t','t');
     INSERT INTO project_languages(project_id,role,language_id,orthography_id,sort_order)
-    SELECT id,'object','parent',NULL,1 FROM project UNION ALL SELECT id,'object','child','scheme',2 FROM project;
+    SELECT id,'object','child','scheme',2 FROM project${ancestorRole};
     INSERT INTO language_distribution_places(id,language_id,sort_order,latitude,longitude) VALUES ('place','child',0,0,0);
     INSERT INTO language_observations(id,language_id,kind,year,is_preferred,literacy_rate) VALUES ('obs','child','literacy',NULL,1,0);`);
+      if (version >= 54 && rev !== '54b')
+        db.exec(
+          "INSERT INTO project_language_display SELECT id,'child','custom','Shown' FROM project",
+        );
       if (rev !== '50a') db.exec("UPDATE languages SET variety_kind='dialect' WHERE id='child'");
-      // The 53 reader forbids an orthography on timed audio/video assets.
       db.prepare(
         "INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES (?,'child',?)",
-      ).run(main.assetId, version >= 53 ? null : 'scheme');
+      ).run(main.assetId, mediaScheme);
     }
     if (version >= 51) {
       db.exec(`INSERT INTO speakers(id,code,code_key,name,residence_years,school_years,created_at,updated_at)
@@ -137,13 +147,17 @@ function verify(folder: string, label: string, selected = false) {
             .get(type) as { n: number }
         ).n;
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
-        version === 54
-          ? [71, 655, 62, 78]
-          : rev === '50'
-            ? [55, 555, 49, 57]
-            : version >= 52
-              ? [69, 643, 61, 72]
-              : [69, 642, 60, 72],
+        rev === '50'
+          ? [55, 555, 49, 57]
+          : version === 55
+            ? [72, 659, 63, 78]
+            : rev === '54b'
+              ? [71, 655, 62, 78]
+              : version >= 54
+                ? [70, 647, 62, 72]
+                : version >= 52
+                  ? [69, 643, 61, 72]
+                  : [69, 642, 60, 72],
       );
     }
     expect(db.prepare('SELECT id FROM manuscripts').all()).toHaveLength(selected ? 1 : 2);
@@ -177,8 +191,14 @@ function verify(folder: string, label: string, selected = false) {
       ]);
       expect(
         db.prepare('SELECT language_id,orthography_id FROM fieldwork_asset_languages').all(),
-      ).toEqual([{ language_id: 'child', orthography_id: version >= 53 ? null : 'scheme' }]);
+      ).toEqual([{ language_id: 'child', orthography_id: mediaScheme }]);
     }
+    if (version >= 54 && rev !== '54b')
+      expect(
+        db
+          .prepare('SELECT language_id,display_mode,custom_value FROM project_language_display')
+          .all(),
+      ).toEqual([{ language_id: 'child', display_mode: 'custom', custom_value: 'Shown' }]);
     if (version >= 51) {
       expect(
         db
@@ -265,7 +285,11 @@ it(
   30000,
 );
 if (rev === '50' || rev === '51' || version >= 52) {
-  for (const label of version >= 52 ? [String(version - 1)] : [String(version - 1), rev + 'a'])
+  for (const label of version === 55
+    ? ['54', '54b']
+    : version >= 52
+      ? [String(version - 1)]
+      : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
   it('rejects the previous real schema even with a current version header', () => {
     const dest = fresh();

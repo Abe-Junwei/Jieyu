@@ -2,6 +2,8 @@ import type { MaterialRelations } from './materialTypes';
 import { readRelations } from './materialRelations';
 import { visibleMedia } from './mediaDisplayName';
 import type Database from 'better-sqlite3';
+import type { LanguageDisplay } from '../../desktop/languageDisplay';
+import { readLanguageDisplays, writeLanguageDisplays } from './languageDisplay';
 import { readStringMap } from './stringMap';
 import { listDefinitions, writeRequiredFieldValues } from './customFields';
 import {
@@ -25,6 +27,8 @@ export interface MetadataSnapshot {
   readonly source?: { assetId: string; displayName: string } | null;
   objectLanguages: LanguageSelection[];
   workingLanguages: LanguageSelection[];
+  /** Project snapshots only. A language without a row is shown by its root language name. */
+  languageDisplays?: LanguageDisplay[];
   fieldValues: Record<string, unknown>;
   definitionRevisions: Record<string, number>;
 }
@@ -90,6 +94,7 @@ export function readMetadata(db: SqliteDatabase, kind: MetadataKind, id: string)
     description: row.description,
     objectLanguages: role('object'),
     workingLanguages: role('working'),
+    ...(kind === 'project' ? { languageDisplays: readLanguageDisplays(db, id) } : {}),
     fieldValues: Object.fromEntries(
       values.map((value) => [value.definition_id, JSON.parse(value.value_json) as unknown]),
     ),
@@ -215,6 +220,8 @@ export function writeMetadataSnapshot(
     target.id,
     target,
   );
+  if (target.kind === 'project')
+    writeLanguageDisplays(db, target.id, target.languageDisplays ?? []);
   db.prepare('DELETE FROM custom_field_values WHERE target_type=? AND target_id=?').run(
     target.kind,
     target.id,

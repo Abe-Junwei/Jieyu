@@ -7,6 +7,7 @@ import { updateProjectLanguage } from './catalog';
 import type { LanguageEdit } from './languageProfile';
 import { registrationSnapshot, replayCatalog, type CatalogUndo } from './catalogHistory';
 import type Database from 'better-sqlite3';
+import { mergeLanguageDisplays } from './languageDisplay';
 import { checkMetadataUpdate } from './operationContract';
 import { editDigest, withEditReceipt } from './editReceipts';
 import {
@@ -144,6 +145,15 @@ export function editMetadataBatch(
         title: input.patch.title === undefined ? current.title : { und: input.patch.title },
         objectLanguages: prepared.objectLanguages,
         workingLanguages: prepared.workingLanguages,
+        ...(current.languageDisplays
+          ? {
+              languageDisplays: mergeLanguageDisplays(
+                current.languageDisplays,
+                prepared.languageDisplays ?? [],
+                retiring,
+              ),
+            }
+          : {}),
         fieldValues: fields,
       };
       // Registration identity maps are private preparation data, never part of a snapshot.

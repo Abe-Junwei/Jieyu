@@ -823,6 +823,7 @@ export const DICT_KEYS = [
   'app.directory.schemeCharacters',
   'app.directory.schemeTags',
   'app.directory.schemeEmpty',
+  'app.directory.schemeOutsideDirectory',
   'app.directory.removeSchemeTitle',
   'app.directory.removeSchemeHint',
   'app.directory.defaultOrthography',

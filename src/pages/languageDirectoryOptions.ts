@@ -36,7 +36,13 @@ export function languageDirectoryOptions(
     options.find((o) => o.id === selected) ??
     options.find((o) => o.id === snapshot?.objectLanguages[0]?.languageId) ??
     options[0];
-  return { options, parts: current?.parts ?? [], id: current?.id ?? '', root: current?.root ?? '' };
+  return {
+    options,
+    parts: current?.parts ?? [],
+    id: current?.id ?? '',
+    root: current?.root ?? '',
+    inDirectory: !!current && members.has(current.id),
+  };
 }
 
 /** A missing membership differs from a role without a default (null). */

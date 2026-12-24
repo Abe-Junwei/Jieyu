@@ -1,3 +1,4 @@
+import { createOrthography } from '../db/desktop/catalog';
 // @vitest-environment jsdom
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1367,7 +1368,7 @@ it('shows defaults without repeating the orthography list and opens management o
     },
     (session) => {
       for (const name of ['Script A', 'Script B'])
-        callDesktopSession(session, 'orthographies.create', {
+        createOrthography(requireDesktopSession(session).db, {
           name: { und: name },
           languageId: 'language',
           sourceType: 'user-custom',
@@ -1413,7 +1414,7 @@ it('adds the object role without sending removals and preserves the working defa
         }) as { id: string }
       ).id;
       scheme = (
-        callDesktopSession(session, 'orthographies.create', {
+        createOrthography(requireDesktopSession(session).db, {
           name: { und: 'Hanyu Pinyin' },
           languageId: lang,
           sourceType: 'user-custom',
@@ -1648,12 +1649,11 @@ function workspaceFixture(unknown = false, custom = true, schemes = false) {
   return fixture(unknown, custom, false, undefined, (session) => {
     if (schemes)
       for (const name of ['Latin A', 'Latin B'])
-        callDesktopSession(session, 'orthographies.create', {
+        createOrthography(requireDesktopSession(session).db, {
           languageId: 'language',
           name: { und: name },
           sourceType: 'user-custom',
           scriptTag: 'Latn',
-          operationId: name.replace(' ', '-'),
         });
     callDesktopSession(session, 'speakers.create', { name: 'Nima', operationId: 'nima' });
   });

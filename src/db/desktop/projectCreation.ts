@@ -1,6 +1,7 @@
 import { assertManuscriptName, type ManuscriptNaming } from './manuscriptNaming';
 import { manuscriptSource } from './manuscriptSource';
 import type Database from 'better-sqlite3';
+import { writeLanguageDisplays } from './languageDisplay';
 import { checkConfiguredProject, checkConfiguredManuscript } from './operationContract';
 import { getProjectIdentity, type ProjectIdentity } from './projectIdentity';
 import { writeRequiredFieldValues } from './customFields';
@@ -85,6 +86,7 @@ export function createConfiguredProject(db: SqliteDatabase, raw: unknown): Confi
         writeRequiredFieldValues(db, 'project', project.id, input.fieldValues);
         const lists = prepareCreationLanguages(db, input, [], true);
         insertProjectLanguages(db, project.id, lists);
+        writeLanguageDisplays(db, project.id, lists.languageDisplays ?? []);
         return {
           project,
           metadataRevision: revisionOf(db, 'project', project.id),

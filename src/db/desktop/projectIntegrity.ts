@@ -1,6 +1,7 @@
 import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
+import { assertLanguageDisplayIntegrity } from './languageDisplay';
 import { assertPeopleIntegrity } from './peopleIntegrity';
 import type { PackageFiles } from './assetOrthography';
 import { readCapturePeriod } from './capturePeriod';
@@ -20,6 +21,7 @@ export function assertProjectBusinessIntegrity(
   assertBridgeIntegrity(db);
   assertConversionIntegrity(db);
   assertNamingIntegrity(db);
+  assertLanguageDisplayIntegrity(db);
   if (
     db
       .prepare(

@@ -42,10 +42,10 @@ function setup() {
       scriptTag: 'Latn',
       sourceType: 'user-custom',
     }).id;
-  const defaultScheme = scheme(en, 'Default');
+  f.db.prepare("INSERT INTO project_languages VALUES(?,'object',?,NULL,1)").run(projectId, en);
   f.db
-    .prepare("INSERT INTO project_languages VALUES(?,'object',?,?,1)")
-    .run(projectId, en, defaultScheme);
+    .prepare('UPDATE project_languages SET orthography_id=? WHERE language_id=?')
+    .run(scheme(en, 'Default'), en);
   const read = (selected = ids) =>
     f.call<BatchRead>('fieldwork.read', { projectId, kind: 'asset', ids: selected }).targets;
   const single = (id: string, patch: unknown, operationId: string) => {

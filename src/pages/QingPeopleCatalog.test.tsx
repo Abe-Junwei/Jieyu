@@ -114,6 +114,36 @@ it('scopes schemes to the selected language and keeps the original create action
   expect(edit).toHaveBeenCalledWith('new');
 });
 
+it('refuses a new orthography for a language outside the project directory', () => {
+  const edit = vi.fn();
+  const context = {
+    language: { id: 'one' },
+    model: {
+      schemes: [],
+      snapshot: { objectLanguages: [], workingLanguages: [] },
+      lists: { object: [], working: [] },
+    },
+    edit,
+  } as unknown as DirectoryContext;
+  render(
+    page(
+      <SchemeCatalog
+        context={context}
+        parts={['one']}
+        inDirectory={false}
+        selected=""
+        select={vi.fn()}
+      />,
+    ),
+  );
+  const create = screen.getByRole('button', { name: '新建正字法' });
+  expect(create).toBeDisabled();
+  fireEvent.click(create);
+  expect(edit).not.toHaveBeenCalled();
+  expect(artwork('orthography')).toHaveLength(0);
+  expect(screen.getByText(/不在项目语言目录中/)).toBeTruthy();
+});
+
 it.each(['bridge', 'orthography'] as const)(
   'waits for successful loading before showing the %s catalog empty state',
   async (section) => {

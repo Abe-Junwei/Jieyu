@@ -1,7 +1,7 @@
 {
-  "userVersion": 54,
+  "userVersion": 55,
   "applicationId": 1247367242,
-  "schemaSha256": "5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862",
+  "schemaSha256": "d76686031c4957a0e354b0ac6365778067933f9fdcee86a1ffee417bdff27f2b",
   "journalMode": "delete",
   "migrator": false,
   "rejection": "project.sqlite is not a Jieyu project library",
@@ -50,6 +50,7 @@
     "unit_time_drafts",
     "edit_receipts",
     "project_languages",
+    "project_language_display",
     "manuscript_languages",
     "layer_languages",
     "project_source_files",
