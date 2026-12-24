@@ -58,7 +58,7 @@ test('language display names persist after reopening', async () => {
     await object.getByRole('button', { name: '添加', exact: true }).click();
     // desktop-selector-locale: zh-CN field label.
     const display = object.getByRole('textbox', { name: '展示名', exact: true });
-    await expect(display).toHaveValue('英语');
+    await expect(display).toHaveValue('河谷话');
     await display.fill('英语（河谷话）');
     await capturePanelThemes(dialog, 'creation-display');
     await dialog.screenshot({ path: path.resolve('test-results/language-display-create.png') });

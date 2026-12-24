@@ -386,7 +386,11 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
               const input = tree.getByRole('textbox');
               await input.fill(value);
               await input.press('Enter');
-              await expect(directory.getByText(value, { exact: true })).toBeVisible();
+              await expect(
+                directory
+                  .locator('.directory-node')
+                  .filter({ hasText: new RegExp(`(?:^| › )${value}$`) }),
+              ).toBeVisible();
             };
             await add(zh ? '添加方言' : 'Add dialect', 'South');
             await add(zh ? '为「South」添加土语' : 'Add local variety to South', 'River');
@@ -422,6 +426,13 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(river).toBeEnabled();
             await river.click();
             await expect(field).toHaveValue('River');
+            // Adding a variety moves only the object role; the defaults check below needs both.
+            const roles = workspace.locator('.language-bindings');
+            if (!(await roles.locator('input[name=working]').isVisible()))
+              await roles.locator('summary').first().click();
+            await roles.locator('input[name=working]').check();
+            await bar.locator('[data-form-command=submit]').click();
+            await expect(bar).toHaveCount(0);
             await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
             await expect(field).toHaveValue(saved);
             await capturePanelThemes(workspace, 'info-variety-saved');

@@ -1289,7 +1289,7 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await expect(other).toHaveCount(0);
       await expect(objectRole.locator('.creation-variety-tag')).toContainText([
         dialect + ' › ' + vernacular,
-        'Discarded dialect > ' + vernacular,
+        'Discarded dialect › ' + vernacular,
       ]);
       const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
       await workingRole.locator('.creation-dialect-row').last().hover();
@@ -1665,6 +1665,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             .evaluate((node) => node.classList.contains('app-side-pane-collapsed'))
         )
           await page.locator('.app-left-rail-pane-toggle').click();
+        await window.evaluate((win) => win.setContentSize(1560, 960));
         await page.getByRole('button', { name: labels.details, exact: true }).click();
         const editor = page.getByRole('region', { name: labels.details, exact: true });
         const zh = locale === 'zh-CN';
@@ -1982,7 +1983,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const parentRow = editor
           .locator('aside[data-tab=languages] .directory-node')
           .filter({ hasText: new RegExp(`^${labels.language}$`) });
-        await parentRow.press('Enter');
+        await parentRow.click();
         await expect(action(south)).toBeVisible();
         const localTrigger = action(
           zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect',
