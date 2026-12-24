@@ -35,6 +35,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
       fs.mkdirSync(parent);
       const entry = await buildCreationTestApp(output);
       let savedPoint = '';
+      let parentLanguageId = '';
       let app = await launch(
         'creation-directory',
         path.join(root, 'profile'),
@@ -426,6 +427,10 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(field).toHaveValue('River');
             await directory.locator('.directory-choice').filter({ hasText: saved }).first().click();
             await expect(field).toHaveValue(saved);
+            parentLanguageId = (await directory
+              .locator('.directory-choice[aria-current=true]')
+              .getAttribute('data-node'))!;
+            expect(parentLanguageId).toBeTruthy();
             await capturePanelThemes(workspace, 'info-variety-saved');
           }
           if (id === 'people') {
@@ -1106,6 +1111,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=cancel]').click();
           }
           if (id === 'orthographies') {
+            // The parent no longer holds roles after they move to the River variety.
+            await workspace.locator('.directory-choice').filter({ hasText: 'River' }).click();
             await expect(
               workspace.locator('.directory-tree-row[data-depth="2"]').first(),
             ).toHaveCSS('background-image', 'none');
@@ -1233,9 +1240,9 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await cancelRemoval.click();
             await expect(remove).toBeFocused();
             await setDefault('working', true);
-            const englishChoice = workspace
+            const riverChoice = workspace
               .locator('.directory-choice')
-              .filter({ hasText: zh ? '英语' : 'English' })
+              .filter({ hasText: 'River' })
               .first();
             const japanese = workspace
               .locator('.directory-choice')
@@ -1249,7 +1256,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await bar.locator('[data-form-command=submit]').click();
             await expect(workspace.locator('.scheme-preview')).toHaveText('x y z');
             await schemeName.fill('Unsaved Japanese scheme');
-            await englishChoice.click();
+            await riverChoice.click();
             await page
               .getByRole('dialog')
               .getByRole('button', { name: zh ? '继续编辑' : 'Keep editing' })
@@ -1257,7 +1264,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
             await expect(schemeName).toHaveValue('Unsaved Japanese scheme');
             await bar.locator('[data-form-command=cancel]').click();
             await expect(schemeName).toHaveValue('Latin A');
-            await englishChoice.click();
+            await riverChoice.click();
             const picker = workspace.locator('.scheme-title select');
             await picker.selectOption({ label: 'Latin A · Latn' });
             await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
@@ -1476,11 +1483,7 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await expect.poll(scrollPosition).toEqual(beforeEdit);
         await workspace.locator('.directory-return').click();
         await workspace.locator('.info-heading select').selectOption('orthographies');
-        await workspace
-          .locator('.directory-choice')
-          .filter({ hasText: zh ? '英语' : 'English' })
-          .first()
-          .click();
+        await workspace.locator('.directory-choice').filter({ hasText: 'River' }).first().click();
         await expect(workspace.locator('.scheme-profile')).toBeVisible();
         expect(
           await workspace
@@ -1550,7 +1553,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         await bar.locator('[data-form-command=cancel]').click();
         await workspace.locator('.info-heading select').selectOption('basic');
         await expect(name).toHaveValue('Fieldwork II');
-        await expectInlineChoices(working.locator('label'), 4);
+        await expectInlineChoices(working.locator('label'), 3);
+        await expect(working.getByRole('checkbox', { name: /South$/ })).toHaveCount(0);
         await expect(working.getByRole('checkbox', { name: 'River' })).toBeChecked();
         await name.fill('Cancel this');
         await capture('basic-dark');
@@ -1607,8 +1611,14 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           expect(twins.flat()).toHaveLength(2);
           expect(new Set(twins.flat().map((row) => row.languageId)).size).toBe(2);
           expect(new Set(twins.flat().map((row) => row.id)).size).toBe(2);
+          // Survey and distribution data remain on the parent after its roles move to River.
           const languages = await Promise.all(
-            metadata.objectLanguages.map(({ languageId }) =>
+            [
+              ...new Set([
+                parentLanguageId,
+                ...metadata.objectLanguages.map((row) => row.languageId),
+              ]),
+            ].map((languageId) =>
               desktopCall<{
                 aliases: { alias: string; aliasType: string; sourceType: string }[];
                 profile?: {
