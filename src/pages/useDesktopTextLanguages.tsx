@@ -18,7 +18,7 @@ import { t, type DictKey } from '../i18n';
 import { useToast } from '../contexts/ToastContext';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
 import { DesktopTextLanguageDialog } from './DesktopTextLanguageDialog';
-import type { ContextMenuItem } from '../components/ContextMenu';
+import { paintTextLanguages, textLanguageMenuItems } from './desktopTextLanguagesChrome';
 type Payload = Parameters<ReturnType<typeof createDesktopClient>['markTextLanguage']>[1];
 export function useDesktopTextLanguages(input: Input) {
   const live = useRef(input);
@@ -238,72 +238,31 @@ export function useDesktopTextLanguages(input: Input) {
   }
   return {
     open,
-    paint(
+    paint: (
       unitId: string,
       textLayerId: string | undefined,
       ranges: TextLanguageRange[] | undefined,
       before: (ids: readonly string[], go: () => void) => void,
-    ) {
-      return {
-        languageRanges: (ranges ?? []).map((r) => ({
-          ...r,
-          label: r.languageId
-            ? (shown.get(r.languageId) ?? paths.get(r.languageId)?.path ?? r.languageId)
-            : t(input.locale, 'app.desktopTranscription.languageReview'),
-        })),
-        ...(textLayerId && (featureFlags.desktopTextLanguagesEnabled || ranges?.length)
-          ? {
-              onOpenLanguages: () =>
-                before(
-                  [unitId],
-                  () =>
-                    void open(
-                      unitId,
-                      textLayerId,
-                      ranges?.some((r) => r.state === 'pending') === true,
-                    ),
-                ),
-            }
-          : {}),
-      };
-    },
-    items(
+    ) => paintTextLanguages(input.locale, unitId, textLayerId, ranges, shown, paths, open, before),
+    items: (
       unitId: string,
       textLayerId: string,
       ranges: TextLanguageRange[],
       selection: FormTextSelection | undefined,
       anchor: HTMLElement | undefined,
       before: (go: () => void) => void,
-    ): ContextMenuItem[] {
-      const out: ContextMenuItem[] = [];
-      if (featureFlags.desktopTextLanguagesEnabled && !input.readOnly)
-        out.push({
-          label: t(input.locale, 'app.desktopTranscription.languageMark'),
-          disabled: !selection,
-          onClick: () => before(() => void open(unitId, textLayerId, false, selection, anchor)),
-        });
-      if (ranges.length)
-        out.push({
-          label: t(
-            input.locale,
-            ranges.some((r) => r.state === 'pending')
-              ? 'app.desktopTranscription.languageReview'
-              : 'app.desktopTranscription.languageDetails',
-          ),
-          onClick: () =>
-            before(
-              () =>
-                void open(
-                  unitId,
-                  textLayerId,
-                  ranges.some((r) => r.state === 'pending'),
-                  undefined,
-                  anchor,
-                ),
-            ),
-        });
-      return out;
-    },
+    ) =>
+      textLanguageMenuItems(
+        input.locale,
+        input.readOnly,
+        unitId,
+        textLayerId,
+        ranges,
+        selection,
+        anchor,
+        open,
+        before,
+      ),
     dialog:
       visible &&
       request &&

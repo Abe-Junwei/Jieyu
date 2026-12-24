@@ -2980,18 +2980,18 @@
   {
     "scope": "text-language-mark",
     "spec": "tests/e2e-desktop/text-languages.spec.ts",
-    "capturedAt": "2026-12-24T09:25:37.900Z",
+    "capturedAt": "2026-12-24T11:04:53.734Z",
     "light": {
-      "image": "d214627fc4da46e4",
+      "image": "4a0149f0e33ca4b3",
       "focused": 5
     },
     "dark": {
-      "image": "c05758dd7a46f0af",
+      "image": "ff142054e8407004",
       "focused": 5
     },
     "files": {
       "src/pages/DesktopTextLanguageDialog.tsx": "a57dfb13871d52d5",
-      "src/pages/useDesktopTextLanguages.tsx": "fb6e02a1faf0c154"
+      "src/pages/useDesktopTextLanguages.tsx": "4e8237d6dce7b11e"
     },
     "keyboard": "检查标记语言对话框的键盘焦点。",
     "error": "选区过期时禁用保存，重新选取后保存并回读。",
