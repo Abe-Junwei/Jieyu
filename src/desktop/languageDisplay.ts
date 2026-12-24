@@ -1,5 +1,6 @@
 import { languagePathSeparator as separator } from './languagePaths';
 
+/** `root` is the stored token for the default: the node's own registered name. */
 export type LanguageDisplayMode = 'root' | 'path' | 'custom';
 
 /** One setting per language and project. Both project roles read the same row. */
@@ -54,17 +55,18 @@ export function languageDisplayNames(
     if (chain.length === 0) continue;
     const setting = settings.get(id);
     const mode = setting?.mode ?? 'root';
+    const own = chain.at(-1)!;
     switch (mode) {
       case 'root':
-        base.set(id, chain[0]!);
-        details.set(id, chain.slice(1));
+        base.set(id, own);
+        details.set(id, chain.slice(0, -1));
         break;
       case 'path':
         base.set(id, chain.join(separator));
         details.set(id, []);
         break;
       case 'custom':
-        base.set(id, setting?.customValue ?? chain[0]!);
+        base.set(id, setting?.customValue ?? own);
         details.set(id, chain);
         break;
       default: {

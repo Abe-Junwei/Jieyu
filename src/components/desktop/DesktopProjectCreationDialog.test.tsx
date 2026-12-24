@@ -365,7 +365,7 @@ it('submits one edited display name per language from the display cards', async 
     });
     fireEvent.click(object.getByRole('button', { name: 'Add' }));
     const name = object.getByRole('textbox', { name: 'Display name' });
-    expect(name).toHaveValue('English');
+    expect(name).toHaveValue('River');
     fireEvent.change(name, { target: { value: '   ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     expect(object.getByRole('alert')).toBeVisible();

@@ -7,6 +7,7 @@ import {
   dropCreationVariety,
   replaceCreationRole,
 } from './desktopLanguageRoleDraft';
+import { removeCreationMember } from './desktopCreationDisplayDraft';
 import { creationFields } from './desktopProjectCreationDraft';
 
 const karang: CreationCatalogLanguage = {
@@ -21,6 +22,19 @@ const karang: CreationCatalogLanguage = {
 const root = { language: karang, orthographyId: null };
 
 describe('desktopLanguageRoleDraft', () => {
+  it('drops the hidden ancestor when its last chosen object node is removed', () => {
+    const added = appendCreationVariety(
+      { lists: { object: [root], working: [root] }, varieties: {} },
+      [karang],
+      'karang',
+      { draftId: 'hegu', name: 'River Valley' },
+      'working',
+    );
+    const removed = removeCreationMember(added, 'object', 'hegu');
+    expect(removed.lists.object).toEqual([]);
+    expect(creationRoleMemberIds(removed.lists, removed.varieties, 'working')).toEqual(['hegu']);
+  });
+
   it('moves a creation role onto the new child and keeps the root card', () => {
     const withDialect = appendCreationVariety(
       { lists: { object: [root], working: [root] }, varieties: {} },

@@ -764,6 +764,8 @@ export const enUSDictionary = {
     'New transcripts will no longer include {name} under {role} by default. Existing transcripts keep their settings.',
   'app.directory.roleRetained':
     'Transcripts using {name} under {role} ({count}) will keep their settings. New transcripts will no longer include it by default.',
+  'app.directory.objectLowestOnly':
+    'This language has subdivisions. Select the lowest level as the object language.',
   'app.directory.hierarchyRole': 'Keep at least one role for a language in a hierarchy.',
   'app.directory.errors': 'Errors: {count}',
   'app.directory.back': 'Back to map',

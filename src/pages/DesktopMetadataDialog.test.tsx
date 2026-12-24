@@ -689,7 +689,7 @@ it('keeps only root languages in the directory and adds local varieties under di
     const hill = await screen.findByRole('button', { name: 'Hill dialect' });
     expect(within(screen.getByRole('complementary')).queryByText('Hill dialect')).toBeNull();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
-    expect(screen.getByRole('checkbox', { name: 'Object languages' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Object languages' })).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Working languages' }));
     fireEvent.click(hill);
     await screen.findByRole('heading', { name: 'Hill dialect' });
@@ -710,9 +710,6 @@ it('keeps only root languages in the directory and adds local varieties under di
     const saved = f.read();
     const readLanguage = (id: string) =>
       callDesktopSession(f.sessionId, 'catalog.getLanguage', { id });
-    expect(saved.objectLanguages.map((row) => row.languageId).sort()).toEqual(
-      saved.workingLanguages.map((row) => row.languageId).sort(),
-    );
     expect(saved.objectLanguages).toHaveLength(1);
     const leaf = saved.objectLanguages[0]!.languageId;
     const valley = await readLanguage(leaf);
@@ -729,6 +726,7 @@ it('keeps only root languages in the directory and adds local varieties under di
       name: { und: 'Hill dialect' },
     });
     expect(await readLanguage(hillNode.parentId)).toMatchObject({ id: hillNode.parentId });
+    expect(saved.workingLanguages.map((row) => row.languageId)).toEqual([hillNode.parentId]);
     expect(screen.queryByRole('button', { name: 'Add dialect' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Valley speech/ }));
     await screen.findByRole('heading', { name: 'Valley speech' });
@@ -1579,11 +1577,9 @@ it('groups same-named local varieties by saved dialect, moves roles to the most 
     await waitFor(() => expect(f.read().revision).toBe(2));
     await expand();
     const saved = f.read();
-    expect(saved.objectLanguages.map((row) => row.languageId).sort()).toEqual(
-      saved.workingLanguages.map((row) => row.languageId).sort(),
-    );
+    expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['language']);
     expect(saved.objectLanguages).toHaveLength(2);
-    expect(saved.workingLanguages.some((n) => n.languageId === root!.languageId)).toBe(false);
+    expect(saved.objectLanguages.some((n) => n.languageId === root!.languageId)).toBe(false);
     expect(saved.objectLanguages.some((n) => n.languageId === south!.languageId)).toBe(false);
     const rows = screen
       .getAllByRole('listitem')
@@ -1930,7 +1926,7 @@ it.each([false, true])(
     expect(f.read().languageDisplays).toEqual(saved.languageDisplays);
     if (!enabled) return;
     fireEvent.change(await screen.findByDisplayValue('Karang > South II'), {
-      target: { value: 'Karang' },
+      target: { value: 'South II' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
     await waitFor(() =>
@@ -1970,7 +1966,7 @@ it('previews a dialect and its local variety before a single save, undo, redo an
   await waitFor(() => expect(f.read().objectLanguages).toHaveLength(1));
   await waitFor(() => expect(tree().getByText('River').closest('button')).toBeEnabled());
   const saved = f.read();
-  expect(saved.workingLanguages).toEqual(saved.objectLanguages);
+  expect(saved.workingLanguages.map((row) => row.languageId)).toEqual(['language']);
   const [local] = saved.objectLanguages;
   const dialect = {
     languageId: (

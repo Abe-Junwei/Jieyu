@@ -6,6 +6,7 @@ import {
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { validDesktopFields } from './desktopCustomFieldDraft';
 import { RoleChecks } from './LanguageBindings';
+import { hasChildLanguage, parentMapFromNodes } from '../desktop/languageRoleNormalize';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { DirectoryInput } from './DirectoryInput';
 import { useState } from 'react';
@@ -31,7 +32,9 @@ export function DesktopLanguageRegistration({ context }: { context: DirectoryCon
   const snapshot = model.snapshot!;
   const conflict = identityMatches(model.catalog, name, code, glotto);
   const reuse = conflict.matches.find((row) => row.draftId === selection)?.draftId;
-  const blocked = (!roles.object && !roles.working) || (!!conflict.occupied && !reuse);
+  const subdivided = !!reuse && hasChildLanguage(reuse, parentMapFromNodes(model.nodes));
+  const asObject = roles.object && !subdivided;
+  const blocked = (!asObject && !roles.working) || (!!conflict.occupied && !reuse);
   return (
     <form
       data-project-close-draft={true}
@@ -47,7 +50,7 @@ export function DesktopLanguageRegistration({ context }: { context: DirectoryCon
         const members = (k: 'objectLanguages' | 'workingLanguages') => {
           const rows = snapshot[k];
           if (
-            !(k === 'objectLanguages' ? roles.object : roles.working) ||
+            !(k === 'objectLanguages' ? asObject : roles.working) ||
             rows.some((r) => r.languageId === draftId)
           )
             return rows;
@@ -82,7 +85,7 @@ export function DesktopLanguageRegistration({ context }: { context: DirectoryCon
           );
           const select =
             reuse ||
-            (roles.object ? result.objectLanguages : result.workingLanguages).at(-1)!.languageId;
+            (asObject ? result.objectLanguages : result.workingLanguages).at(-1)!.languageId;
           return { select, revision: result.revision };
         });
       }}
@@ -158,9 +161,13 @@ export function DesktopLanguageRegistration({ context }: { context: DirectoryCon
       <div role="group" aria-label={t(locale, 'app.directory.role')}>
         <h3>{t(locale, 'app.directory.role')}</h3>
         <RoleChecks
-          checked={(role) => roles[role]}
+          checked={(role) => (role === 'object' ? asObject : roles.working)}
+          locked={subdivided ? 'object' : undefined}
           change={(role, on) => setRoles((prev) => ({ ...prev, [role]: on }))}
         />
+        {subdivided && (
+          <p className="language-binding-hint">{t(locale, 'app.directory.objectLowestOnly')}</p>
+        )}
       </div>
       <DirectoryFooter
         saveDisabled={blocked}

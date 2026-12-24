@@ -701,6 +701,7 @@ export const zhCNDictionary = {
     '保存后，新建转写稿不再预填「{name}」为{role}。已有转写稿保留原设置。',
   'app.directory.roleRetained':
     '已有 {count} 份转写稿使用「{name}」作为{role}，将保留原设置。保存后，新建转写稿不再预填此项。',
+  'app.directory.objectLowestOnly': '下面已有细分，对象语言请勾选最下一级。',
   'app.directory.hierarchyRole': '有上级或下级的语言须保留至少一个角色。',
   'app.directory.errors': '错误 {count} 项',
   'app.directory.back': '返回地图',

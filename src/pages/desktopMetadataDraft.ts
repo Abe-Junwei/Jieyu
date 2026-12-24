@@ -13,6 +13,7 @@ import { dashboardTitle } from './desktopDashboardDisplay';
 import { tf, type Locale } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { completeCreationCatalog } from '../desktop/creationCatalogSelection';
+import { lowestLanguageIds } from '../desktop/languageRoleNormalize';
 
 export async function metadataCatalog(
   languages: ProjectLanguage[],
@@ -216,18 +217,44 @@ export function metadataUpdateInput(
   };
 }
 
+export function lowestObjectMembers(
+  rows: CreationLanguageLists['object'],
+  nodes: readonly ProjectLanguage[],
+  catalog: CreationCatalogLanguage[],
+): CreationLanguageLists['object'] {
+  const seen = new Set<string>();
+  return rows
+    .flatMap((row) =>
+      lowestLanguageIds(row.language.draftId, nodes).map((id) =>
+        id === row.language.draftId
+          ? row
+          : {
+              language: catalog.find((entry) => entry.draftId === id)!,
+              orthographyId: null,
+            },
+      ),
+    )
+    .filter(
+      ({ language }) => !seen.has(language.draftId) && seen.add(language.draftId) !== undefined,
+    );
+}
+
 export function registerMetadataLanguage(
-  model: Pick<import('./ProjectInfoWorkspace').InfoModel, 'catalog' | 'setLists'>,
+  model: Pick<import('./ProjectInfoWorkspace').InfoModel, 'catalog' | 'setLists' | 'nodes'>,
   registration: keyof CreationLanguageLists,
   language: CreationCatalogLanguage,
 ) {
   const known = model.catalog.find((entry) => entry.draftId === language.draftId) ?? language;
-  model.setLists((previous) => ({
-    ...previous,
-    [registration]: previous[registration].some((row) => row.language.draftId === known.draftId)
-      ? previous[registration]
-      : [...previous[registration], { language: known, orthographyId: null }],
-  }));
+  model.setLists((previous) => {
+    const rows = previous[registration];
+    if (rows.some((row) => row.language.draftId === known.draftId)) return previous;
+    const next = [...rows, { language: known, orthographyId: null }];
+    return {
+      ...previous,
+      [registration]:
+        registration === 'object' ? lowestObjectMembers(next, model.nodes, model.catalog) : next,
+    };
+  });
 }
 
 export function invalidMetadataSection(

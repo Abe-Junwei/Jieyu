@@ -52,11 +52,11 @@ export function assertProjectBusinessIntegrity(
  SELECT id,parent_id FROM languages WHERE parent_id IS NOT NULL
  UNION SELECT node,l.parent_id FROM ancestors a JOIN languages l ON l.id=a.ancestor WHERE l.parent_id IS NOT NULL)
  SELECT 1 FROM project_languages d JOIN ancestors a ON a.node=d.language_id
- JOIN project_languages p ON p.project_id=d.project_id AND p.role=d.role AND p.language_id=a.ancestor LIMIT 1`,
+ JOIN project_languages p ON p.project_id=d.project_id AND p.role=d.role AND p.language_id=a.ancestor WHERE d.role='object' LIMIT 1`,
       )
       .get() !== undefined
   )
-    throw Error('project language role is not the most specific node on its path');
+    throw Error('project object language role includes an ancestor of another object language');
   for (const row of db
     .prepare(
       'SELECT description FROM project UNION ALL SELECT description FROM manuscripts UNION ALL SELECT location_text AS description FROM fieldwork_metadata',

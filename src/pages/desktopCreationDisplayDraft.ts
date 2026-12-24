@@ -2,7 +2,10 @@ import type { LanguageDisplay } from '../desktop/languageDisplay';
 import { languagePaths, languagePathSeparator } from '../desktop/languagePaths';
 import {
   creationDirectoryIds,
+  creationParentMap,
   creationRoleMemberIds,
+  creationRootId,
+  moveObjectOntoChild,
   varietyLanguage,
   type CreationLanguageDraft,
 } from './desktopLanguageRoleDraft';
@@ -32,12 +35,12 @@ export function creationDisplayDraft(
   );
   const displays: LanguageDisplay[] = [];
   const invalid = new Set<string>();
-  const roots = new Map<string, string>();
+  const defaults = new Map<string, string>();
   for (const [languageId, node] of paths) {
-    const root = members.find(({ language }) => language.draftId === node.root)!.language.label;
-    roots.set(languageId, root);
+    const own = node.parts.at(-1)!;
+    defaults.set(languageId, own);
     const value = values.get(languageId)?.trim().normalize('NFC');
-    if (value === undefined || value === root) continue;
+    if (value === undefined || value === own) continue;
     if (!/[^\s\p{Cc}\p{Cf}]/u.test(value) || /[\0\p{Cs}]/u.test(value)) {
       if (visible.has(languageId)) invalid.add(languageId);
       continue;
@@ -49,7 +52,7 @@ export function creationDisplayDraft(
         : { languageId, mode: 'custom', customValue: value },
     );
   }
-  return { paths, rows, displays, invalid, roots };
+  return { paths, rows, displays, invalid, defaults };
 }
 
 // Keep the ancestors in each role's draft for rollback, never in the submitted role.
@@ -73,11 +76,16 @@ export function chooseCreationChild(
     parentId,
     iso6393: null,
   };
+  const lists = { ...previous.lists, [role]: [...rows, { language, orthographyId: null }] };
+  const varieties = shared
+    ? previous.varieties
+    : { ...previous.varieties, [rootId]: [...entries, item] };
   return {
-    lists: { ...previous.lists, [role]: [...rows, { language, orthographyId: null }] },
-    varieties: shared
-      ? previous.varieties
-      : { ...previous.varieties, [rootId]: [...entries, item] },
+    lists: moveObjectOntoChild(lists, creationParentMap(varieties), parentId, {
+      language,
+      orthographyId: null,
+    }),
+    varieties,
   };
 }
 
@@ -88,9 +96,18 @@ export function removeCreationMember(
 ): CreationLanguageDraft {
   if (!creationRoleMemberIds(previous.lists, previous.varieties, role).includes(id))
     return previous;
+  const rest = previous.lists[role].filter(({ language }) => language.draftId !== id);
+  // A hidden ancestor left with no chosen node would pass validation and re-expand later.
+  const chosen = new Set(
+    creationRoleMemberIds({ ...previous.lists, [role]: rest }, previous.varieties, role).map(
+      (row) => creationRootId(row, previous.varieties),
+    ),
+  );
   const lists = {
     ...previous.lists,
-    [role]: previous.lists[role].filter(({ language }) => language.draftId !== id),
+    [role]: rest.filter(({ language }) =>
+      chosen.has(creationRootId(language.draftId, previous.varieties)),
+    ),
   };
   const used = creationDirectoryIds(lists, previous.varieties);
   const varieties = Object.fromEntries(

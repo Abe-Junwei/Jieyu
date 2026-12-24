@@ -24,8 +24,10 @@ const custom = (languageId: string, customValue: string): LanguageDisplay => ({
   customValue,
 });
 
-it('shows the root language name at every level when nothing is configured', () => {
-  for (const id of ['root', 'valley', 'bridge']) expect(names([id])).toEqual({ [id]: '卡朗语' });
+it('names each language after its own node when nothing is configured', () => {
+  expect(names(['root'])).toEqual({ root: '卡朗语' });
+  expect(names(['valley'])).toEqual({ valley: '河谷话' });
+  expect(names(['bridge'])).toEqual({ bridge: '石桥话' });
 });
 
 it('joins registered names in path mode and never reuses an ancestor display name', () => {
@@ -35,24 +37,18 @@ it('joins registered names in path mode and never reuses an ancestor display nam
       [custom('root', '自定义根'), { languageId: 'bridge', mode: 'path', customValue: null }],
     ),
   ).toEqual({ bridge: '卡朗语 > 河谷话 > 石桥话' });
-  expect(names(['valley'], [custom('root', '自定义根')])).toEqual({ valley: '卡朗语' });
+  expect(names(['valley'], [custom('root', '自定义根')])).toEqual({ valley: '河谷话' });
 });
 
 it('adds the shortest registered path only between languages shown together', () => {
-  expect(names(['valley', 'hill'])).toEqual({
-    valley: '卡朗语（河谷话）',
-    hill: '卡朗语（高地话）',
-  });
-  expect(names(['bridge', 'ferry'])).toEqual({
-    bridge: '卡朗语（石桥话）',
-    ferry: '卡朗语（渡口话）',
-  });
+  expect(names(['valley', 'hill'])).toEqual({ valley: '河谷话', hill: '高地话' });
+  expect(names(['bridge', 'ferry'])).toEqual({ bridge: '石桥话', ferry: '渡口话' });
   expect(names(['bridge', 'hill-bridge'])).toEqual({
-    bridge: '卡朗语（河谷话 > 石桥话）',
-    'hill-bridge': '卡朗语（高地话 > 石桥话）',
+    bridge: '石桥话（河谷话）',
+    'hill-bridge': '石桥话（高地话）',
   });
-  expect(names(['root', 'bridge'])).toEqual({ root: '卡朗语', bridge: '卡朗语（石桥话）' });
-  expect(names(['bridge', 'bridge'])).toEqual({ bridge: '卡朗语' });
+  expect(names(['root', 'bridge'])).toEqual({ root: '卡朗语', bridge: '石桥话' });
+  expect(names(['bridge', 'bridge'])).toEqual({ bridge: '石桥话' });
 });
 
 it('disambiguates repeated custom names without touching a unique one', () => {
@@ -109,5 +105,5 @@ it('lengthens the short id when names differ only by case', () => {
 it('leaves out unknown languages and survives a parent cycle', () => {
   expect(names(['absent'])).toEqual({});
   const loop = [node('a', '甲', 'b'), node('b', '乙', 'a')];
-  expect(names(['a'], [], loop)).toEqual({ a: '乙' });
+  expect(names(['a'], [], loop)).toEqual({ a: '甲' });
 });

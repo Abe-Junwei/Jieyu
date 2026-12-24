@@ -148,7 +148,7 @@ function CreationDisplayCard({
         >
           <input
             id={nameId}
-            value={display.values.get(languageId) ?? display.roots.get(languageId) ?? ''}
+            value={display.values.get(languageId) ?? display.defaults.get(languageId) ?? ''}
             disabled={disabled}
             aria-invalid={invalid}
             aria-describedby={invalid ? `${nameId}-error` : undefined}

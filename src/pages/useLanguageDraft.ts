@@ -9,11 +9,7 @@ import { useLayoutEffect, useState } from 'react';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import type { LanguageVarietyKind, ProfileChange } from '../app/desktopProjectReadPageAccess';
 import { bindingChanges } from './languageDirectoryOptions';
-import {
-  moveRolesOntoNewChildren,
-  parentMapFromNodes,
-  rollbackRoleAfterRemoval,
-} from '../desktop/languageRoleNormalize';
+import { replanRole } from '../desktop/languageRoleNormalize';
 
 export type Draft = {
   id: string;
@@ -105,27 +101,18 @@ export function useLanguageDraft(
     if (display?.change && display.validate(display.value)) return;
     if (baseline !== snapshot || model.conflict) return;
     if (removal.disabled || !snapshot || !dirty || language.revision === undefined) return;
-    const members = (role: 'object' | 'working') => {
-      const parentById = parentMapFromNodes([
-        ...model.nodes,
-        ...drafts.map((draft) => ({ id: draft.id, parentId: draft.parentId })),
-      ]);
-      const rows = rollbackRoleAfterRemoval(
+    const members = (role: 'object' | 'working') =>
+      replanRole<{ languageId: string; orthographyId: string | null }>(
+        role,
         lists[role].map((row) => ({
           languageId: row.language.draftId,
           orthographyId: row.orthographyId,
         })),
         new Set(removed),
-        parentById,
+        model.nodes,
+        drafts.map((draft) => ({ draftId: draft.id, parentId: draft.parentId })),
         (languageId) => ({ languageId, orthographyId: null }),
       );
-      return moveRolesOntoNewChildren(
-        rows,
-        drafts.map((draft) => ({ draftId: draft.id, parentId: draft.parentId })),
-        parentById,
-        (child) => ({ languageId: child.draftId, orthographyId: null }),
-      );
-    };
     const objectLanguages = members('object'),
       workingLanguages = members('working');
     if (

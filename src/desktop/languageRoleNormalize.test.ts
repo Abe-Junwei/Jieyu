@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   directoryLanguageIds,
+  lowestLanguageIds,
+  replanRole,
   mostSpecificRoleMembers,
   moveRolesOntoNewChildren,
   moveRolesToChild,
   parentMapFromNodes,
+  roleMembers,
   rollbackRoleAfterRemoval,
 } from './languageRoleNormalize';
 
@@ -19,6 +22,17 @@ const tree = parentMapFromNodes([
 const row = (languageId: string) => ({ languageId, orthographyId: null });
 
 describe('languageRoleNormalize', () => {
+  it('passes the object role to a child that replaces the only one in the same save', () => {
+    const nodes = [{ id: 'karang' }, { id: 'hegu', parentId: 'karang' }];
+    const added = [{ draftId: 'new', parentId: 'karang' }];
+    expect(
+      replanRole('object', [row('hegu')], new Set(['hegu']), nodes, added, row).map(
+        (item) => item.languageId,
+      ),
+    ).toEqual(['new']);
+    expect(lowestLanguageIds('karang', nodes)).toEqual(['hegu']);
+  });
+
   it('keeps only the most specific node on a path and allows two branches', () => {
     expect(
       mostSpecificRoleMembers([row('karang'), row('hegu'), row('shiqiao')], tree).map(
@@ -100,17 +114,31 @@ describe('languageRoleNormalize', () => {
 
   it('rolls a role back to the nearest remaining ancestor unless another branch still holds it', () => {
     expect(
-      rollbackRoleAfterRemoval([row('shiqiao')], new Set(['shiqiao']), tree, row).map(
+      rollbackRoleAfterRemoval('object', [row('shiqiao')], new Set(['shiqiao']), tree, row).map(
         (item) => item.languageId,
       ),
     ).toEqual(['hegu']);
     expect(
       rollbackRoleAfterRemoval(
+        'object',
         [row('shiqiao'), row('shankou')],
         new Set(['shiqiao']),
         tree,
         row,
       ).map((item) => item.languageId),
     ).toEqual(['shankou', 'hegu']);
+  });
+
+  it('keeps an explicit working ancestor but never leaves object on a subdivided node', () => {
+    const chosen = [row('karang'), row('shiqiao')];
+    expect(roleMembers('working', chosen, tree)).toEqual(chosen);
+    expect(roleMembers('object', chosen, tree)).toEqual([row('shiqiao')]);
+    // karang still has gaodi, so removing hegu does not turn karang into an object language.
+    expect(
+      rollbackRoleAfterRemoval('object', [row('hegu')], new Set(['hegu', 'shiqiao']), tree, row),
+    ).toEqual([]);
+    expect(
+      rollbackRoleAfterRemoval('working', [row('hegu')], new Set(['hegu', 'shiqiao']), tree, row),
+    ).toEqual([row('karang')]);
   });
 });

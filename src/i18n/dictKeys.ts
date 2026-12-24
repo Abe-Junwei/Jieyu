@@ -683,6 +683,7 @@ export const DICT_KEYS = [
   'app.directory.assignRoleFirst',
   'app.directory.roleRemoved',
   'app.directory.roleRetained',
+  'app.directory.objectLowestOnly',
   'app.directory.hierarchyRole',
   'app.directory.errors',
   'app.directory.back',

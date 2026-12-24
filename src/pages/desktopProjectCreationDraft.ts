@@ -1,6 +1,6 @@
 import type { CreationCatalogLanguage } from '../desktop/creationCatalogTypes';
 import type { LanguageDisplay } from '../desktop/languageDisplay';
-import { mostSpecificRoleMembers } from '../desktop/languageRoleNormalize';
+import { mostSpecificRoleMembers, roleMembers } from '../desktop/languageRoleNormalize';
 import type { ProjectCreationFields } from '../desktop/projectCreationTypes';
 import {
   creationDirectoryIds,
@@ -28,14 +28,14 @@ export function creationFields(
   languageDisplays?: LanguageDisplay[],
 ): ProjectCreationFields {
   const parentById = creationParentMap(varieties);
-  const select = (role: CreationRole) =>
-    mostSpecificRoleMembers(
-      lists[role].map((row) => ({
-        languageId: row.language.draftId,
-        orthographyId: row.orthographyId,
-      })),
-      parentById,
-    );
+  const select = (role: CreationRole) => {
+    const rows = lists[role].map((row) => ({
+      languageId: row.language.draftId,
+      orthographyId: row.orthographyId,
+    }));
+    // Creation drafts keep the card's ancestors for rollback; they are never submitted.
+    return roleMembers(role, mostSpecificRoleMembers(rows, parentById), parentById);
+  };
   const objectLanguages = select('object');
   const workingLanguages = select('working');
   const directoryIds = creationDirectoryIds(lists, varieties);
