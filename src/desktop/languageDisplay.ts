@@ -20,6 +20,18 @@ interface RegisteredLanguage {
 
 const key = (value: string) => value.trim().normalize('NFKC').toLowerCase();
 
+/** What a typed display name means, given the node's registered names from the outermost in. */
+export function languageDisplayFor(
+  languageId: string,
+  value: string,
+  parts: readonly string[],
+): LanguageDisplay {
+  const same = (name: string) => value === name.trim().normalize('NFC');
+  if (same(parts.at(-1)!)) return { languageId, mode: 'root', customValue: null };
+  if (same(parts.join(separator))) return { languageId, mode: 'path', customValue: null };
+  return { languageId, mode: 'custom', customValue: value };
+}
+
 function duplicated(values: ReadonlyMap<string, string>, compare = key): Set<string> {
   const groups = new Map<string, string[]>();
   for (const [id, value] of values)

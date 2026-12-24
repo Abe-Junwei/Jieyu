@@ -1,5 +1,5 @@
-import type { LanguageDisplay } from '../desktop/languageDisplay';
-import { languagePaths, languagePathSeparator } from '../desktop/languagePaths';
+import { languageDisplayFor, type LanguageDisplay } from '../desktop/languageDisplay';
+import { languagePaths } from '../desktop/languagePaths';
 import {
   creationDirectoryIds,
   creationParentMap,
@@ -45,12 +45,7 @@ export function creationDisplayDraft(
       if (visible.has(languageId)) invalid.add(languageId);
       continue;
     }
-    const path = node.parts.join(languagePathSeparator);
-    displays.push(
-      value === path
-        ? { languageId, mode: 'path', customValue: null }
-        : { languageId, mode: 'custom', customValue: value },
-    );
+    displays.push(languageDisplayFor(languageId, value, node.parts));
   }
   return { paths, rows, displays, invalid, defaults };
 }

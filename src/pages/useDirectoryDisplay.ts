@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { featureFlags } from '../ai/config/featureFlags';
-import { languageDisplayNames, type LanguageDisplay } from '../desktop/languageDisplay';
+import { languageDisplayFor, languageDisplayNames } from '../desktop/languageDisplay';
 import { t, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 import type { DirectoryContext } from './projectDirectoryTypes';
@@ -22,12 +22,14 @@ export function useDirectoryDisplay({ model, language }: DirectoryContext, regis
     registeredName;
   const value = draft ?? initial;
   const trimmed = value.trim().normalize('NFC');
-  const change: LanguageDisplay | undefined =
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const parts: string[] = [];
+  for (let node = byId.get(languageId); node; node = byId.get(node.parentId ?? ''))
+    parts.unshift(node.label);
+  const change =
     draft === undefined || trimmed === initial.normalize('NFC')
       ? undefined
-      : trimmed === registeredName.trim().normalize('NFC')
-        ? { languageId, mode: 'root', customValue: null }
-        : { languageId, mode: 'custom', customValue: trimmed };
+      : languageDisplayFor(languageId, trimmed, parts.length ? parts : [registeredName]);
   return {
     value,
     change,

@@ -2028,6 +2028,18 @@ it.each([false, true])(
         customValue: null,
       }),
     );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save language' })).toBeNull());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Display name' }), {
+      target: { value: 'Karang › South II' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+    await waitFor(() =>
+      expect(f.read().languageDisplays).toContainEqual({
+        languageId: 'south',
+        mode: 'path',
+        customValue: null,
+      }),
+    );
   },
 );
 
