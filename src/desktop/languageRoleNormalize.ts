@@ -111,7 +111,7 @@ export function moveRolesToChild<T extends { languageId: string }>(
   return [...members.filter((row) => row.languageId !== parentId), child];
 }
 
-/** Registering a child moves an ancestor role onto that child. */
+/** Every new dialect or local variety starts as an object language; a new chain counts once. */
 export function moveRolesOntoNewChildren<T extends { languageId: string }>(
   members: readonly T[],
   children: Iterable<{ draftId: string; parentId?: string | null }>,
@@ -120,15 +120,8 @@ export function moveRolesOntoNewChildren<T extends { languageId: string }>(
 ): T[] {
   const rows = [...members];
   const assigned = new Set(rows.map((row) => row.languageId));
-  const ordered = [...children].sort(
-    (left, right) =>
-      languageAncestors(left.draftId, parentById).length -
-      languageAncestors(right.draftId, parentById).length,
-  );
-  for (const child of ordered) {
-    if (assigned.has(child.draftId)) continue;
-    const ancestors = languageAncestors(child.draftId, parentById);
-    if (!ancestors.some((id) => assigned.has(id))) continue;
+  for (const child of children) {
+    if (!child.parentId || assigned.has(child.draftId)) continue;
     rows.push(makeChild(child));
     assigned.add(child.draftId);
   }

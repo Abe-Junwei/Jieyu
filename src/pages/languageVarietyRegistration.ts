@@ -22,7 +22,7 @@ export function languageVarietyPatch({
   const draftId = crypto.randomUUID();
   const make = (languageId: string) => ({ languageId, orthographyId: null });
   const members = (role: 'object' | 'working') => {
-    const rows = replanRole<{ languageId: string; orthographyId: string | null }>(
+    const planned = replanRole<{ languageId: string; orthographyId: string | null }>(
       role,
       snapshot[`${role}Languages`],
       new Set(),
@@ -30,6 +30,8 @@ export function languageVarietyPatch({
       [{ draftId, parentId }],
       make,
     );
+    // New varieties start as object languages unless the form unchecked it.
+    const rows = roles[role] ? planned : planned.filter((row) => row.languageId !== draftId);
     return roles[role] && !rows.some((row) => row.languageId === draftId)
       ? [...rows, make(draftId)]
       : rows;

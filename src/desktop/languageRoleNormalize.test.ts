@@ -63,7 +63,7 @@ describe('languageRoleNormalize', () => {
     ).toEqual(['hegu']);
   });
 
-  it('moves an ancestor role onto a grandchild and leaves a later sibling unassigned', () => {
+  it('counts every new variety, wherever its parent stands', () => {
     expect(
       moveRolesOntoNewChildren(
         [row('karang')],
@@ -79,7 +79,7 @@ describe('languageRoleNormalize', () => {
         tree,
         (child) => row(child.draftId),
       ).map((item) => item.languageId),
-    ).toEqual(['shiqiao']);
+    ).toEqual(['shiqiao', 'shankou']);
     expect(
       moveRolesOntoNewChildren(
         [row('hegu')],
@@ -87,7 +87,7 @@ describe('languageRoleNormalize', () => {
         tree,
         (child) => row(child.draftId),
       ).map((item) => item.languageId),
-    ).toEqual(['hegu']);
+    ).toEqual(['hegu', 'gaodi']);
     expect(
       moveRolesOntoNewChildren(
         [row('karang')],
