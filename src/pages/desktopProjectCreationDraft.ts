@@ -50,24 +50,30 @@ export function creationFields(
     ...new Map(
       members.flatMap((row) =>
         row.language.orthographies
-          .filter((item) => item.draftId === row.orthographyId)
+          .filter(
+            (item) =>
+              item.draftId === row.orthographyId && directoryIds.has(item.definition.languageId),
+          )
           .map((item) => [item.draftId, item] as const),
       ),
     ).values(),
   ];
+  const displays = languageDisplays?.filter((row) => directoryIds.has(row.languageId));
   return {
     title: { und: name },
     objectLanguages,
     workingLanguages,
-    ...(languageDisplays?.length ? { languageDisplays } : {}),
+    ...(displays?.length ? { languageDisplays: displays } : {}),
     newLanguages: languages.flatMap(({ draftId: parentId, definition }) => [
       { draftId: parentId, definition },
-      ...(varieties[parentId] ?? []).map(({ draftId, name, dialectId }) => ({
-        draftId,
-        parentId: dialectId ?? parentId,
-        varietyKind: dialectId ? ('vernacular' as const) : ('dialect' as const),
-        definition: { name: { und: name }, sourceType: 'user-custom' as const },
-      })),
+      ...(varieties[parentId] ?? [])
+        .filter(({ draftId }) => directoryIds.has(draftId))
+        .map(({ draftId, name, dialectId }) => ({
+          draftId,
+          parentId: dialectId ?? parentId,
+          varietyKind: dialectId ? ('vernacular' as const) : ('dialect' as const),
+          definition: { name: { und: name }, sourceType: 'user-custom' as const },
+        })),
     ]),
     ...(orthographies.length
       ? {

@@ -2,7 +2,6 @@ import { languageDisplayFor, type LanguageDisplay } from '../desktop/languageDis
 import { languagePaths } from '../desktop/languagePaths';
 import {
   creationDirectoryIds,
-  creationParentMap,
   creationRoleMemberIds,
   creationRootId,
   moveObjectOntoChild,
@@ -76,7 +75,7 @@ export function chooseCreationChild(
     ? previous.varieties
     : { ...previous.varieties, [rootId]: [...entries, item] };
   return {
-    lists: moveObjectOntoChild(lists, creationParentMap(varieties), parentId, {
+    lists: moveObjectOntoChild(lists, {
       language,
       orthographyId: null,
     }),

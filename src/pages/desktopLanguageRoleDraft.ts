@@ -105,27 +105,19 @@ export function addVarietyToCreationRole(
         ...lists,
         [role]: members.map(({ languageId: _languageId, ...row }) => row),
       },
-      parentById,
-      parentId,
       child,
     ),
     varieties,
   );
 }
 
-/** A child added from the working card also takes the parent's object role. */
+/** New dialects and local varieties start as object languages, including from the working card. */
 export function moveObjectOntoChild(
   lists: CreationLanguageLists,
-  parentById: ReturnType<typeof creationParentMap>,
-  parentId: string,
   child: SelectedCreationLanguage,
 ): CreationLanguageLists {
   if (lists.object.some((row) => row.language.draftId === child.language.draftId)) return lists;
-  const held = mostSpecificRoleMembers(
-    lists.object.map((row) => ({ languageId: row.language.draftId })),
-    parentById,
-  ).some((row) => row.languageId === parentId);
-  return held ? { ...lists, object: [...lists.object, { ...child, orthographyId: null }] } : lists;
+  return { ...lists, object: [...lists.object, { ...child, orthographyId: null }] };
 }
 
 export function creationRoleMemberIds(
