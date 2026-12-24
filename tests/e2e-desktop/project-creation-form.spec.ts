@@ -1978,8 +1978,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await action(south).press('Enter');
         await expect(editName).toHaveValue(south);
         await expect(editName).toBeFocused();
-        await editor.locator('.language-parent').press('Enter');
-        await expect(action(south)).toBeFocused();
+        // Only lowest languages and role holders have rows; the parent keeps its working role.
+        const parentRow = editor
+          .locator('aside[data-tab=languages] .directory-node')
+          .filter({ hasText: new RegExp(`^${labels.language}$`) });
+        await parentRow.press('Enter');
+        await expect(action(south)).toBeVisible();
         const localTrigger = action(
           zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect',
         );
@@ -2126,10 +2130,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await roleChecks.first().check();
         await expect(editor.locator('.language-role-hint[role="status"]')).toHaveCount(0);
         await expect(saveLanguage).toHaveCount(0);
-        await editor.locator('.language-parent').click();
+        await action(south).click();
         await expect(editName).toHaveValue(south);
-        await editor.locator('.language-parent').click();
-        await expect(action(south)).toBeFocused();
+        await parentRow.click();
+        await expect(action(south)).toBeVisible();
         await action(river).hover();
         await action(zh ? '删除「河谷」' : 'Delete River').click();
         await expect(childGroup.getByRole('status')).toContainText(south + ' › ' + river);

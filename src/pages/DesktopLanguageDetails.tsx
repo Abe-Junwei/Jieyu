@@ -181,7 +181,6 @@ export function ProfileFields({
   );
   if (research) return form;
 
-  const parent = context.model.nodes.find((node) => node.id === language.parentId);
   return (
     <div
       className="directory-language-profile"
@@ -220,16 +219,6 @@ export function ProfileFields({
         }
       }}
     >
-      {parent && (
-        <PanelButton
-          className="language-parent"
-          variant="ghost"
-          disabled={dirty}
-          onClick={() => context.chooseLanguage(parent.id)}
-        >
-          ‹ {paths.get(parent.id)!.path}
-        </PanelButton>
-      )}
       <div className="directory-language-heading">
         <h2>{paths.get(language.id)?.label ?? label}</h2>
         {featureFlags.desktopProjectInfoLayoutEnabled && (
@@ -276,7 +265,7 @@ export function ProfileFields({
         </FormDisclosure>
       </div>
       <LanguageCustomFields context={local} draft={extensions} />
-      {featureFlags.desktopProjectInfoLayoutEnabled && !context.language.parentId && (
+      {featureFlags.desktopProjectInfoLayoutEnabled && (
         <PanelButton
           className="detail-end-action"
           variant="danger-subtle"

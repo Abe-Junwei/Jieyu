@@ -2006,6 +2006,58 @@ it('previews a dialect and its local variety before a single save, undo, redo an
   ).toMatchObject({ parentId: dialect!.languageId, varietyKind: 'vernacular' });
 });
 
+it('adds a sibling local variety from a variety page and hands the role back on delete', async () => {
+  const f = workspaceFixture();
+  await screen.findByDisplayValue('Original');
+  fireEvent.click(screen.getByRole('tab', { name: 'Project languages' }));
+  const add = async (action: string, label: string, value: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: action }));
+    const input = screen.getByRole('textbox', { name: label });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+  };
+  const tree = () => within(document.querySelector('aside[data-tab=languages]') as HTMLElement);
+  const row = (path: string) => tree().getByText(path, { selector: '.directory-node' });
+  await add('Add dialect', 'Dialects, entry 1', 'South');
+  await add('Add local variety to South', 'Local varieties, entry 1', 'River');
+  fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+  await waitFor(() => expect(row('Karang › South › River').closest('button')).toBeEnabled());
+  fireEvent.click(row('Karang › South › River'));
+  await screen.findByRole('heading', { name: 'River' });
+
+  fireEvent.click(screen.getByRole('button', { name: 'New language' }));
+  expect(screen.getByRole('combobox', { name: 'Level' })).toHaveValue('vernacular');
+  const parent = screen.getByRole('combobox', { name: 'Parent dialect' });
+  expect(parent).toHaveDisplayValue('Karang › South');
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  fireEvent.change(name, { target: { value: 'River' } });
+  expect(screen.getByRole('button', { name: 'Save language' })).toBeDisabled();
+  fireEvent.change(name, { target: { value: 'Creek' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save language' }));
+  await waitFor(() => expect(f.read().objectLanguages).toHaveLength(2));
+  await screen.findByRole('heading', { name: 'Creek' });
+
+  for (const variety of ['Creek', 'River']) {
+    await waitFor(() => expect(row('Karang › South › ' + variety).closest('button')).toBeEnabled());
+    fireEvent.click(row('Karang › South › ' + variety));
+    await screen.findByRole('heading', { name: variety });
+    fireEvent.click(document.querySelector('[data-delete-language]')!);
+    const confirm = await screen.findByRole('button', { name: 'Delete language' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(tree().queryByText('Karang › South › ' + variety)).toBeNull());
+  }
+  cleanup();
+  resetDesktopSessions();
+  const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+  const saved = m1Call<MetadataSnapshot>(sessionId, 'project.metadata.get', { id: 'project' });
+  expect(saved.objectLanguages).toHaveLength(1);
+  expect(m1Language(sessionId, saved.objectLanguages[0]!.languageId)).toMatchObject({
+    name: { und: 'South' },
+    parentId: 'language',
+  });
+});
+
 it('adds population from the section, cancels a draft, then persists zero after reopening', async () => {
   const f = workspaceFixture();
   await screen.findByDisplayValue('Original');

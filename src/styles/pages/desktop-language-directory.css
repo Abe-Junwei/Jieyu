@@ -805,10 +805,6 @@
   width: 100%;
   text-overflow: ellipsis;
 }
-.language-parent {
-  align-self: flex-start;
-}
-
 .language-binding-hint {
   color: var(--text-secondary);
   font-size: var(--type-meta-tool-size);
