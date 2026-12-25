@@ -367,7 +367,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             await expect(card).toHaveAttribute('tabindex', '0');
             await page.mouse.move(2, 2);
             await card.evaluate((node) => (node as HTMLElement).blur());
-            await card.hover();
+            await card.focus();
             const preview = page.locator('.desktop-tx-people-preview');
             await expect(preview).toBeVisible();
             chip = preview.getByRole('button', { name: chipName });
