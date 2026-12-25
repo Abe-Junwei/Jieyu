@@ -3,9 +3,10 @@ import { realpathSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 test('1d-1 retest refinement Chinese empty alignment house selects and copied project identity', async ({}, info) => {
-  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  test.skip(!dashboardEnabled, 'Dashboard defaults off');
   test.setTimeout(100_000);
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-r2-ui-')));
   const parent = join(root, 'projects');
@@ -57,6 +58,11 @@ test('1d-1 retest refinement Chinese empty alignment house selects and copied pr
     for (const name of ['对象语言（至少一种）', '工作语言（至少一种）']) {
       const input = page.getByRole('combobox', { name, exact: true });
       await input.click();
+      // desktop-selector-locale: zh-CN retest of the approved sidebar and feedback layout.
+      await page
+        .getByRole('region', { name, exact: true })
+        .getByRole('button', { name: '语言列表', exact: true })
+        .click();
       const actions = page.locator('.creation-candidate-actions').filter({ visible: true });
       // desktop-selector-locale: explicit zh-CN design acceptance for the retest fixes.
       const register = actions.getByRole('button', { name: '登记新语言…', exact: true });

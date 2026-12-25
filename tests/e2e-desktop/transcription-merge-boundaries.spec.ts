@@ -49,7 +49,7 @@ async function launch(project: string, profile: string, language = locale, extra
     });
   }, project);
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+  await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
   await expect.poll(() => app.evaluate(() => (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId)).toBeTruthy();
   const session = await app.evaluate(() => {
     const id = (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId;

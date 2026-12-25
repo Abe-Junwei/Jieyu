@@ -7,8 +7,9 @@ import { launch, stubFolderDialog } from './project-flow.fixtures';
 import { createParticipantProject } from './participant-project';
 import { projectInfoLayout, participantsEnabled } from './fieldwork-flags';
 import { assetImportedName, assetImportNameField, assetImportSubmit } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 
-if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
+if (dashboardEnabled && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`Qing empty project artwork follows desktop state ${locale}`, async () => {
       const zh = locale === 'zh-CN';

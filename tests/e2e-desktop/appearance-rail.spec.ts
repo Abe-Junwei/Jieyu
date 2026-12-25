@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 test('desktop palette D1 navigation keeps a shared track and separate current states', async () => {
   const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -17,7 +18,13 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1100, height: 780 });
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.getByRole('button', { name: 'Open folder', exact: true }).click();
+    await page
+      .locator('main')
+      .getByRole('button', {
+        name: dashboardEnabled ? 'Open project…' : 'Open folder',
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const parent = page.getByRole('link', { name: 'Transcription', exact: true });
     await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
@@ -44,7 +51,9 @@ test('desktop palette D1 navigation keeps a shared track and separate current st
       return events;
     });
     await parent.click();
-    const group = page.locator('.desktop-rail-subnav-host:has(.desktop-rail-subnav)');
+    const group = page.locator(
+      '.desktop-rail-subnav-host:has(.desktop-rail-subnav[aria-label="Transcription views"])',
+    );
     const timeline = group.getByRole('button', { name: 'Timeline view', exact: true });
     const parallel = group.getByRole('button', { name: 'Parallel view', exact: true });
     await expect(group).toHaveCSS('height', '122px');
@@ -139,11 +148,11 @@ test('1024px workspace with 420px pane folds and restores the layer header and p
     });
     await page.reload();
     await stubFolderDialog(app, copy);
-    if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+    if (dashboardEnabled) {
       await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
       await expect(page.locator('.dashboard-item').first()).toBeVisible();
     } else {
-      await page.getByRole('button', { name: 'Open folder', exact: true }).click();
+      await page.locator('main').getByRole('button', { name: 'Open folder', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     }
     await page.getByRole('link', { name: 'Transcription', exact: true }).click();

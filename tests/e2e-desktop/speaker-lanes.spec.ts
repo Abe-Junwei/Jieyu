@@ -13,7 +13,7 @@ import {
   openLayerHeaderMenu,
 } from './project-flow.fixtures';
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
-const openFolder = /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/;
+const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/;
 type ListedUnit = {
   id: string;
   text: string;
@@ -192,7 +192,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 800, height: 573 });
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.locator('main').getByRole('button', { name: openFolder }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const sessionId = await chosenSessionId(app);
       await useDesignScale(page);
@@ -449,7 +449,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(again, copy);
       const reopened = await again.firstWindow();
       await rememberChosenSession(again);
-      await reopened.getByRole('button', { name: openFolder }).click();
+      await reopened.locator('main').getByRole('button', { name: openFolder }).click();
       await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const nextSession = await chosenSessionId(again);
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
 import { keys, chooseAppearance } from './appearance-commands.fixtures';
 import { hourClip } from './timeline-navigation.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   clipLayer,
@@ -12,6 +13,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 const expect = baseExpect.configure({ timeout: 3500 });
@@ -21,7 +23,7 @@ for (const theme of ['light', 'dark'] as const)
       test(
         (long ? 'timeline playback hour ' : 'timeline playback keys ') + appearance + ' ' + theme,
         async () => {
-          test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+          test.skip(!dashboardEnabled, 'Dashboard harness');
           test.setTimeout(60000);
           const folder = mkdtempSync(join(tmpdir(), 'jy-nav-playback-'));
           const app = await launch('nav-playback', undefined, undefined, undefined, 'zh-CN');
@@ -54,11 +56,11 @@ for (const theme of ['light', 'dark'] as const)
             const cards = page.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
             const first = cards.first(),
               second = cards.nth(1);
-            const audio = page.locator('audio').first();
-            const time = () => audio.evaluate((el: HTMLAudioElement) => el.currentTime);
-            const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+            const audio = transcriptionMedia(page);
+            const time = () => audio.evaluate((el: HTMLMediaElement) => el.currentTime);
+            const paused = () => audio.evaluate((el: HTMLMediaElement) => el.paused);
             const back = page.getByTestId('desktop-wave-scroll-return');
-            await audio.evaluate((el: HTMLAudioElement) => {
+            await audio.evaluate((el: HTMLMediaElement) => {
               el.muted = true;
               el.playbackRate = 0.25;
             });

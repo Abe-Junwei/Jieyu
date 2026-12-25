@@ -16,7 +16,7 @@ for(const locale of ['en-US','zh-CN'] as const){
     try{
       let page=await app.firstWindow();await page.setViewportSize({width:1600,height:1000});
       await stubFolderDialog(app,copy);await rememberChosenSession(app);
-      await page.getByRole('button',{name:/^(Open folder|打开文件夹)$/}).click();
+      await page.locator('main').getByRole('button',{name:/^(Open folder|打开文件夹|Open project…|打开项目…)$/}).click();
       await expect.poll(()=>chosenSessionId(app).catch(()=>'' )).not.toBe('');
       let session=await chosenSessionId(app);
       const manuscripts=await desktopCall<{id:string;title:Record<string,string>;mediaId:string|null}[]>(page,session,'manuscripts.list',{});
@@ -56,7 +56,7 @@ for(const locale of ['en-US','zh-CN'] as const){
       expect(await desktopCall(page,session,'notes.list',{manuscriptId:selected.id})).toEqual(notes);
       await app.close();app=await launch('1b7-copy-reopen',undefined,undefined,[],locale);
       page=await app.firstWindow();await stubFolderDialog(app,copy);await rememberChosenSession(app);
-      await page.getByRole('button',{name:/^(Open folder|打开文件夹)$/}).click();
+      await page.locator('main').getByRole('button',{name:/^(Open folder|打开文件夹|Open project…|打开项目…)$/}).click();
       await expect.poll(()=>chosenSessionId(app).catch(()=>'' )).not.toBe('');session=await chosenSessionId(app);
       expect(await desktopCall<{id:string;mediaId:string|null}[]>(page,session,'manuscripts.list',{}))
         .toContainEqual(expect.objectContaining({id:selected.id,mediaId:null}));

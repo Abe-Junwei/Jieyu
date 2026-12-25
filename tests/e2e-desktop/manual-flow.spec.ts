@@ -291,7 +291,8 @@ test('manual: opening and closing help returns to the unsaved text draft', async
     }, folder);
     const main = await app.firstWindow();
     await main
-      .getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ })
+      .locator('main')
+      .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })
       .click();
     await main.getByRole('button', { name: 'Clip', exact: true }).click();
     await main
@@ -346,7 +347,8 @@ for (const { locale, title } of [
       }, folder);
       const page = await app.firstWindow();
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ })
+        .locator('main')
+        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })
         .click();
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page

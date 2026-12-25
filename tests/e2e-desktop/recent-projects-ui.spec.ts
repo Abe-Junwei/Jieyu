@@ -14,8 +14,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
-const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+const enabled = dashboardEnabled;
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-1 recent projects page flow ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

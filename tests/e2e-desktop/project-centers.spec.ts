@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 // Reject before dispatch so the retry can prove the item was not lost or duplicated.
 async function failCenterOnce(app: ElectronApplication, action: 'restore-item' | 'purge-item') {
@@ -78,7 +79,7 @@ async function activeSession(page: Page) {
   });
 }
 test('1d-1 global project centers restore B while A stays open and preserve registered projects', async ({}, info) => {
-  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  test.skip(!dashboardEnabled, 'Dashboard defaults off');
   test.setTimeout(150_000);
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-centers-ui-')));
   const parent = join(root, 'projects');
@@ -285,7 +286,7 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
 });
 
 test('manual purge through the recycle bin survives restart', async () => {
-  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  test.skip(!dashboardEnabled, 'Dashboard defaults off');
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-purge-ui-')));
   const parent = join(root, 'projects');
   const profile = join(root, 'profile');
@@ -343,7 +344,7 @@ test('manual purge through the recycle bin survives restart', async () => {
 });
 
 test('backup list remains dismissible and a lost restore receipt never repeats the write', async () => {
-  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+  test.skip(!dashboardEnabled, 'Dashboard harness');
   const root = mkdtempSync(join(tmpdir(), 'center-latency-'));
   const original = join(root, 'original');
   const destination = join(root, 'copy');

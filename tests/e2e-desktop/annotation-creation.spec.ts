@@ -6,10 +6,11 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync } 
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog, desktopCall } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d-1 annotation creation fields and references ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+    test.skip(!dashboardEnabled, 'Dashboard defaults off');
     test.setTimeout(120_000);
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('missing seed');

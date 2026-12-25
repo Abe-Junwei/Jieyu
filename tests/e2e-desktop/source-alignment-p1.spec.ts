@@ -31,7 +31,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
+        .locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
         .click();
       return { page, session: await chosenSessionId(app) };
     };

@@ -17,7 +17,8 @@ npm ci
 
 | 命令                              | 说明                        |
 | ------------------------------- | ------------------------- |
-| `npm run dev`                   | 本地开发                      |
+| `npm run desktop:dev`           | 启动桌面应用                  |
+| `npm run dev`                   | 只起 Vite                     |
 | `npm run typecheck`             | TypeScript 检查             |
 | `npm run lint:ci`               | ESLint 严格检查（warning 即失败）        |
 | `npm test`                      | Vitest 单元测试               |

@@ -25,7 +25,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);

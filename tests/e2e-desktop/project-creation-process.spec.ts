@@ -7,6 +7,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 type NativeHost = {
   utilityProcess: {
@@ -176,7 +177,7 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
           needsCleanup: true,
         });
       }
-      if (step === 'linked' && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+      if (step === 'linked' && dashboardEnabled) {
         await app.close();
         app = await launch('creation-cleanup-ui', profile);
         const page = await app.firstWindow();

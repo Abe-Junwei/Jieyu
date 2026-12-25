@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { openWaveformZoom, launch, stubFolderDialog } from './project-flow.fixtures';
+import { openWaveformZoom, launch, stubFolderDialog, transcriptionMedia } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`long recording loads spectral tiles only in spectrum modes: ${locale}`, async () => {
@@ -53,12 +53,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     try {
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await useDesignScale(page);
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/, exact: true })).toBeEnabled();
-      expect(await page.locator('audio').getAttribute('src')).toContain('precomputed-waveform=1');
+      expect(await transcriptionMedia(page).getAttribute('src')).toContain('precomputed-waveform=1');
       const spectrum = page.locator('.desktop-tx-spectrogram');
       await expect(spectrum.locator('img')).toHaveCount(0);
       const samples = page.locator('canvas.desktop-tx-wave-samples');
@@ -147,13 +147,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => scroll.evaluate((el) => el.scrollLeft))
         .toBeGreaterThan(initialScroll);
-      const audioElement = page.locator('audio');
+      const audioElement = transcriptionMedia(page);
       await audioElement.evaluate((audio) => {
-        (audio as HTMLAudioElement).currentTime = 30;
+        (audio as HTMLMediaElement).currentTime = 30;
       });
       await page.getByRole('button', { name: /^(Play|播放)$/, exact: true }).click();
       await expect
-        .poll(() => audioElement.evaluate((audio) => (audio as HTMLAudioElement).currentTime))
+        .poll(() => audioElement.evaluate((audio) => (audio as HTMLMediaElement).currentTime))
         .toBeGreaterThan(30.15);
       const cursorGap = await page
         .getByTestId('desktop-waveform')

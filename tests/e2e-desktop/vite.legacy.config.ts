@@ -1,6 +1,7 @@
 import { mergeConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
-import config from '../../vite.config';
+import config from '../../vite.config.ts';
+import { dashboardEnabled } from './desktop-flags.ts';
 
 // Retain domain integration coverage without exposing the retired UI in production.
 export default mergeConfig(config, {
@@ -10,7 +11,7 @@ export default mergeConfig(config, {
         find: /^\.\/pages\/DesktopHomePage$/,
         replacement: fileURLToPath(
           new URL(
-            process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1'
+            dashboardEnabled
               ? './project-home-harness.tsx'
               : '../../src/test/LegacyProjectReadHarness.tsx',
             import.meta.url,

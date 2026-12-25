@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { test, expect, type Page } from '@playwright/test';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
 import type { SourceAlignment } from '../../src/db/desktop/manuscriptSourceAlignment';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   desktopCall,
@@ -54,13 +55,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let page: Page = await app.firstWindow();
       const open = async (reopening = false) => {
         let session: string;
-        if (reopening && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+        if (reopening && dashboardEnabled) {
           await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
           session = await restoreStartupSession(page);
         } else {
           await stubFolderDialog(app, folder);
           await rememberChosenSession(app);
-          await page.getByRole('button', { name: text.open }).click();
+          await page.locator('main').getByRole('button', { name: text.open }).click();
           session = await chosenSessionId(app);
         }
         const clip = (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(

@@ -19,7 +19,7 @@ const enabled = !['false', '0'].includes(
   (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
 );
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
-const openFolder = /^(Open folder|打开文件夹)$/;
+const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const properties = /^(Layer properties|层属性)$/;
 const segmentRecord = /^(Segment record|语段记录)$/;
 const addressee = /^(Addressee|受话人)$/;
@@ -229,7 +229,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 950, height: 680 });
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.locator('main').getByRole('button', { name: openFolder }).click();
       const sessionId = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, sessionId);
       const units = await desktopCall<{ id: string; text: string }[]>(

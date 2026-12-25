@@ -16,9 +16,10 @@ import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  dashboardEnabled &&
   !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
   projectInfoLayout
 )
@@ -282,7 +283,7 @@ if (
 
 if (
   !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  dashboardEnabled &&
   projectInfoLayout
 )
   test('project close workflow retries after window recreation', async () => {

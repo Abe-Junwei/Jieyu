@@ -15,11 +15,12 @@ import {
 } from '../../src/desktop/speakerAssignmentBasis';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 import { assetEmbeddedImportSubmit } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
 // Only the product home harness exposes the history entry.
 export const historyUiEnabled =
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  dashboardEnabled &&
   !['false', '0'].includes(
     (process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '').trim().toLowerCase(),
   );

@@ -3,27 +3,21 @@ import { expect, test, type Page } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { launch, stubFolderDialog, transcriptionMedia } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Promise<void>> = {
   split: async (page, keyboard) => {
     const { timeline, open, press, shot } = keyboard;
     await timeline();
-    await page
-      .locator('audio')
-      .first()
-      .evaluate((e: HTMLAudioElement) => {
-        e.muted = true;
-      });
+    await transcriptionMedia(page).evaluate((e: HTMLMediaElement) => {
+      e.muted = true;
+    });
     const play = page.locator('.desktop-tx-play');
     await open(play);
     await expect
       .poll(
-        () =>
-          page
-            .locator('audio')
-            .first()
-            .evaluate((el: HTMLAudioElement) => el.currentTime),
+        () => transcriptionMedia(page).evaluate((el: HTMLMediaElement) => el.currentTime),
         { intervals: [25], timeout: 3000 },
       )
       .toBeGreaterThan(0.14);
@@ -235,7 +229,7 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
 for (const theme of ['light', 'dark'] as const)
   for (const [name, run] of Object.entries(workflows)) {
     test('keyboard commands ' + name + ' ' + theme, async () => {
-      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+      test.skip(!dashboardEnabled, 'Dashboard harness');
       test.setTimeout(45000);
       const folder = mkdtempSync(join(tmpdir(), 'jy-keys-'));
       const app = await launch('keys', undefined, undefined, undefined, 'zh-CN');

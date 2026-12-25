@@ -33,8 +33,10 @@ npm install
 2. 启动开发环境
 
 ```bash
-npm run dev
+npm run desktop:dev
 ```
+
+`npm run desktop:dev` 会编译主进程、等待 Vite 就绪，再打开 Electron。`npm run dev` 只起 Vite。
 
 ## 测试
 

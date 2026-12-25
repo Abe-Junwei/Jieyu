@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 test('desktop motion keeps focus, tab identity and reversible folds', async ({}, info) => {
   const source = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -57,7 +58,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       .locator('main')
       .getByRole('button', { name: /^(Open project…|Open folder)$/ })
       .click();
-    const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+    const dashboard = dashboardEnabled;
     if (
       dashboard &&
       !['false', '0'].includes(process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED ?? '')

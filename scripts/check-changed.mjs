@@ -111,6 +111,16 @@ export function checksFor(files, root = process.cwd()) {
     checks.push(['check:desktop-history-coverage']);
   const tests = new Set();
   if (
+    files.some((file) =>
+      /^(?:\.github\/workflows\/electron-smoke\.yml|scripts\/(?:desktop-project-flow|desktop-dev|check-desktop-default-flags)(?:\.test)?\.mjs)$/.test(
+        file,
+      ),
+    )
+  ) {
+    checks.push(['check:desktop-default-flags']);
+    tests.add('scripts/check-desktop-default-flags.test.mjs');
+  }
+  if (
     files.some((f) =>
       [
         'scripts/check-pixso-panel.mjs',

@@ -3,7 +3,7 @@ title: 元数据显示编辑面板 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-25
 source_of_truth: desktop-fieldwork-metadata-panels-spec
 depends_on:
   - ./requirements.md
@@ -877,7 +877,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 第二批单项面板验收
 
-2026-12-21 在田野面板开启且 `VITE_DESKTOP_PARTICIPANTS_ENABLED=1` 时分别开放「参与者」和「体裁与关键词」。参与者编辑默认关闭。建稿无新增步骤。资料与已保存的转写稿共用 [MaterialFields](../../../../src/pages/MaterialFields.tsx)。删除未使用的词项独立生效，遇到未知结果只能按原操作号明确重试。
+2026-12-21 起默认开放参与者编辑；显式 `VITE_DESKTOP_PARTICIPANTS_ENABLED=0` 回退只读名单。「体裁与关键词」随田野面板开放。建稿无新增步骤。资料与已保存的转写稿共用 [MaterialFields](../../../../src/pages/MaterialFields.tsx)。删除未使用的词项独立生效，遇到未知结果只能按原操作号明确重试。
 
 - `MaterialFields.test.tsx` 核对手填、取消、时间轴显式选择、空来源、预览过期和角色差集。`MaterialSource.test.tsx` 通过换源接口从 A 切换到 B，保存重开后保留已加入的发音人和手动补充的翻译角色。只有来源身份改变、代次恰好增加一次且其他内容与修订全部一致时才能更新保存基线。
 - `fieldwork-metadata.spec.ts` 使用合成项目验证保存中断、来源迟到响应、快速建人、体裁、拒绝删除在用词项、带入和重开。英文窄窗放大核对亮暗主题与键盘操作。真实输入法与读屏留联合验收，第三批 A 已实施，第三批 B 见下节。

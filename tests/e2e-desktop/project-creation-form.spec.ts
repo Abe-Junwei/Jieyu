@@ -23,6 +23,7 @@ import type { ProjectLanguage } from '../../src/db/desktop/catalog';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
 import { buildCreationTestApp } from './creation-test-app';
 import { languageDisplayEnabled } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 type TestMapSession = {
   mapRequests: { tiles: number; custom: number; searches: number };
   session: { fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> } };
@@ -30,7 +31,7 @@ type TestMapSession = {
 const onlineDistribution =
   projectInfoLayout &&
   !/^(0|false)$/i.test(process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED?.trim() ?? '');
-const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+const enabled = dashboardEnabled;
 
 async function checkMetadataFooter(panel: Locator) {
   await checkFooterDivider(panel);

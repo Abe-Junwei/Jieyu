@@ -3,9 +3,11 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
+import { languageDisplayEnabled } from './asset-flags';
 
 test('1d-1 manual remediation validation collision orthography and narrow project switch', async ({}, testInfo) => {
-  test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+  test.skip(!dashboardEnabled, 'Dashboard defaults off');
   test.setTimeout(120_000);
   const root = mkdtempSync(join(tmpdir(), 'jieyu-manual-remediation-'));
   const parent = join(root, 'projects');
@@ -43,9 +45,11 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
         document.documentElement.style.setProperty('--ui-font-scale', scale);
         document.documentElement.setAttribute('data-theme', theme);
       }, variant);
-      const geometry = await page.getByRole('dialog').evaluate((dialog) => {
-        const firstSelect = dialog.querySelector('.creation-language-row select')!.getBoundingClientRect();
-        const rows = [...dialog.querySelectorAll('.creation-language-row')];
+      const geometry = await page.getByRole('dialog').evaluate((dialog, displayOn) => {
+        const rows = [
+          ...dialog.querySelectorAll(displayOn ? '.creation-display-card' : '.creation-language-row'),
+        ];
+        const firstSelect = rows[0]!.querySelector('select')!.getBoundingClientRect();
         const body = dialog.querySelector('.creation-dialog-body')!;
         return {
           aligned: rows.every(
@@ -55,7 +59,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
           noOverflow: body.scrollWidth <= body.clientWidth,
           codes: rows.map((row) => row.querySelector('small')?.textContent),
         };
-      });
+      }, languageDisplayEnabled);
       expect(geometry).toEqual({ aligned: true, noOverflow: true, codes: ['eng', 'eng'] });
       await page.screenshot({
         path: testInfo.outputPath(
@@ -78,6 +82,8 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
     await languageSearch.fill('fra');
     await expect(page.getByRole('option', { name: 'French', exact: true })).toBeVisible();
     expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
+    await languageSearch.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
     await languageSearch.press('Escape');
     await expect(addLanguage).toBeFocused();
     await expect(addLanguage).toBeInViewport();
@@ -103,13 +109,30 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
       await page.locator('.app-left-rail-pane-toggle').click();
     }
     await page.getByRole('button', { name: 'Project details', exact: true }).click();
-    const orthography = page
-      .getByRole('combobox', { name: 'English Orthography', exact: true })
-      .first();
+    const details = page.getByRole('region', { name: 'Project details' });
+    const moreTabs = details.getByRole('combobox', { name: 'More tabs', exact: true });
+    const openDetailsTab = async (label: string) => {
+      if (await moreTabs.count()) await moreTabs.selectOption({ label });
+      else await details.getByRole('tab', { name: label, exact: true }).click();
+    };
+    await openDetailsTab('Project languages');
+    const schemes = details.locator('[data-language-scheme-overview]');
+    const manage = schemes.getByRole('button', { name: 'Manage orthographies', exact: true });
+    if (!(await manage.isVisible())) await schemes.locator('summary').click();
+    await manage.click();
+    await details.locator('[data-create-scheme]').click();
+    const editor = details.locator('.scheme-editor');
+    await editor.locator('[name=name]').fill('Latin');
+    await editor.locator('[name=script]').fill('Latn');
+    await details.locator('.form-action-bar [data-form-command=submit]').click();
+    await expect(details.locator('.scheme-profile')).toBeVisible();
+    await openDetailsTab('Project languages');
+    const orthography = schemes.locator('select[name="objectDefault"]');
+    if (!(await orthography.isVisible())) await schemes.locator('summary').click();
     await expect(orthography).toBeEnabled();
-    await orthography.selectOption({ index: 1 });
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await orthography.selectOption({ label: 'Latin · Latn' });
+    await details.locator('.form-action-bar [data-form-command=submit]').click();
+    await expect(details.locator('.form-action-bar [data-form-command=submit]')).toBeHidden();
     const expand = page.getByRole('button', { name: 'Expand feature panel', exact: true });
     if (await expand.isVisible()) await expand.click();
     await page.getByRole('button', { name: 'New project', exact: true }).first().click();

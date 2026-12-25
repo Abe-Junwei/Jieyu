@@ -15,6 +15,7 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+import { dashboardEnabled } from './desktop-flags';
 import {
   assetImportedName,
   assetImportFieldsEnabled,
@@ -72,7 +73,7 @@ const silentVideoFixture = Buffer.from(
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset library UI import duplicate edit preview and reopen ${locale}`, async () => {
     test.skip(
-      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1' ||
+      !dashboardEnabled ||
         ['0', 'false'].includes(
           process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED?.trim().toLowerCase() ?? '',
         ),
@@ -764,7 +765,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
 
 test('project assets filters and plays an imported silent video after reopening', async () => {
   test.skip(
-    process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    !dashboardEnabled,
     'requires the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -781,7 +782,7 @@ test('project assets filters and plays an imported silent video after reopening'
     const page = await app.firstWindow();
     await stubFolderDialog(app, folder);
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    await page.locator('main').getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
     await chosenSessionId(app);
     await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
     return page;
@@ -912,7 +913,7 @@ test('project assets filters and plays an imported silent video after reopening'
 
 test('silent video transcript saves and reopens from both creation entries', async () => {
   test.skip(
-    !silentVideo || process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    !silentVideo || !dashboardEnabled,
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -929,7 +930,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
     await stubFolderDialog(app, folder);
     await rememberChosenSession(app);
     let page = await app.firstWindow();
-    await page.getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    await page.locator('main').getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
     const session = await chosenSessionId(app);
     await page.getByRole('button', { name: 'New transcript', exact: true }).click();
     let form = page.getByRole('dialog', { name: 'New transcript', exact: true });
@@ -1081,7 +1082,7 @@ test('silent video transcript saves and reopens from both creation entries', asy
 
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset library UI recent list recovery ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires project home');
+    test.skip(!dashboardEnabled, 'Requires project home');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('project seed missing');
     const app = await launch('recent-retry', undefined, undefined, undefined, locale);

@@ -103,14 +103,7 @@ try {
       {
         cwd: root,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: {
-          ...process.env,
-          VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true',
-          VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED: 'true',
-          VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED: 'true',
-          VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED: process.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED ?? 'true',
-          VITE_DESKTOP_HELP_ENABLED: 'true',
-        },
+        env: process.env,
       },
     );
     const onChunk = (chunk) => {
@@ -146,8 +139,6 @@ try {
     const needsXvfb = process.platform === 'linux' && !process.env.DISPLAY;
     const flowEnv = {
       ...process.env,
-      VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true',
-      VITE_DESKTOP_HELP_ENABLED: 'true',
       JIEYU_DESKTOP_FLOW_FOLDER: folder,
       JIEYU_VITE_DEV_SERVER: devServer,
       JIEYU_DESKTOP_FLOW_PORT: String(port),

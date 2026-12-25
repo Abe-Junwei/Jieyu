@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 import { pcmWav } from '../../src/desktop/transcriptionAudio.js';
+import { dashboardEnabled, openProjectButton } from './desktop-flags';
 
 test('local Whisper weights produce real candidates, accepted text and provenance after Electron restart', async () => {
   const model = process.env.JIEYU_WHISPER_REAL_MODEL,
@@ -51,7 +52,14 @@ test('local Whisper weights produce real candidates, accepted text and provenanc
       ).dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
     }, copy);
     const page = await current.firstWindow();
-    await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+    // Local Whisper candidates still live on the retired read harness, not Dashboard.
+    if (dashboardEnabled) {
+      await page.evaluate(() => {
+        history.pushState(null, '', '/?legacy-test-tools=1');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+    }
+    await page.locator('main').getByRole('button', { name: openProjectButton }).click();
     await page.getByRole('button', { name: 'Clip', exact: true }).click();
     return { current, page };
   };

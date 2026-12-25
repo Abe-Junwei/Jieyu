@@ -3,7 +3,7 @@ title: desktop-4ws-slice1-transcription-shell tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-11-17
+last_reviewed: 2026-12-25
 source_of_truth: desktop-4ws-slice1-transcription-shell-spec
 depends_on:
   - ./requirements.md
@@ -14,7 +14,7 @@ depends_on:
 
 ## Implementation tasks
 
-- [x] T1 注册 `desktopTranscriptionWorkspaceEnabled`（默认 false）→ 验证：typecheck
+- [x] T1 注册 `desktopTranscriptionWorkspaceEnabled`。现行默认开，见 `featureFlags.ts`；显式 `false` 仍回工程读页 → 验证：typecheck
 - [x] T2 新增 `DesktopTranscriptionWorkspacePage` 壳 + CSS（过渡三栏；目标对齐 Pixso「精稿」页：上下文+主区、无右栏检查器）→ 验证：定向 vitest
 - [x] T3 `App.tsx`：flag 开时 `/transcription` 挂新页，否则保持读页 → 验证：页面测试
 - [ ] T4 复用 Waveform／Timeline 组件接 `desktopCall`（boundary／split／merge）→ 验证：Electron 合成 + vitest
@@ -28,7 +28,7 @@ depends_on:
 - [x] 不适用：本片未改 ReadyWorkspace 编排热点文件
 - [x] 不适用：未改 `src/ai/**` 业务（仅 featureFlags）
 - [x] `npm run check:docs-governance`
-- [x] Feature flag 默认 `false`
+- [x] Feature flag 已注册；现行默认开，见 `featureFlags.ts`
 
 ## 后续（不阻塞壳合并）
 

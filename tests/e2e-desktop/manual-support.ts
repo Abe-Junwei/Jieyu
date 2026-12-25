@@ -42,6 +42,7 @@ export async function openManualWorkspace(app: ElectronApplication, folder: stri
   await stubOpenDialog(app, folder);
   const page = await app.firstWindow();
   await page
+    .locator('main')
     .getByRole('button', {
       name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
     })
@@ -62,6 +63,7 @@ export async function openImportedPracticeWorkspace(
   await stubOpenDialog(app, folder);
   const page = await app.firstWindow();
   await page
+    .locator('main')
     .getByRole('button', {
       name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
     })

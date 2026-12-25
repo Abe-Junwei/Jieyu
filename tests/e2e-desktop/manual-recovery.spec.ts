@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchManualApp, openManualWorkspace, stubOpenDialog } from './manual-support';
+import { dashboardEnabled } from './desktop-flags';
 
 type FaultMode = 'none' | 'before' | 'unknown';
 
@@ -171,7 +172,7 @@ test('opening a backup copy lets the transcription draft guard stay or discard',
   const app = await launchManualApp('en-US');
   try {
     const page = await app.firstWindow();
-    if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+    if (dashboardEnabled) {
       await stubOpenDialog(app, folder);
       await page.locator('main').getByRole('button', { name: 'Open project…', exact: true }).click();
       await expect(page.locator('.dashboard-item').first()).toBeVisible();

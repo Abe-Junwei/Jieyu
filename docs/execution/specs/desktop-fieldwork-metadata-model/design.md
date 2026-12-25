@@ -3,7 +3,7 @@ title: 基础元数据字段与保存合同 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-22
+last_reviewed: 2026-12-25
 source_of_truth: desktop-fieldwork-metadata-model-spec
 depends_on:
   - ./requirements.md
@@ -218,7 +218,7 @@ a2a 定义只读映射输入与决策，禁止向已有项目提交。以下预�
 - 复核主线 97e64bbf4，`operationContract.ts` 三个更新入口均已由 keep 改为 undoable。按 [ADR-0183](../../../adr/0183-desktop-write-history-coverage.md) 对接登记与回放门禁。分别测试只改说明、只改资料采集、与既有字段同改，断言一次提交仅一步，跳回任一子写失败整步回滚。软删再恢复后旧草稿即使内容相同也因 generation 失效。无变化与同号重发不得多记一步。
 - 已存合法但不可解析的时区沿读取规则保留。只改地点或日期时不能要求重选时区；显式设置新标识才做运行时能力检查。撤销、恢复和来源展示不得将不可解析值降为未知。用例区分省略、显式清空、替换、非法载荷四条路径。
 
-项目信息使用 desktopProjectInfoTabsEnabled，默认关闭。desktopFieldworkPanelsEnabled 启用全部单项面板及项目页，默认关闭，不新增第二套字段模型。flag 只控制新 UI 开放，不能关闭格式检查／数据校验或让旧表单写回多键标题；关闭态的既有 controller 也须同片适配。
+项目信息页签随 `desktopFieldworkPanelsEnabled` 开放。`desktopFieldworkPanelsEnabled` 启用全部单项面板及项目页，现行默认开，见 `featureFlags.ts`。不新增第二套字段模型。flag 只控制新 UI 开放，不能关闭格式检查／数据校验或让旧表单写回多键标题；关闭态的既有 controller 也须同片适配。
 
 生产验证顺序：主进程输入／事务负例→真实单项保存与历史→JYM／JYT 独立恢复→flag 两态与 f1 Electron／中英文。a1 与 f1 联合退出，不以领域测试独立宣称用户功能交付；详见 tasks。
 

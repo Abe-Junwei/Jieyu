@@ -17,7 +17,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const bar = page.getByTestId('desktop-transcription-status');

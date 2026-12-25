@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled, projectAssetsEnabled } from './desktop-flags';
 
 const takeLayers = `
   SELECT layers.id FROM layers
@@ -49,7 +50,7 @@ const cases = [
 for (const [index, locale] of (['en-US', 'zh-CN'] as const).entries()) {
   for (const fixture of cases) {
     test(`1d-1 Dashboard header ${locale} ${fixture.name}`, async ({}, testInfo) => {
-      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+      test.skip(!dashboardEnabled, 'Dashboard defaults off');
       test.setTimeout(60_000);
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('project fixture missing');
@@ -136,7 +137,7 @@ for (const [index, locale] of (['en-US', 'zh-CN'] as const).entries()) {
           await expect(page.locator('.dashboard-item')).toHaveCount(0);
           await expect(progress).toHaveText(fixture.progress[index]!);
           const materials = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
-          if (process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED === '1') {
+          if (projectAssetsEnabled) {
             await materials.click();
             await expect(materials).toHaveAttribute('aria-selected', 'true');
             await expect(progress).toHaveText(fixture.progress[index]!);

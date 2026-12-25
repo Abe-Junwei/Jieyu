@@ -24,6 +24,7 @@ import {
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { AssetSnapshot, AssetTarget } from '../../src/db/desktop/projectAssets';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset information and association contract ${locale}`, async () => {
@@ -862,7 +863,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
 
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`recycle bin unresolved asset lock ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Requires Dashboard');
+    test.skip(!dashboardEnabled, 'Requires Dashboard');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('desktop flow seed missing');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-asset-purge-flow-')),

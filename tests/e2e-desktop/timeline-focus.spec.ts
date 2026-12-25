@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
 import { keys, chooseAppearance } from './appearance-commands.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   clipLayer,
@@ -11,6 +12,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 const expect = baseExpect.configure({ timeout: 3500 });
@@ -18,7 +20,7 @@ for (const theme of ['light', 'dark'] as const)
   for (const appearance of ['qing', 'ink'] as const) {
     for (const speaker of [false, true])
       test('timeline focus ' + appearance + ' ' + theme + (speaker ? ' speaker' : ''), async () => {
-        test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+        test.skip(!dashboardEnabled, 'Dashboard harness');
         test.setTimeout(60000);
         const folder = mkdtempSync(join(tmpdir(), 'jy-nav-focus-'));
         const app = await launch('nav-focus', undefined, undefined, undefined, 'zh-CN');
@@ -153,13 +155,13 @@ for (const theme of ['light', 'dark'] as const)
           await open(views.first());
           await expect(cards.last()).toBeFocused();
           await press('Home');
-          const audio = page.locator('audio').first();
-          await audio.evaluate((el: HTMLAudioElement) => {
+          const audio = transcriptionMedia(page);
+          await audio.evaluate((el: HTMLMediaElement) => {
             el.muted = true;
           });
           await open(page.locator('.desktop-tx-play'));
           await expect
-            .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime), {
+            .poll(() => audio.evaluate((el: HTMLMediaElement) => el.currentTime), {
               intervals: [25],
             })
             .toBeGreaterThan(0.14);

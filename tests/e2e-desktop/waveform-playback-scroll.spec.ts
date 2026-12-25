@@ -12,6 +12,8 @@ import {
   rememberChosenSession,
   chosenSessionId,
   desktopCall,
+  restoreStartupSession,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -44,7 +46,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await stubFolderDialog(app, copy);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       let session = await chosenSessionId(app);
       const media = await desktopCall<{ id: string }>(page, session, 'media.create', {
@@ -82,12 +84,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const play = () => page.getByRole('button', { name: /^(Play|播放)$/ });
       const pause = () => page.getByRole('button', { name: /^(Pause|暂停)$/ });
       await expect
-        .poll(() =>
-          page
-            .locator('audio')
-            .first()
-            .evaluate((a: HTMLAudioElement) => a.duration),
-        )
+        .poll(() => transcriptionMedia(page).evaluate((a: HTMLMediaElement) => a.duration))
         .toBe(30);
       await expect(play()).toBeEnabled();
       const menu = () => page.getByTestId('desktop-wave-scroll');
@@ -97,12 +94,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
         await play().click();
         await expect
-          .poll(() =>
-            page
-              .locator('audio')
-              .first()
-              .evaluate((a: HTMLAudioElement) => a.currentTime),
-          )
+          .poll(() => transcriptionMedia(page).evaluate((a: HTMLMediaElement) => a.currentTime))
           .toBeGreaterThan(0.2);
         return;
       }
@@ -110,7 +102,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const status = () => page.getByTestId('desktop-wave-scroll-status');
       const wave = () => page.getByTestId('desktop-waveform');
       const scroll = () => wave().locator('[part="scroll"]');
-      const audio = () => page.locator('audio').first();
+      const audio = () => transcriptionMedia(page);
       const viewMenu = page.locator('.desktop-tx-wave-view-options');
       const display = viewMenu.locator('..').locator('summary');
       await display.click();
@@ -178,12 +170,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const sample = () =>
         scroll().evaluate((n) => {
           const root = n.getRootNode() as ShadowRoot;
-          const a = root.querySelector('audio') ?? document.querySelector('audio');
+          const media = 'audio, video[data-testid="desktop-sync-video"]';
+          const a = root.querySelector(media) ?? document.querySelector(media);
           return {
             left: n.scrollLeft,
             width: n.clientWidth,
             total: n.scrollWidth,
-            time: (a as HTMLAudioElement | null)?.currentTime,
+            time: (a as HTMLMediaElement | null)?.currentTime,
           };
         });
       const seek = (time: number) =>
@@ -500,7 +493,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(status()).toContainText(/Suspended|已暂挂/);
         await seek(11);
         await returnToPlayhead();
-        const rate = page.getByTestId('desktop-rate');
+        const rate = page.getByTestId('desktop-playback-bar').getByTestId('desktop-rate');
         await rate.locator('summary').click();
         await rate
           .getByRole('menuitemradio', { name: speed === '2' ? /^2(?:\.0)?×$/ : /^0\.75×$/ })
@@ -609,10 +602,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       page = await app.firstWindow();
       await page.setViewportSize({ width: 1600, height: 1000 });
       await stubFolderDialog(app, copy);
-      await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      session = await restoreStartupSession(page);
       await expect(page.getByRole('button', { name: /^Scroll fixture/ })).toBeVisible();
-      session = await chosenSessionId(app);
       expect(await desktopCall(page, session, 'units.list', { layerId: layer.id })).toEqual(before);
       expect(
         await page.evaluate(() => localStorage.getItem('jieyu:waveform-playback-scroll-mode')),

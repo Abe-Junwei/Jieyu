@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
+import { dashboardEnabled } from './desktop-flags';
 
 async function fits(scope: Locator) {
   const clipped = await scope.evaluate((root) => {
@@ -39,7 +40,7 @@ async function fits(scope: Locator) {
 
 for (const locale of ['zh-CN', 'en-US'] as const) {
   test(`desktop dashboard boundary ${locale}`, async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Desktop home entry');
+    test.skip(!dashboardEnabled, 'Desktop home entry');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-boundaries-'));
     const folder = join(root, 'project');
     cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });
