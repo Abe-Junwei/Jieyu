@@ -392,6 +392,10 @@ export function createJieyuViteConfig(target: JieyuViteTarget): UserConfig {
     host: true,
     port: 5173,
     ...(target.root === undefined ? {} : { fs: { allow: [repoRoot] } }),
+    watch: {
+      // The desktop guide is served from disk by the help view, not by Vite.
+      ignored: ['**/user-guide/.vitepress/dist/**'],
+    },
     headers: {
       'Content-Security-Policy': FRAME_ANCESTORS_CSP_HEADER,
       'X-Frame-Options': X_FRAME_OPTIONS_HEADER,
