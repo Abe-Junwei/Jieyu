@@ -8,12 +8,14 @@ import {
   clipLayer,
   desktopCall,
   launch,
+  interlocutorPerson,
   openInterlocutorAssignment,
   openLayerHeaderMenu,
   rememberChosenSession,
   stubFolderDialog,
   waitForAudio,
 } from './project-flow.fixtures';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 
 const enabled = !['false', '0'].includes(
   (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
@@ -338,7 +340,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       } else {
         await openInterlocutorAssignment(page, 'addressee');
         await expect(entry).toHaveCount(0);
-        const ada = page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true });
+        const ada = interlocutorPerson(page, 'Ada');
         await expect(ada).not.toBeChecked();
         for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
         expect(await readPeople()).toMatchObject({ recipientIds: [], audience: null });
@@ -347,16 +349,28 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await openInterlocutorAssignment(page, 'addressee');
         await ada.press('Enter');
         await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
-        const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada$/ });
-        await chip.click();
-        const modal = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
-        await capturePanelThemes(modal, 'unit-record');
-        await expect(modal.getByRole('button', { name: 'Ada', exact: true })).toHaveAttribute(
-          'aria-pressed',
-          'true',
-        );
-        await page.keyboard.press('Escape');
-        await expect(modal).toBeHidden();
+        if (batchInterlocutorsEnabled) {
+          await page.keyboard.press('Escape');
+          const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada(?: · P\d+)?$/ });
+          await chip.click();
+          const picker = page.locator('.interlocutor-picker').last();
+          await expect(picker).toBeVisible();
+          await capturePanelThemes(picker, 'unit-record');
+          await expect(interlocutorPerson(page, 'Ada')).toBeChecked();
+          await page.keyboard.press('Escape');
+          await expect(picker).toBeHidden();
+        } else {
+          const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada$/ });
+          await chip.click();
+          const modal = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
+          await capturePanelThemes(modal, 'unit-record');
+          await expect(modal.getByRole('button', { name: 'Ada', exact: true })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
+          await page.keyboard.press('Escape');
+          await expect(modal).toBeHidden();
+        }
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
         await expect.poll(readPeople).toMatchObject({ recipientIds: [], audience: null });
         await page.keyboard.press(

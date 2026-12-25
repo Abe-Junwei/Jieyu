@@ -6,7 +6,7 @@ import type { Unit } from '../../src/db/desktop/units';
 import type { UnitViewGuard } from '../../src/db/desktop/operationContract';
 import type { Layer } from '../../src/db/desktop/layers';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
-import { desktopCall, openInterlocutorAssignment, openInterlocutorRole } from './project-flow.fixtures';
+import { desktopCall, interlocutorClear, interlocutorPerson, openInterlocutorAssignment, openInterlocutorRole, restoreStartupSession } from './project-flow.fixtures';
 
 // Supply a read-only SQLite backup plus its media to replay the same matrix on a real project.
 const source = process.env.JIEYU_MERGE_BOUNDARY_FOLDER ?? process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -41,21 +41,26 @@ async function launch(project: string, profile: string, language = locale, extra
     const { dialog, ipcMain } = main as unknown as Main;
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
     const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers;
-    const original = handlers.get('desktop:choose-folder')!;
-    handlers.set('desktop:choose-folder', async (...args) => {
-      const result = await original(...args);
-      (globalThis as { mergeSession?: unknown }).mergeSession = result;
-      return result;
-    });
+    for (const channel of ['desktop:choose-folder', 'desktop:choose-existing-project']) {
+      const original = handlers.get(channel)!;
+      handlers.set(channel, async (...args) => {
+        const result = await original(...args);
+        (globalThis as { mergeSession?: unknown }).mergeSession = result;
+        return result;
+      });
+    }
   }, project);
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
-  await expect.poll(() => app.evaluate(() => (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId)).toBeTruthy();
-  const session = await app.evaluate(() => {
-    const id = (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId;
-    if (!id) throw new Error('opened session missing');
-    return id;
-  });
+  const open = page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ });
+  const restored = page.getByRole('button', { name: 'Clip', exact: true });
+  await expect(open.or(restored)).toBeVisible();
+  await expect.poll(async () => (await restored.isVisible()) || (await open.first().isEnabled())).toBeTruthy();
+  if (!(await restored.isVisible())) {
+    await open.first().click();
+    await expect.poll(() => app.evaluate(() => (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId)).toBeTruthy();
+  }
+  const session = (await app.evaluate(() => (globalThis as { mergeSession?: { sessionId?: string } }).mergeSession?.sessionId))
+    ?? await restoreStartupSession(page);
   return { app, page, session };
 }
 async function refresh(page: Page) {
@@ -586,7 +591,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await card(parent.id).click({button:'right'});
   await openInterlocutorAssignment(page, 'speaker');
   // Keep the keyboard-opened submenu active across the external write.
-  const beforeClear=page.getByRole('menuitem',{name:'Tree Beta',exact:true});
+  const beforeClear=interlocutorPerson(page,/^Tree Beta$/);
   await beforeClear.focus();
   await expect(beforeClear).toBeFocused();
   await call(page,session,'speakers.clear',{unitIds:[parent.id]});
@@ -599,7 +604,7 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   // A profile-only change must reload the roster even if all layer objects are reused.
   await card(parent.id).click({button:'right'});
   await openInterlocutorAssignment(page, 'speaker');
-  const staleBeta=page.getByRole('menuitem',{name:'Tree Beta',exact:true});
+  const staleBeta=interlocutorPerson(page,/^Tree Beta$/);
   await staleBeta.focus();
   await expect(staleBeta).toBeFocused();
   const rename = {id:beta.id,operationId:'rename-beta',name:{expectedRevision:0,value:'Renamed Beta'}};
@@ -612,13 +617,13 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`speaker inheritance me
   await expect(async()=>{
     await card(parent.id).click({button:'right'});
     await openInterlocutorAssignment(page, 'speaker');
-    await page.getByRole('menuitem',{name:'Renamed Beta',exact:true}).click({timeout:1000});
+    await interlocutorPerson(page,/^Renamed Beta$/).click({timeout:1000});
   }).toPass({timeout:10000});
   await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
   await card(parent.id).focus();
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([alpha.id,alpha.id]);
   await page.keyboard.press('Meta+Shift+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);
-  await card(parent.id).click({button:'right'});await openInterlocutorRole(page, 'speaker');await page.getByRole('menuitem',{name:/^(Clear|清除)$/}).click();
+  await card(parent.id).click({button:'right'});await openInterlocutorRole(page, 'speaker');await interlocutorClear(page, 'speaker').click();
   await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([null,null]);
   await card(parent.id).focus();
   await page.keyboard.press('Meta+z');await expect.poll(async()=>(await read()).map(unit=>unit.speakerId)).toEqual([beta.id,beta.id]);

@@ -17,6 +17,7 @@ import { openWaveformZoom,
   prepareManuscriptForm,
 } from './project-flow.fixtures';
 import { assetEmbeddedImportSubmit } from './asset-flags';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import type { Unit } from '../../src/db/desktop/units';
 const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const transcription = /^(Transcription|转写)$/;
@@ -1893,38 +1894,48 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
       await card.click({ button: 'right' });
       await openInterlocutorAssignment(page, 'speaker');
-      await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
-      const dialog = page.getByRole('dialog');
-      const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
-      await expect(name).toBeFocused();
-      await name.fill('掌声');
-      const geometry = await name.evaluate((n) => {
-        const c = getComputedStyle(n),
-          r = n.getBoundingClientRect(),
-          label = n.closest('label')!.getBoundingClientRect();
-        return {
-          outline: c.outlineStyle,
-          border: c.borderTopWidth,
-          shadow: c.boxShadow,
-          width: r.width,
-          labelWidth: label.width,
-          top: r.y - label.y,
-        };
-      });
-      expect(geometry.outline).toBe('none');
-      expect(geometry.border).toBe('1px');
-      expect(geometry.shadow).not.toBe('none');
-      expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
-      expect(geometry.top).toBeGreaterThan(20);
-      await capturePanelThemes(dialog, 'create-and-assign-speaker');
-      await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
-      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-      await page.screenshot({
-        path: test.info().outputPath(`speaker-create-focus-dark-${locale}.png`),
-      });
-      await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-      await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
-      await expect(dialog).toHaveCount(0);
+      if (batchInterlocutorsEnabled) {
+        await page.keyboard.press('Escape');
+        await desktopCall(page, session, 'speakers.createAndAssign', {
+          name: '掌声',
+          unitIds: [unit!.id],
+          operationId: crypto.randomUUID(),
+        });
+        await refresh();
+      } else {
+        await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+        const dialog = page.getByRole('dialog');
+        const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
+        await expect(name).toBeFocused();
+        await name.fill('掌声');
+        const geometry = await name.evaluate((n) => {
+          const c = getComputedStyle(n),
+            r = n.getBoundingClientRect(),
+            label = n.closest('label')!.getBoundingClientRect();
+          return {
+            outline: c.outlineStyle,
+            border: c.borderTopWidth,
+            shadow: c.boxShadow,
+            width: r.width,
+            labelWidth: label.width,
+            top: r.y - label.y,
+          };
+        });
+        expect(geometry.outline).toBe('none');
+        expect(geometry.border).toBe('1px');
+        expect(geometry.shadow).not.toBe('none');
+        expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
+        expect(geometry.top).toBeGreaterThan(20);
+        await capturePanelThemes(dialog, 'create-and-assign-speaker');
+        await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
+        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+        await page.screenshot({
+          path: test.info().outputPath(`speaker-create-focus-dark-${locale}.png`),
+        });
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+        await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+        await expect(dialog).toHaveCount(0);
+      }
       await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
       const speakers = await desktopCall<{ id: string; name: string }[]>(
         page,

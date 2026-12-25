@@ -25,12 +25,14 @@ test('manual: visual transcription tutorial captures real menu split merge and r
     await app.firstWindow();
     await app.evaluate(main => {
       const handlers = (main as unknown as { ipcMain: { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> } }).ipcMain._invokeHandlers;
-      const original = handlers.get('desktop:choose-folder')!;
-      handlers.set('desktop:choose-folder', async (...args) => {
-        const result = await original(...args);
-        (globalThis as { visualSession?: { sessionId: string } }).visualSession = result as { sessionId: string };
-        return result;
-      });
+      for (const channel of ['desktop:choose-folder', 'desktop:choose-existing-project']) {
+        const original = handlers.get(channel)!;
+        handlers.set(channel, async (...args) => {
+          const result = await original(...args);
+          (globalThis as { visualSession?: { sessionId: string } }).visualSession = result as { sessionId: string };
+          return result;
+        });
+      }
     });
     let page = await openManualWorkspace(app, project);
     await (await app.browserWindow(page)).evaluate(win => win.setContentSize(1280, 900));

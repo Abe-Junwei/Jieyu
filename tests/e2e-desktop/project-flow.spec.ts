@@ -4,7 +4,7 @@ import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
-import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction,transcriptionMedia} from './project-flow.fixtures';
+import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openLegacyReadHarness,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction,transcriptionMedia} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -52,7 +52,9 @@ const restoreAction = /^(Restore as a copy|恢复为副本)$/;
 const confirmRestore = /^(Choose empty folder…|选择空文件夹…)$/;
 const cancelRestore = /^(Cancel|取消)$/;
 const openCopy = /^(Open restored copy|打开恢复的副本)$/;
-const unreadableFolder = /^(Could not read this folder|没能读出这个文件夹)$/;
+const unreadableFolder = dashboardEnabled
+  ? /^(Could not confirm the result\. Reload the list before trying again\.|未能确认操作结果，请重读列表后再试。)$/
+  : /^(Could not read this folder|没能读出这个文件夹)$/;
 const reminderOpen = /^(Deletion reminders|删除提醒)$/;
 const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
 const purgeConfirmTitle = /^(Purge this transcript|清除这篇转写稿)$/;
@@ -181,7 +183,7 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-    await expect(page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`).first()).toHaveAttribute('aria-label', /^Bai/);
+    await expect(page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`).first()).toHaveAttribute('aria-label', /Bai/);
     await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
     await page.getByRole('menuitemradio', { name: /^(自动分轨|Split overlaps)$/ }).click();
@@ -1774,6 +1776,7 @@ test('opens, plays, edits, refuses a second process, and reads the edit back', a
     third = await launch('third');
     const again = await third.firstWindow();
     await stubFolderDialog(third, copy);
+    await openLegacyReadHarness(again);
     await again.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: edited })).toBeVisible();
@@ -2051,6 +2054,7 @@ test('purges a due manuscript from the installed app and reads it back as gone',
 async function editProject(app: ElectronApplication, projectFolder: string): Promise<Page> {
   await stubFolderDialog(app, projectFolder);
   const page = await app.firstWindow();
+  await openLegacyReadHarness(page);
   await page.locator('main').getByRole('button', { name: openFolder }).click();
   await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clip', exact: true }).click();
@@ -2512,6 +2516,7 @@ function fileHash(file: string): string {
 
 
 async function openFirstUnit(page: Page): Promise<void> {
+  await openLegacyReadHarness(page);
   await page.locator('main').getByRole('button', { name: openFolder }).click();
   await page.getByRole('button', { name: 'Clip', exact: true }).click();
   await page
@@ -4618,7 +4623,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
     await setWidth(95);
     await expect(speakerLabel).toBeHidden();
-    await expect(card).toHaveAccessibleName(/Alexandra Richardson\s+two/);
+    await expect(card).toHaveAccessibleName(/Alexandra Richardson[\s\S]*two/);
     await card.focus();
     await expect(page.locator('.desktop-tx-text-tip')).toContainText(speakerName);
     await page.keyboard.press('Escape');
@@ -4627,9 +4632,10 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await setWidth(260);
     const input = card.locator('.timeline-annotation-input');
     // The first click selects the segment. Wait for that state before opening the editor.
-    await card.click();
+    await page.mouse.move(2, 2);
+    await text.click();
     await expect(card).toHaveClass(/timeline-annotation-selected/);
-    if (!(await input.isVisible())) await card.click();
+    if (!(await input.isVisible())) await text.click();
     await expect(input).toBeVisible();
     await input.fill('this is a long overflowing segment that must fade while editing');
     await input.press('Home');
@@ -5772,7 +5778,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu).toBeVisible();
         expect.soft(await menu.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
         expect.soft((await menu.boundingBox())!.width).toBeCloseTo(264, 0);
-        await expect(menu.getByRole('searchbox')).toHaveCSS('height', '28px');
+        await expect(
+          menu.getByRole('searchbox', { name: /^(Search speakers|搜索说话人)$/ }),
+        ).toHaveCSS('height', '28px');
         await menu.getByRole('checkbox').first().check();
         await page.locator('.desktop-tx-waveband').hover();
         await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

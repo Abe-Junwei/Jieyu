@@ -1,6 +1,7 @@
 import { checkControlEdges } from './control-edges';
 import {
   importManuscriptMedia,
+  openLegacyReadHarness,
   prepareManuscriptForm,
   transcriptionMedia,
 } from './project-flow.fixtures';
@@ -290,6 +291,7 @@ test('manual: opening and closing help returns to the unsaved text draft', async
       host.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
     }, folder);
     const main = await app.firstWindow();
+    await openLegacyReadHarness(main);
     await main
       .locator('main')
       .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })
@@ -346,6 +348,7 @@ for (const { locale, title } of [
         host.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
       }, folder);
       const page = await app.firstWindow();
+      await openLegacyReadHarness(page);
       await page
         .locator('main')
         .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })

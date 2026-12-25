@@ -11,6 +11,7 @@ import {
   chosenSessionId,
   clipLayer,
   openLayerHeaderMenu,
+  restoreStartupSession,
 } from './project-flow.fixtures';
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/;
@@ -256,7 +257,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         page
           .locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`)
           .first(),
-      ).toHaveAttribute('aria-label', /^Bai/);
+      ).toHaveAttribute('aria-label', /Bai/);
       const mainCycleCard = (id: string) =>
         page.locator(
           `[data-testid="desktop-readonly-timeline"] .timeline-annotation[data-unit-id="${id}"]`,
@@ -268,6 +269,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         [layerId, target.id, '1/2'],
       ] as const) {
         const source = page.locator(`.desktop-tx-lane[data-layer-id="${sourceId}"]`).first();
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.mouse.move(2, 2);
+        await expect(page.locator('.desktop-tx-people-preview')).toHaveCount(0);
         await source.locator('.timeline-overlap-cycle:visible').first().click();
         await expect(mainCycleCard(expectedId)).toHaveClass(/timeline-annotation-selected/);
         await expect(mainCycleCard(expectedId)).toBeVisible();
@@ -449,9 +453,16 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(again, copy);
       const reopened = await again.firstWindow();
       await rememberChosenSession(again);
-      await reopened.locator('main').getByRole('button', { name: openFolder }).click();
-      await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
-      const nextSession = await chosenSessionId(again);
+      const reopenOpen = reopened.locator('main').getByRole('button', { name: openFolder });
+      const reopenClip = reopened.getByRole('button', { name: 'Clip', exact: true });
+      await expect(reopenOpen.or(reopenClip)).toBeVisible();
+      await expect
+        .poll(async () => (await reopenClip.isVisible()) || (await reopenOpen.first().isEnabled()))
+        .toBe(true);
+      if (!(await reopenClip.isVisible())) await reopenOpen.first().click();
+      await expect(reopenClip).toBeVisible();
+      const nextSession = (await again.evaluate(() => (globalThis as { flowSession?: { sessionId?: string } }).flowSession?.sessionId))
+        ?? await restoreStartupSession(reopened);
       const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
         reopened,
         nextSession,

@@ -44,7 +44,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const start = dashboard ? page.locator('main') : page;
-      await start.locator('main').getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      await start.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       session = await chosenSessionId(app);
     }
     const manuscripts = await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {});

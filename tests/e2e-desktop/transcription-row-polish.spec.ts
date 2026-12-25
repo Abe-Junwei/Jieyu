@@ -11,6 +11,7 @@ import {
   chosenSessionId,
   clipLayer,
 } from './project-flow.fixtures';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`row polish typography, speaker capacity and editing readback ${locale}`, async () => {
@@ -150,7 +151,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.screenshot({
           path: test.info().outputPath(`row-${locale}-${palette}-${theme}-read.png`),
         });
-        await card.dblclick({ position: { x: 10, y: 10 } });
+        await card.locator('.timeline-annotation-text').dblclick();
         const editor = card.locator('.timeline-annotation-input');
         await expect(editor).toBeVisible();
         await expectThemeColor(card, 'border-top-color', '--tx-edit-border');
@@ -202,7 +203,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(card).toHaveAttribute('data-speaker-hidden', 'true');
         await expect(body).toHaveCSS('text-overflow', 'clip');
         await expect(note).toBeHidden();
-        await expect(card).toHaveAttribute('aria-label', `Kala\n${text}`);
+        await expect(card).toHaveAttribute(
+          'aria-label',
+          batchInterlocutorsEnabled
+            ? `${locale === 'zh-CN' ? '说话人' : 'Speaker'} · Kala · P001\n${text}`
+            : `Kala\n${text}`,
+        );
         await page.screenshot({
           path: test.info().outputPath(`row-${locale}-${palette}-${theme}-compact.png`),
         });
