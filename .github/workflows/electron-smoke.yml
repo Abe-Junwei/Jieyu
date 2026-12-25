@@ -176,7 +176,8 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_INTERLOCUTORS_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep 'transcription batch editing: three mixed skip states'
+        run: >-
+          npm run test:e2e:desktop-project -- --grep "transcription batch editing: three mixed skip states"
       - name: Text languages roll back when explicitly off
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
