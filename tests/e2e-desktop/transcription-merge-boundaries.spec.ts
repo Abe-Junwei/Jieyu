@@ -460,7 +460,12 @@ for (const language of ['en-US', 'zh-CN'] as const) test(`1b6 closeout partial t
       const expand = page.getByRole('button', { name: /^(Expand feature panel|展开功能面板)$/ });
       if (await expand.isVisible()) await expand.click();
       const section = page.locator('[data-section="manuscripts"]');
-      if (await section.locator('button[aria-expanded="false"]').count()) await section.locator('.desktop-tx-context__toggle').click();
+      await expect(section).toBeVisible();
+      const manuscriptsToggle = section.locator('.desktop-tx-context__toggle');
+      if ((await manuscriptsToggle.getAttribute('aria-expanded')) !== 'true') {
+        await manuscriptsToggle.click();
+      }
+      await expect(manuscriptsToggle).toHaveAttribute('aria-expanded', 'true');
       await section.getByRole('button', { name: /Closeout partial/ }).click();
       await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     };

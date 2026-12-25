@@ -265,6 +265,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         el.scrollTop = el.scrollHeight;
       });
       await expect(follow).toHaveAttribute('aria-pressed', 'false');
+      const media = transcriptionMedia(page);
+      await media.evaluate((node) => {
+        (node as HTMLMediaElement).playbackRate = 0.25;
+      });
       await bar.getByRole('button', { name: /^(Play|播放)$/ }).click();
       await follow.click();
       await expect(follow).toHaveAttribute('aria-pressed', 'true');
@@ -273,6 +277,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected.click();
       await expect(selected).toHaveAttribute('aria-pressed', 'true');
       const playingRow = view.locator('[data-playing="true"]');
+      await expect
+        .poll(async () => {
+          if (await playingRow.getByRole('button', { name: 'one', exact: true }).count()) return true;
+          await media.evaluate((node) => {
+            const el = node as HTMLMediaElement;
+            el.playbackRate = 0.25;
+            el.currentTime = 0.02;
+          });
+          const play = bar.getByRole('button', { name: /^(Play|播放)$/ });
+          if (await play.isVisible()) await play.click();
+          return false;
+        })
+        .toBe(true);
       await expect(playingRow).toBeVisible();
       await expect(playingRow.getByRole('button', { name: 'one', exact: true })).toBeVisible();
       await expect(playingRow).toHaveAttribute('data-selected', 'false');

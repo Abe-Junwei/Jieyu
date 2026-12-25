@@ -353,12 +353,21 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           await page.keyboard.press('Escape');
           const chipName = /^(Addressee|受话人) · Ada(?: · P\d+)?$/;
           let chip = card.getByRole('button', { name: chipName });
-          if ((await card.getAttribute('data-speaker-hidden')) === 'true') {
+          await expect
+            .poll(async () => {
+              if (await chip.isVisible()) return 'visible';
+              return (await card.getAttribute('data-speaker-hidden')) ?? '';
+            })
+            .toMatch(/^(visible|true)$/);
+          if (!(await chip.isVisible())) {
             if (await card.evaluate((node) => node.classList.contains('timeline-annotation-active'))) {
               await page.keyboard.press('Escape');
               await expect(card).not.toHaveClass(/timeline-annotation-active/);
             }
-            await card.focus();
+            await expect(card).toHaveAttribute('tabindex', '0');
+            await page.mouse.move(2, 2);
+            await card.evaluate((node) => (node as HTMLElement).blur());
+            await card.hover();
             const preview = page.locator('.desktop-tx-people-preview');
             await expect(preview).toBeVisible();
             chip = preview.getByRole('button', { name: chipName });
