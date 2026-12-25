@@ -148,6 +148,8 @@ jobs:
       - run: npm ci
       - name: Default desktop jobs must not override VITE_DESKTOP flags
         run: npm run check:desktop-default-flags
+      - name: Install offline guide build dependencies
+        run: npm ci --prefix user-guide
       - name: Install FFmpeg for long recording tests
         run: |
           # Bound network waits without interrupting dpkg or changing runner sources.
