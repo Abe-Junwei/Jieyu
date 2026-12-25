@@ -42,4 +42,4 @@ source_of_truth: desktop-asset-import-fields-spec
 | 输入检查 | `src/db/desktop/desktopInputChecks.ts` | 修改 |
 | 导入事务 | `src/db/desktop/projectAssetImport.ts` | 修改 |
 | 资料读写 | `src/db/desktop/projectAssets.ts` | 修改 |
-| 开关 | `src/ai/config/featureFlags.ts` | 新增，默认 false |
+| 开关 | `src/ai/config/featureFlags.ts` | `VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED`；`0` / `false` 关闭 |

@@ -39,4 +39,4 @@ depends_on:
 
 ## 试用退出
 
-- [ ] 默认开放前核对打包版的中英文建稿、读屏、Windows 与 Linux 文件名边界及 [ADR-0206](../../../adr/0206-desktop-naming-presets.md) 格式冻结结论。开关当前保持关闭。退出试用时按 ADR-0051 迁移仍有效的引用和验收证据。
+- [ ] 核对打包版的中英文建稿、读屏、Windows 与 Linux 文件名边界及 [ADR-0206](../../../adr/0206-desktop-naming-presets.md) 格式冻结结论。退出试用时按 ADR-0051 迁移仍有效的引用和验收证据。

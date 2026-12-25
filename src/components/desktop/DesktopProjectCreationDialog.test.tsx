@@ -298,35 +298,39 @@ it('shares variety drafts across roles and submits them as catalog children', as
   await fill();
   const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
   const working = within(screen.getByRole('region', { name: 'Working languages (at least one)' }));
-  const toggle = { name: /Dialects and local varieties/ };
-  expect(screen.queryByRole('button', toggle)).toBeNull();
-  fireEvent.click(object.getByRole('button', { name: 'Add dialect to English' }));
+  fireEvent.click(object.getByLabelText('More · English'));
+  fireEvent.click(object.getByRole('menuitem', { name: 'Add dialect' }));
   const dialect = object.getByRole('textbox', { name: 'Add dialect to English' });
-  expect(object.queryByText('Add dialect to English')).toBeNull();
   fireEvent.change(dialect, { target: { value: ' River Valley ' } });
   fireEvent.keyDown(dialect, { key: 'Enter', isComposing: true });
   expect(dialect).toHaveValue(' River Valley ');
   fireEvent.keyDown(dialect, { key: 'Enter' });
-  expect(object.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'true');
-  expect(working.getByRole('button', toggle)).toHaveAttribute('aria-expanded', 'false');
-  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  expect(object.getByRole('group', { name: 'English › River Valley' })).toBeVisible();
+  expect(working.getByRole('group', { name: 'English' })).toBeVisible();
+  fireEvent.click(object.getByLabelText('More · English › River Valley'));
+  fireEvent.click(object.getByRole('menuitem', { name: 'Add local variety' }));
   const local = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
   fireEvent.change(local, { target: { value: 'Stone Bridge' } });
   fireEvent.click(object.getByRole('button', { name: 'Add' }));
   expect(local).not.toBeInTheDocument();
-  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  fireEvent.click(object.getByLabelText('More · English › River Valley › Stone Bridge'));
+  fireEvent.click(object.getByRole('menuitem', { name: 'Add local variety' }));
   const retry = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
   fireEvent.change(retry, { target: { value: 'Stone Bridge' } });
   expect(retry).toBeValid();
   expect(object.getByRole('status')).toHaveTextContent('Stone Bridge');
   fireEvent.click(object.getByRole('button', { name: /Use .*Stone Bridge/ }));
-  expect(working.getByText(/1 dialect · 1 local variety/)).toBeVisible();
-  fireEvent.click(object.getByRole('button', { name: 'Add local variety to River Valley' }));
+  expect(working.getByRole('group', { name: 'English' })).toBeVisible();
+  fireEvent.click(object.getByLabelText('More · English › River Valley › Stone Bridge'));
+  fireEvent.click(object.getByRole('menuitem', { name: 'Add local variety' }));
   const again = object.getByRole('textbox', { name: 'Add local variety to River Valley' });
   fireEvent.change(again, { target: { value: 'Stone Bridge' } });
   fireEvent.click(object.getByRole('button', { name: 'Create a separate node' }));
-  expect(working.getByText(/1 dialect · 2 local varieties/)).toBeVisible();
-  const names = object.getAllByText(/^Stone Bridge · #/).map((item) => item.textContent);
+  const names = object
+    .getAllByRole('group')
+    .map((item) => item.getAttribute('aria-label'))
+    .filter((item) => item?.includes('Stone Bridge'));
+  expect(names).toHaveLength(2);
   expect(new Set(names).size).toBe(2);
   fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
   await waitFor(() => expect(app.submitted()).not.toBeNull());
@@ -359,6 +363,7 @@ it('submits one edited display name per language from the display cards', async 
     const app = show();
     await fill();
     const object = within(screen.getByRole('region', { name: 'Object languages (at least one)' }));
+    fireEvent.click(object.getByLabelText('More · English'));
     fireEvent.click(object.getByRole('menuitem', { name: 'Add dialect' }));
     fireEvent.change(object.getByRole('textbox', { name: 'Add dialect to English' }), {
       target: { value: 'River' },
@@ -446,7 +451,8 @@ it('cancels pending additions independently and returns to direct search after t
     expect(group.getByRole('combobox', { name })).toHaveValue('');
     expect(group.queryByRole('button', { name: 'Deselect French' })).toBeNull();
     fireEvent.keyDown(group.getByRole('combobox', { name }), { key: 'Escape' });
-    fireEvent.click(group.getByRole('button', { name: 'Remove language English' }));
+    fireEvent.click(group.getByLabelText('More · English'));
+    fireEvent.click(group.getByRole('menuitem', { name: 'Remove English' }));
     expect(group.getByRole('combobox', { name })).toBeVisible();
     expect(group.queryByRole('button', { name: 'Add language' })).toBeNull();
   }
@@ -552,8 +558,10 @@ it('checks conflicting references in one selection before changing either role',
   expect(dialog.getByRole('button', { name: 'Create a separate node' })).toBeDisabled();
   fireEvent.change(dialog.getByLabelText('Glottocode'), { target: { value: 'demo1235' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Create a separate node' }));
-  expect(object.getByRole('button', { name: 'Remove language North' })).toBeVisible();
-  expect(object.getByRole('button', { name: 'Remove language South' })).toBeVisible();
+  fireEvent.click(object.getByLabelText('More · North'));
+  expect(object.getByRole('menuitem', { name: 'Remove North' })).toBeVisible();
+  fireEvent.click(object.getByLabelText('More · South'));
+  expect(object.getByRole('menuitem', { name: 'Remove South' })).toBeVisible();
   expect(app.submitted()).toBeNull();
 });
 

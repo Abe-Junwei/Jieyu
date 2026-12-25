@@ -1,7 +1,10 @@
 import { checkControlEdges } from './control-edges';
-import { importManuscriptMedia } from './project-flow.fixtures';
+import {
+  importManuscriptMedia,
+  prepareManuscriptForm,
+  transcriptionMedia,
+} from './project-flow.fixtures';
 import { completeProjectCreation } from './configured-creation.fixtures';
-import { prepareManuscriptForm } from './project-flow.fixtures';
 import {
   launchManualApp as launch,
   openImportedPracticeWorkspace,
@@ -441,12 +444,14 @@ test('manual: transcription inline editing saves and reads back in the real work
     await playback.getByRole('button', { name: /^(Play|播放)$/ }).click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0);
     await playback.getByRole('button', { name: /^(Pause|暂停)$/ }).click();
     await expect
-      .poll(() => page.locator('audio').evaluate((element) => (element as HTMLAudioElement).paused))
+      .poll(() =>
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).paused),
+      )
       .toBe(true);
     const id = await page
       .locator('.timeline-annotation[title="two"]')
@@ -584,12 +589,14 @@ test('manual: from-empty import creates a practice project you can edit and reop
     await playback.getByRole('button', { name: /^(Play|播放)$/ }).click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0);
     await playback.getByRole('button', { name: /^(Pause|暂停)$/ }).click();
     await expect
-      .poll(() => page.locator('audio').evaluate((element) => (element as HTMLAudioElement).paused))
+      .poll(() =>
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).paused),
+      )
       .toBe(true);
     await card.click();
     await card.click();

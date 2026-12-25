@@ -3,7 +3,7 @@ title: 解语工程规范
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-25
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -216,10 +216,13 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 
 ### 5.5 Feature flag 工作流
 
-- 高风险或 UI 觉察大改：在 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 注册 `boolean | enum` flag（项目的 flag 注册表，AI 与非 AI 共用）。
-- 新 flag 默认 `false` 合并 → 自用至少 1 周 → 再切默认 `true`。已有 flag 的默认值以该文件为准。
+见 [ADR-0207](docs/adr/0207-completed-work-ships-enabled.md)。
+
+- 开发完成并入 `main` 的功能默认开放。默认构建直接可用。
+- 除非用户明确要求，不新增 feature flag。
+- 已有 flag 仍登记在 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts)。默认值以该文件为准。改默认值或清理开关须用户明确要求。
 - 构建期默认来自 `import.meta.env` 的 `VITE_*`。`localStorage` 只覆盖 `jieyu.aiAgentRuntimeV2Enabled`，不是每个 flag 的运行时开关。
-- Flag 收口：稳定 1 个 release cycle 后清理 flag 与所有分支，不留长期 dead 分支。
+- 用户要求保留的 flag：稳定后清理 flag 与所有分支，不留长期 dead 分支。
 
 ## 六、结构治理
 

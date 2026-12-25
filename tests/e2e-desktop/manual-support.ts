@@ -8,7 +8,11 @@ export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US', retai
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.JIEYU_SQLITE_STORAGE_PORT;
-  env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH ?? '';
+  if (env.JIEYU_DESKTOP_TEST_FFMPEG_PATH !== undefined) {
+    env.JIEYU_DESKTOP_FFMPEG_PATH ??= env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
+  }
+  env.JIEYU_DESKTOP_HIDE_WINDOW =
+    process.env.JIEYU_DESKTOP_HIDE_WINDOW ?? (process.env.CI === 'true' ? '0' : '1');
   env.JIEYU_DESKTOP_USER_DATA = userData;
   env.JIEYU_DESKTOP_TEST_HOOKS = '1';
   const packagedApp = process.env.JIEYU_PACKAGED_APP;
@@ -16,6 +20,13 @@ export async function launchManualApp(locale: 'en-US' | 'zh-CN' = 'en-US', retai
   const app = await electron.launch(packagedApp
     ? { executablePath: packagedApp, args: [], env, locale, timeout: 60_000 }
     : { args: [join(process.cwd(), 'electron/dist/main.js')], env, locale, timeout: 60_000 });
+  if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
+    const firstWindow = await app.firstWindow();
+    const window = await app.browserWindow(firstWindow);
+    expect(
+      await window.evaluate((win) => ({ visible: win.isVisible(), focused: win.isFocused() })),
+    ).toEqual({ visible: false, focused: false });
+  }
   if (!retainedUserData) app.process().once('exit', () => rmSync(userData, { recursive: true, force: true }));
   return app;
 }
@@ -30,7 +41,11 @@ export async function stubOpenDialog(app: ElectronApplication, picked: string): 
 export async function openManualWorkspace(app: ElectronApplication, folder: string) {
   await stubOpenDialog(app, folder);
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ }).click();
+  await page
+    .getByRole('button', {
+      name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
+    })
+    .click();
   await page.getByRole('button', { name: 'Clip', exact: true }).click();
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -46,7 +61,11 @@ export async function openImportedPracticeWorkspace(
 ): Promise<Page> {
   await stubOpenDialog(app, folder);
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ }).click();
+  await page
+    .getByRole('button', {
+      name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
+    })
+    .click();
   await page.getByRole('button', { name: manuscriptName, exact: true }).click();
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
   await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();

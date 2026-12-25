@@ -13,6 +13,7 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
+import { assetNamingEnabled } from './asset-flags';
 
 async function capture(panel: Locator, scope: string) {
   const root = panel.page().locator('html');
@@ -80,7 +81,7 @@ async function capture(panel: Locator, scope: string) {
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d6b naming form previews, keeps capture, rechecks a race and reuses without charging ${locale}`, async () => {
     const label = (en: string, zh: string) => (locale === 'zh-CN' ? zh : en);
-    test.skip(process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED !== '1', 'Requires opt-in naming');
+    test.skip(!assetNamingEnabled, 'Requires naming');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-import-naming-'));
     const folder = join(root, 'project'),
       source = join(root, 'private.TxT'),

@@ -372,7 +372,7 @@ describe('desktop project close and synchronized video', () => {
   );
 
   it.each([
-    ['', false],
+    ['', true],
     ['0', false],
     ['false', false],
     ['1', true],
@@ -386,7 +386,7 @@ describe('desktop project close and synchronized video', () => {
   });
 
   it.each([
-    ['', false],
+    ['', true],
     ['false', false],
     ['1', true],
   ] as const)('language display %s', async (value, expected) => {

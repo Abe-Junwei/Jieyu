@@ -14,6 +14,7 @@ import {
   type AssignmentUnit,
 } from '../../src/desktop/speakerAssignmentBasis';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
+import { assetEmbeddedImportSubmit } from './asset-flags';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
 // Only the product home harness exposes the history entry.
@@ -381,7 +382,7 @@ export async function importManuscriptMedia(page: Page): Promise<void> {
   await transcript.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
   await page
     .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
-    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
+    .getByRole('button', { name: assetEmbeddedImportSubmit })
     .click();
   await expect(transcript.getByText(/^(Available for transcription|可用于转写)$/)).toBeVisible();
 }

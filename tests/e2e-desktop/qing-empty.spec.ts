@@ -6,6 +6,7 @@ import { capturePanelThemes } from './panel-theme-capture';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
 import { createParticipantProject } from './participant-project';
 import { projectInfoLayout, participantsEnabled } from './fieldwork-flags';
+import { assetImportedName, assetImportNameField, assetImportSubmit } from './asset-flags';
 
 if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
@@ -149,11 +150,12 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
           .getByRole('button', { name: zh ? '导入资料' : 'Import asset', exact: true })
           .click();
         const dialog = page.getByRole('dialog');
-        await dialog.getByLabel(zh ? '文件名（必填）' : 'File name (required)').fill('Sample');
-        await dialog
-          .getByRole('button', { name: zh ? '导入资料' : 'Import asset', exact: true })
-          .click();
-        const card = page.getByRole('button', { name: 'Sample', exact: true });
+        await dialog.getByRole('textbox', { name: assetImportNameField }).fill('Sample');
+        await dialog.getByRole('button', { name: assetImportSubmit }).click();
+        const card = page.getByRole('button', {
+          name: assetImportedName('Sample', '.png'),
+          exact: true,
+        });
         await expect(card).toBeVisible();
         const object = join(
           parent,

@@ -86,6 +86,13 @@ async function fixture() {
       callDesktopSession(sessionId, method, args) as T,
   };
 }
+function confirmImport() {
+  fireEvent.click(screen.getByRole('button', { name: 'Save as project asset' }));
+}
+function openImportGroup(name: string) {
+  const group = screen.getByText(name).closest('details');
+  if (group && !group.open) fireEvent.click(screen.getByText(name));
+}
 function show(f: Awaited<ReturnType<typeof fixture>>, source: AssetFormSource) {
   let closed = false;
   const router = createMemoryRouter([
@@ -131,10 +138,11 @@ it('imports through the form, keeps null rights, edits and reads information bac
   fireEvent.change(screen.getByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Field notes' },
   });
+  openImportGroup('Basic information');
   fireEvent.change(screen.getByRole('textbox', { name: 'Source (optional)' }), {
     target: { value: 'Synthetic visit' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+  confirmImport();
   await waitFor(() => expect(app.closed()).toBe(true));
   app.unmount();
   const imported = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!;
@@ -164,7 +172,7 @@ it('holds an uncertain import open and checks the original receipt without produ
   const f = await fixture();
   f.setDrop(true);
   const app = show(f, { kind: 'import', candidate: f.candidate });
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+  confirmImport();
   const check = await screen.findByRole('button', { name: 'Check save result' });
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   fireEvent.keyDown(document, { key: 'Escape' });
@@ -213,14 +221,14 @@ it('keeps the import draft on a definite write failure and retries only after ex
   fireEvent.change(screen.getByRole('textbox', { name: 'File name (required)' }), {
     target: { value: 'Retained input' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+  confirmImport();
   await screen.findByText('Could not save. Your input is kept. Review it and try again.');
   expect(screen.getByRole('textbox', { name: 'File name (required)' })).toHaveValue(
     'Retained input',
   );
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(0);
   db.exec('DROP TRIGGER fail_asset_ui');
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+  confirmImport();
   await waitFor(() => expect(app.closed()).toBe(true));
   expect(
     f.call<AssetSnapshot['asset'][]>('assets.list').map((asset) => asset.display_name),
@@ -245,7 +253,7 @@ it('focuses the required name and never imports an unnamed asset', async () => {
   show(f, { kind: 'import', candidate: f.candidate });
   const name = screen.getByRole('textbox', { name: 'File name (required)' });
   fireEvent.change(name, { target: { value: '   ' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+  confirmImport();
   await screen.findByText('Enter a file name.');
   await waitFor(() => expect(name).toHaveFocus());
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(0);
@@ -332,13 +340,14 @@ it.each(['lexeme'] as const)(
         information: { purposeNote: null, additionalRestriction: null },
       },
     });
+    openImportGroup('License and access');
     fireEvent.change(screen.getByRole('textbox', { name: 'Purpose note (optional)' }), {
       target: { value: 'Field visit evidence' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Additional restriction (optional)' }), {
       target: { value: 'No redistribution' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+    confirmImport();
     await waitFor(() => expect(app.closed()).toBe(true));
     app.unmount();
     f.call('reopen');
@@ -366,7 +375,7 @@ it.each([false, true])(
     });
     const f = await fixture();
     const imported = show(f, { kind: 'import', candidate: f.candidate });
-    fireEvent.click(screen.getByRole('button', { name: 'Import asset' }));
+    confirmImport();
     await waitFor(() => expect(imported.closed()).toBe(true));
     imported.unmount();
     const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;

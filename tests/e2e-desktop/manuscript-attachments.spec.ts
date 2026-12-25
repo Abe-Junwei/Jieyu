@@ -13,6 +13,7 @@ import {
   chosenSessionId,
   desktopCall,
 } from './project-flow.fixtures';
+import { assetEmbeddedImportSubmit } from './asset-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   for (const readback of ['attached', 'removed'] as const) {
@@ -115,9 +116,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(
           form.getByRole('textbox', { name: label('Purpose note (optional)', '用途说明（可选）') }),
         ).toHaveCount(0);
-        await form
-          .getByRole('button', { name: label('Import asset', '导入资料'), exact: true })
-          .click();
+        await form.getByRole('button', { name: assetEmbeddedImportSubmit }).click();
         await expect.poll(async () => (await read()).entries.length).toBe(1);
         let saved = (await read()).entries[0]!;
         const assetId = saved.item.asset.id,

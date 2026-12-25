@@ -29,7 +29,7 @@ depends_on:
 - [ ] 触及编排 / 复杂度：`npm run check:architecture-guard`
 - [ ] 触及 `src/ai/**`：`npm run check:agent-evals:full`
 - [ ] 触及 docs：`npm run check:docs-governance`
-- [ ] Feature flag（如启用）已注册并默认 `false`
+- [ ] Feature flag：未获用户明确要求则不设；若设置，已注册且默认值符合当次授权
 
 ## Commit 阶段证据模板
 
@@ -46,6 +46,5 @@ Verified:
 
 ## Post-merge
 
-- [ ] 自用 N 周后切 feature flag 默认值（如启用）
-- [ ] 稳定 1 cycle 后清理 flag 与所有分支
+- [ ] 若曾设 flag：用户明确要求后再改默认值或清理开关与分支
 - [ ] 删除 `docs/execution/specs/<feature-slug>/`

@@ -17,6 +17,7 @@ import {
   restoreStartupSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
+import { assetNamingEnabled } from './asset-flags';
 
 type Held = { releaseSource?: () => void };
 async function holdSourceReply(app: ElectronApplication) {
@@ -384,7 +385,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
-      const splitName = process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED === '1';
+      const splitName = assetNamingEnabled;
       const sourceName = other.source!.displayName;
       const editableName = splitName
         ? sourceName.slice(0, sourceName.lastIndexOf('.'))

@@ -10,9 +10,10 @@ import {
   chosenSessionId,
   desktopCall,
 } from './project-flow.fixtures';
+import { assetNamingEnabled } from './asset-flags';
 
 test('1d6b project shortcuts undo and redo a preset deletion without stealing native text edits', async () => {
-  test.skip(process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED !== '1', 'Requires opt-in naming');
+  test.skip(!assetNamingEnabled, 'Requires naming');
   const root = mkdtempSync(join(tmpdir(), 'jieyu-preset-keys-'));
   const folder = join(root, 'project');
   cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, folder, { recursive: true });

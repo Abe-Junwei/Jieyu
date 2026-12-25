@@ -38,6 +38,6 @@ depends_on:
 
 ## Post-merge
 
-- [ ] 自用 1 周后切 feature flag 默认值
+- [x] 自用 1 周后切 feature flag 默认值
 - [ ] 稳定 1 cycle 后清理 flag
 - [ ] 删除 `docs/execution/specs/desktop-asset-import-fields/`

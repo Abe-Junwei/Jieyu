@@ -16,8 +16,9 @@ import { openWaveformZoom,
   openInterlocutorAssignment,
   prepareManuscriptForm,
 } from './project-flow.fixtures';
+import { assetEmbeddedImportSubmit } from './asset-flags';
 import type { Unit } from '../../src/db/desktop/units';
-const openFolder = /^(Open folder|打开文件夹)$/;
+const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const transcription = /^(Transcription|转写)$/;
 const confirm = /^(Confirm|确认|Create transcript|创建转写稿)$/;
 async function fixture(
@@ -40,7 +41,7 @@ async function fixture(
     await page.setViewportSize({ width: 1600, height: 1000 });
     await stubFolderDialog(app, copy);
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     let session = await chosenSessionId(app);
     const hash = (file: string) =>
@@ -75,7 +76,7 @@ async function fixture(
     page = await app.firstWindow();
     await stubFolderDialog(app, copy);
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     session = await chosenSessionId(app);
     expect(await state(page, session)).toEqual(before);
@@ -728,7 +729,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const importDialog = page.getByRole('dialog', {
         name: /^(Import project asset|导入项目资料)$/,
       });
-      await importDialog.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
+      const reuseExisting = importDialog.getByRole('radio', {
+        name: /Reuse existing asset|复用已有资料/,
+      });
+      await expect(reuseExisting).toBeVisible();
+      await reuseExisting.check();
+      await expect(
+        importDialog.getByRole('button', { name: assetEmbeddedImportSubmit }),
+      ).toBeEnabled();
+      await importDialog.getByRole('button', { name: assetEmbeddedImportSubmit }).click();
       await expect(mediaPicker.getByRole('radio', { name: /clip\.wav/ })).toBeChecked();
       await expect(useSelected).toBeEnabled();
       await mediaPicker.getByRole('button', { name: /^(Cancel|取消)$/ }).last().click();
@@ -1127,7 +1136,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       page = await app.firstWindow();
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.locator('main').getByRole('button', { name: openFolder }).click();
       const reopened = await chosenSessionId(app);
       expect(await desktopCall(page, reopened, 'manuscripts.list', {})).toEqual(savedManuscripts);
       expect(await desktopCall(page, reopened, 'media.list', {})).toEqual([]);
