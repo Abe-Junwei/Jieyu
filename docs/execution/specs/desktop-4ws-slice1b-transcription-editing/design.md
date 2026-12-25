@@ -3,7 +3,7 @@ title: desktop-4ws-slice1b-transcription-editing design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-25
 source_of_truth: desktop-4ws-slice1b-transcription-editing-spec
 depends_on:
   - ./requirements.md
@@ -380,7 +380,7 @@ UI 精稿对照（候选，尚未采用）：MCP 在「精稿」页现行分轨�
 
 2026-11-25 点层 A1 审查修复：菱形中心固定在时刻坐标，不随标签宽度变化；拖移超过 4px 才预览和提交，按指针位移移动，单击不写时间。全局点快捷键避开输入控件、contenteditable、IME 与已处理事件；点击点将焦点交给菱形按钮。标签 Enter/Esc 消费本次事件，首次 Esc 只退出编辑。拖移读数与引导线共用 body portal，不受轨道 overflow 裁切。异步完成按项目会话/稿件作用域及标签编辑版本核对，旧响应不定位新稿件、不关闭新编辑；切稿/卸载取消拖移监听。精稿沿用 A1 `121:608` / `121:550`，无新交互范围。
 
-1b-6 实施合同复审：存储采用 [按层确信存储合同草案](../../plans/1b-6-按层确信存储合同-2026-11-25.md) 的 role 派生、按需空载体及旧共享列去留；当前格式 35 未变，拟升 36 不迁移。6p 先行为不变拆分合并模块，6c 的 schema/消费者同批切换，6d 明确依赖二者。新建并指派优先复用 assign frame。拟新增 `desktopTranscriptionBatchEditingEnabled` / `VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED`，默认 false，不修改现有 workspace flag；具体消费者和可执行验证统一见实施规划 §8–9。隐藏依赖写入阻断、整稿调时先回全部、撤销只恢复显示不抢选择已经用户确认。
+1b-6 实施合同复审：存储采用 [按层确信存储合同草案](../../plans/1b-6-按层确信存储合同-2026-11-25.md) 的 role 派生、按需空载体及旧共享列去留；当前格式 35 未变，拟升 36 不迁移。6p 先行为不变拆分合并模块，6c 的 schema/消费者同批切换，6d 明确依赖二者。新建并指派优先复用 assign frame。拟新增 `desktopTranscriptionBatchEditingEnabled` / `VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED`。现行默认开，见 `featureFlags.ts`；不修改现有 workspace flag；具体消费者和可执行验证统一见实施规划 §8–9。隐藏依赖写入阻断、整稿调时先回全部、撤销只恢复显示不抢选择已经用户确认。
 
 1b-6 第二轮合同核实：视图保护的请求形态/操作清单/线性提交边界见实施规划 §10；现有备注孤儿及 recordingClips 消费者列为 6r（§11），具体撤销基准见 §12。create/patch/redeliver 的 clear 策略必须在 6b 改成保栈，指派回执不能等 6c。空卡备注用 unitId/textLayerId 业务入参原子解析为现有 unitTextId 锚点，不要求下层同时支持两套身份。6p 保旧两段确信行为，6c 才有意切到按层最低档；6c 格式仅依赖 6p/ADR，不硬依赖 6b，UI 集成仍要视图/目标合同。工作区目前没有备注 UI，“复用”不等于已接线；旧 createAndAssignToMixedSelection 仅参考语义，不接旧 Dexie 路径。
 
@@ -433,7 +433,7 @@ UI 精稿对照：MCP 实读并逐张查看 `40:1413`、`124:448`、`124:1577`�
 
 落位与边界：`useDesktopTranscriptionSpeakerFilterController.ts` 管理本机筛选/修订/切稿重置与纯投影；`desktopTranscriptionViewHost.ts` 是工作区 desktopCall 的稳定适配，覆盖正文/草稿/边界/拆合/批量/点/整稿调时，预览后核对本地修订，冻结回执 payload，检查回执时复用相同 scope。所有控制器和文本保存使用同一 host；读模型完整保留，展示另行派生，合并连续性和预览不从可见数组取。原时间位置、波形与播放不变。投影移除隐藏 units、关联文本和全部点，保留各层；选中集合只移除隐藏目标，撤销恢复可见性不抢选择。
 
-验证顺序：先给适配器补失败测试（视图切换取消未提交、丢回复/重试/跨视图、冻结目标、全量与筛选），再实施；组件验证目录搜索不改时间轴、复选/清除/键盘；真实后台 Electron 使用用户项目副本逐项验证多独立层、关联译文、未指派、选择清理、禁止创建/点、隐藏依赖拒绝、合法单边、备注/确信、改派隐藏与撤销/重做、切稿/重开恢复全部、延迟预览修订。中英文、长姓名、暗浅与实际截图对照；最后 typecheck、定向 Vitest、architecture、check:changed、smoke 和 docs。沿用 batch flag 默认 false，不以 flag 关闭替代路径保护。用户本次已授权完整实施，不再次停在计划或仅接口阶段。
+验证顺序：先给适配器补失败测试（视图切换取消未提交、丢回复/重试/跨视图、冻结目标、全量与筛选），再实施；组件验证目录搜索不改时间轴、复选/清除/键盘；真实后台 Electron 使用用户项目副本逐项验证多独立层、关联译文、未指派、选择清理、禁止创建/点、隐藏依赖拒绝、合法单边、备注/确信、改派隐藏与撤销/重做、切稿/重开恢复全部、延迟预览修订。中英文、长姓名、暗浅与实际截图对照；最后 typecheck、定向 Vitest、architecture、check:changed、smoke 和 docs。batch flag 现行默认开，见 `featureFlags.ts`；不以 flag 关闭替代路径保护。用户本次已授权完整实施，不再次停在计划或仅接口阶段。
 
 2026-11-29 手测修订：沿 Pixso `145:1` 的正文优先与独立命中区，确信可见框居中对齐备注命中框；正文遮罩以 content-box 定位并裁切，禁止溢出文字进入状态预留区。用户明确正文编辑保留人工确信度，由用户主动调整；units.updateText 保留判断（包括通过编辑器删空），显式清空命令与拆合合同本轮不变。
 

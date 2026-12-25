@@ -3,7 +3,7 @@ title: 解语工程规范
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-25
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -216,10 +216,14 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 
 ### 5.5 Feature flag 工作流
 
-- 高风险或 UI 觉察大改：在 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 注册 `boolean | enum` flag（项目的 flag 注册表，AI 与非 AI 共用）。
-- 新 flag 默认 `false` 合并 → 自用至少 1 周 → 再切默认 `true`。已有 flag 的默认值以该文件为准。
+见 [ADR-0207](docs/adr/0207-completed-work-ships-enabled.md)。
+
+- 开发完成并入 `main` 的功能默认开放。默认构建直接可用。
+- 除非用户明确要求，不新增 feature flag。
+- 已有 flag 仍登记在 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts)。默认值以该文件为准。改默认值或清理开关须用户明确要求。
 - 构建期默认来自 `import.meta.env` 的 `VITE_*`。`localStorage` 只覆盖 `jieyu.aiAgentRuntimeV2Enabled`，不是每个 flag 的运行时开关。
-- Flag 收口：稳定 1 个 release cycle 后清理 flag 与所有分支，不留长期 dead 分支。
+- CI 主路径（`electron-smoke.yml` 的 `smoke` / `desktop-flow` 分片，以及 `windows-installer` 调用的 `scripts/test-windows-ffmpeg-installer.ps1`）不得设置 `VITE_DESKTOP_*`。默认构建跟 `featureFlags.ts`。显式 `0`/`false` 的回退由 `desktop-flag-rollback` 逐项验证。`npm run check:desktop-default-flags` 守这条。
+- 用户要求保留的 flag：稳定后清理 flag 与所有分支，不留长期 dead 分支。
 
 ## 六、结构治理
 
@@ -240,6 +244,7 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 - **push 前**：`.husky/pre-push` 按 Git 传入的真实本地/远端 SHA 触发同一入口；新分支比较现有主线，远端对象缺失则保守检查全部路径，删除引用不跑源码检查。待推送 commit 须是当前 HEAD，且工作区干净，避免未提交修复掩盖待推送版本。不要自动 stash 或移动用户改动。
 - **CSS**：CSS、生产 TSX、样式工具、token 与 CSS 检查配置触发 `check:css-architecture` / `check:css-a11y` / `test:visual-css`。最后一项只是源码哈希，不是渲染验收；桌面 UI 仍跑相关 `test:e2e:desktop-project -- --grep "<用例>"` 并核对界面。门禁逐项报告耗时，首版保持 pre-commit 轻量，不把 CSS 三件套或全量 vitest/desktop-flow 塞入其中。
 - **基线**：先修新违规，再评估基线变化。CSS 哈希仅在核对实际界面后手动更新；a11y 等违规白名单须逐项说明接受原因与偿还方式。入口不自动运行 `write-baseline`，不得用重写白名单接受新违规、放宽断言或取消严格类型来消除失败。
+- **桌面默认构建**：自用或核对默认界面时跑 `npm run desktop:dev`，不要在命令里写 `VITE_*`。该命令启动时打印提交号、工作区是否干净、以及当前 `VITE_*` 覆盖项。报告须含提交号、`git status` 是否干净、以及构建时 `env | grep VITE_` 是否为空。
 - **语言**：desktop-flow 各 Electron 启动默认显式 `locale: 'en-US'`，小范围 locale smoke 同时验证 en-US / zh-CN。英文用例允许精确英文标签，共用双语用例使用双语选择器。`check:desktop-selectors` 检查 UI 标签调用中的纯中文字符串、正则及可解析常量；中文文稿名/正文等测试数据使用紧邻的 `// desktop-selector-data: <原因>`，明确中文断言使用 `// desktop-selector-locale: <zh-CN 原因>`。动态标签、旧英文和两种语言的正确性仍靠定向运行验证；改字典时 grep 相关 key 的旧中英文文案并复核测试，不能只靠该静态门。
 - **schema / UI**：schema 变化必须运行独立的 `src/db/desktop/schema.test.ts` 合同，保留人工审阅的预期清单，不能从同一 schema 自动生成预期使断言自证。删除/改名入口时，同 PR 复核并运行相关测试；业务行为仍存在就改入口继续验证，不机械删测，也不强制测试文件必须改动。路径门运行现存同名领域测试和已修改测试，不替代代理补查跨模块行为与端到端路径。
 - **失败分类**：安装/网络日志已确认的基建 flake 可重跑一次并保留首轮日志；产品断言、类型或确定性检查失败先修复，不将未知失败归为 flake。CI 保留现有兜底，不另造流程。

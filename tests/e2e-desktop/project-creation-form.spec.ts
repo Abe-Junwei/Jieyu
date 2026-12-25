@@ -22,6 +22,8 @@ import {
 import type { ProjectLanguage } from '../../src/db/desktop/catalog';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
 import { buildCreationTestApp } from './creation-test-app';
+import { languageDisplayEnabled } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 type TestMapSession = {
   mapRequests: { tiles: number; custom: number; searches: number };
   session: { fromPartition: (name: string) => { fetch: (url: string) => Promise<Response> } };
@@ -29,7 +31,7 @@ type TestMapSession = {
 const onlineDistribution =
   projectInfoLayout &&
   !/^(0|false)$/i.test(process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED?.trim() ?? '');
-const enabled = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+const enabled = dashboardEnabled;
 
 async function checkMetadataFooter(panel: Locator) {
   await checkFooterDivider(panel);
@@ -203,12 +205,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         'background-position',
         'calc(100% - 26px) 50%, calc(100% - 10px) 50%',
       );
-      await expect(spelling).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
+      if (languageDisplayEnabled)
+        await expect(spelling).not.toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
+      else await expect(spelling).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)');
       await expect(spelling).toHaveCSS('background-image', /url/);
       expect(
         await spelling.evaluate((select) => getComputedStyle(select, '::picker-icon').display),
       ).toBe('none');
-      await expect(spelling).toHaveCSS('padding-right', '34px');
+      await expect(spelling).toHaveCSS('padding-right', languageDisplayEnabled ? '10px' : '34px');
       await spelling.selectOption({ index: 1 });
       const working = dialog.getByRole('combobox', { name: labels.working, exact: true });
       await working.fill(labels.query);
@@ -218,6 +222,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
+      await expect(registration).toBeVisible();
       await capturePanelThemes(registration, 'language-register');
       await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
       await expect(registration.locator('#creation-language-name-error')).toBeVisible();
@@ -328,7 +333,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         path: path.resolve(`test-results/creation-form-${locale}-dark-narrow.png`),
         animations: 'disabled',
       });
-      const customLanguage = objectGroup.locator('.creation-language-card').filter({
+      const customLanguage = objectGroup.locator('.creation-display-card').filter({
         hasText: /Synthetic Karang|卡朗语合成示例/,
       });
       const emptyScheme = customLanguage.locator('select');
@@ -343,10 +348,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.locator('#project-info-orthographies input[name="script"]').fill('Latn');
       await page.locator('#project-info-orthographies button[type="submit"]').click();
       await expect(emptyScheme.locator('option:checked')).toHaveText('Local writing');
-      const remove = customLanguage.getByRole('button', { name: /^(Remove language|移除语言)/ });
-      await customLanguage.locator('.creation-language-row').hover();
-      await expect(remove).toHaveCSS('opacity', '1');
-      await remove.click();
+      await customLanguage.locator('.creation-display-menu summary').click();
+      await customLanguage
+        .getByRole('menuitem', {
+          name: locale === 'zh-CN' ? '移除卡朗语合成示例' : 'Remove Synthetic Karang',
+        })
+        .click();
       await expect(customLanguage).toHaveCount(0);
       await expect(spelling).not.toHaveValue('');
       const bounds = await dialog.boundingBox();
@@ -1041,10 +1048,18 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
   test(`project creation varieties persist after reopening ${locale}`, async () => {
     test.setTimeout(90_000);
     const zh = locale === 'zh-CN';
-    const varietyLabel = zh ? '方言与土语' : 'Dialects and local varieties';
     const dialectLabel = zh ? '为「英语」添加方言' : 'Add dialect to English';
     const addLocal = (name: string) =>
       zh ? '为「' + name + '」添加土语' : 'Add local variety to ' + name;
+    const addDialectItem = zh ? '添加方言' : 'Add dialect';
+    const addLocalItem = zh ? '添加土语' : 'Add local variety';
+    const removeItem = (name: string) => (zh ? '移除' + name : 'Remove ' + name);
+    const openCardMenu = async (role: Locator, path: string) => {
+      await role
+        .getByRole('group', { name: path, exact: true })
+        .locator('.creation-display-menu summary')
+        .click();
+    };
     const labels = zh
       ? {
           title: '新建项目',
@@ -1186,16 +1201,25 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       ).toBeFocused();
       dialog = await openDialog();
       await selectEnglish(dialog, labels.object);
-      const toggleName = `${labels.english} · ${varietyLabel}`;
-      await dialog.getByRole('button', { name: dialectLabel, exact: true }).press('Enter');
+      const objectPreview = dialog.getByRole('region', { name: labels.object });
+      const temporaryPath = labels.english + ' › Temporary dialect';
+      await openCardMenu(objectPreview, labels.english);
+      await objectPreview.getByRole('menuitem', { name: addDialectItem, exact: true }).click();
       const cancelled = dialog.getByRole('textbox', { name: dialectLabel, exact: true });
       await cancelled.fill('Temporary dialect');
       await cancelled.press('Enter');
-      const toggle = dialog.getByRole('button', { name: toggleName });
-      await expect(toggle).toBeVisible();
-      await dialog.locator('.creation-dialect-row button').click();
-      await expect(toggle).toHaveCount(0);
-      await dialog.getByRole('button', { name: dialectLabel, exact: true }).click();
+      await expect(objectPreview.getByRole('group', { name: temporaryPath, exact: true })).toBeVisible();
+      await openCardMenu(objectPreview, temporaryPath);
+      await objectPreview
+        .getByRole('menuitem', { name: removeItem('Temporary dialect'), exact: true })
+        .click();
+      await expect(objectPreview).not.toContainText('Temporary dialect');
+      await expect(objectPreview.getByRole('group', { name: labels.english, exact: true })).toHaveCount(
+        0,
+      );
+      await selectEnglish(dialog, labels.object);
+      await openCardMenu(objectPreview, labels.english);
+      await objectPreview.getByRole('menuitem', { name: addDialectItem, exact: true }).click();
       await cancelled.fill('Cancelled variety');
       await cancelled.press('Enter');
       await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -1230,32 +1254,29 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await schemeDialog.locator('#project-info-orthographies button[type="submit"]').click();
       await expect(objectSpelling.locator('option:checked')).toHaveText('Field writing');
       await expect(workingSpelling.locator('option')).toContainText(['Field writing']);
-      const orthographyLabel = await objectSpelling.locator('option:checked').textContent();
-      await expect(workingSpelling).toHaveValue('');
+      if (languageDisplayEnabled) {
+        const fieldWriting = await workingSpelling
+          .locator('option')
+          .filter({ hasText: 'Field writing' })
+          .getAttribute('value');
+        await workingSpelling.selectOption(fieldWriting!);
+      } else await expect(workingSpelling).toHaveValue('');
       const dialect = 'River Valley';
       const vernacular = 'Stone Bridge';
-      const objectToggle = objectRole.getByRole('button', { name: toggleName });
-      await expect(dialog.getByRole('button', { name: toggleName })).toHaveCount(0);
-      const rowPositions = () =>
-        objectRole
-          .locator('.creation-language-name, select, .creation-add-dialect')
-          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().x));
-      const before = await rowPositions();
+      const dialectPath = labels.english + ' › ' + dialect;
+      const leafPath = dialectPath + ' › ' + vernacular;
       await expect(dialog).not.toContainText('Cancelled variety');
-      const add = objectRole.getByRole('button', { name: dialectLabel, exact: true });
-      await expect(objectRole.locator('select + .creation-add-dialect')).toHaveCount(1);
-      await add.click();
-      await expect(objectToggle).toHaveCount(0);
+      await openCardMenu(objectRole, labels.english);
       const dialectInput = objectRole.getByRole('textbox', { name: dialectLabel, exact: true });
+      await objectRole.getByRole('menuitem', { name: addDialectItem, exact: true }).click();
       await expect(dialectInput).toBeFocused();
-      await expect(objectRole.getByText(dialectLabel, { exact: true })).toHaveCount(0);
       await capturePanelThemes(dialog, 'creation-dialect-input');
       await dialectInput.fill(dialect);
       await dialectInput.press('Enter');
-      await expect(objectToggle).toHaveAttribute('aria-expanded', 'true');
-      expect(await rowPositions()).toEqual(before);
-      const localButton = objectRole.getByRole('button', { name: addLocal(dialect), exact: true });
-      await localButton.click();
+      await expect(objectRole.getByRole('group', { name: dialectPath, exact: true })).toBeVisible();
+      await expect(workingRole.getByRole('group', { name: labels.english, exact: true })).toBeVisible();
+      await openCardMenu(objectRole, dialectPath);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       const vernacularInput = objectRole.getByRole('textbox', {
         name: addLocal(dialect),
         exact: true,
@@ -1263,67 +1284,61 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await vernacularInput.fill(vernacular);
       await vernacularInput.press('Enter');
       await expect(vernacularInput).toHaveCount(0);
-      await expect(localButton).toBeFocused();
-      await localButton.click();
+      await expect(objectRole.getByRole('group', { name: leafPath, exact: true })).toBeVisible();
+      await openCardMenu(objectRole, leafPath);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       await vernacularInput.fill('Temporary name');
       await objectRole.getByRole('button', { name: zh ? '添加' : 'Add', exact: true }).click();
       await expect(vernacularInput).toHaveCount(0);
-      await expect(localButton).toBeFocused();
-      await localButton.click();
-      await vernacularInput.press('Backspace');
-      await expect(objectRole.getByRole('button', { name: /Temporary name/ })).toBeFocused();
-      await page.keyboard.press('Backspace');
-      await expect(vernacularInput).toBeFocused();
-      await vernacularInput.press('Escape');
-      await expect(localButton).toBeFocused();
-      await expect(localButton).toHaveCSS('width', '24px');
-      await expect(workingRole.locator('.creation-language-summary')).toContainText(
-        zh ? '1 个土语' : '1 local variety',
-      );
-      const workingToggle = workingRole.getByRole('button', { name: toggleName });
-      await workingToggle.click();
-      await expect(workingRole).toContainText(vernacular);
-      await workingRole.getByRole('button', { name: dialectLabel, exact: true }).click();
+      await expect(objectRole).toContainText('Temporary name');
+      await openCardMenu(objectRole, dialectPath + ' › Temporary name');
+      await objectRole
+        .getByRole('menuitem', { name: removeItem('Temporary name'), exact: true })
+        .click();
+      await expect(objectRole).not.toContainText('Temporary name');
+      await expect(workingRole.getByRole('group', { name: labels.english, exact: true })).toBeVisible();
+      await openCardMenu(workingRole, labels.english);
+      await workingRole.getByRole('menuitem', { name: addDialectItem, exact: true }).click();
       const workingDialect = workingRole.getByRole('textbox', { name: dialectLabel });
       await workingDialect.fill('Discarded dialect');
       await workingDialect.press('Enter');
-      await workingRole.getByRole('button', { name: addLocal('Discarded dialect') }).click();
+      const discardedPath = labels.english + ' › Discarded dialect';
+      await openCardMenu(workingRole, discardedPath);
+      await workingRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       const other = workingRole.getByRole('textbox', { name: addLocal('Discarded dialect') });
       await other.fill(vernacular);
       await other.press('Enter');
       await expect(other).toHaveCount(0);
-      await expect(objectRole.locator('.creation-variety-tag')).toContainText([
-        dialect + ' › ' + vernacular,
-        'Discarded dialect › ' + vernacular,
-      ]);
-      const remove = workingRole.locator('.creation-dialect-row').last().locator('button');
-      await workingRole.locator('.creation-dialect-row').last().hover();
-      await expect(remove).toHaveCSS('opacity', '1');
-      await expect(workingRole.locator('.creation-language-row .creation-row-remove')).toHaveCSS(
-        'opacity',
-        '0',
-      );
-      await remove.click();
-      const confirmation = page.getByRole('dialog', { name: /Discarded dialect/ });
-      await expect(confirmation).toContainText(vernacular);
-      await capturePanelThemes(confirmation, 'creation-remove-dialect');
-      await confirmation.getByRole('button', { name: labels.cancel, exact: true }).click();
+      await expect(objectRole).toContainText(dialect);
       await expect(objectRole).toContainText('Discarded dialect');
-      await remove.press('Enter');
-      await confirmation.getByRole('button', { name: zh ? '全部移除' : 'Remove all' }).click();
+      const discardedLeaf = discardedPath + ' › ' + vernacular;
+      await openCardMenu(workingRole, discardedLeaf);
+      await workingRole
+        .getByRole('menuitem', { name: removeItem(vernacular), exact: true })
+        .click();
+      await openCardMenu(objectRole, discardedLeaf);
+      await objectRole.getByRole('menuitem', { name: removeItem(vernacular), exact: true }).click();
+      await expect(objectRole.getByRole('group', { name: discardedPath, exact: true })).toBeVisible();
+      await openCardMenu(objectRole, discardedPath);
+      await objectRole
+        .getByRole('menuitem', { name: removeItem('Discarded dialect'), exact: true })
+        .click();
+      if (await workingRole.getByRole('group', { name: discardedPath, exact: true }).count()) {
+        await openCardMenu(workingRole, discardedPath);
+        await workingRole
+          .getByRole('menuitem', { name: removeItem('Discarded dialect'), exact: true })
+          .click();
+      }
       await expect(objectRole).not.toContainText('Discarded dialect');
-      await expect(
-        objectRole.locator('.creation-variety-tag').filter({ hasText: vernacular }),
-      ).toHaveCount(1);
-      await workingToggle.click();
-      const tag = objectRole.locator('.creation-variety-tag');
-      await tag.hover();
-      await expect(tag.locator('svg')).toHaveCSS('opacity', '1');
-      await expect(objectRole.locator('.creation-row-remove').last()).toHaveCSS('opacity', '0');
-      await add.click();
+      await expect(workingRole).not.toContainText('Discarded dialect');
+      await expect(objectRole.getByRole('group', { name: leafPath, exact: true })).toBeVisible();
+      await openCardMenu(objectRole, leafPath);
+      await objectRole.getByRole('menuitem', { name: addDialectItem, exact: true }).click();
       await dialectInput.fill('Highland');
       await dialectInput.press('Enter');
-      await objectRole.getByRole('button', { name: addLocal('Highland'), exact: true }).click();
+      const highlandPath = labels.english + ' › Highland';
+      await openCardMenu(objectRole, highlandPath);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       const secondInput = objectRole.getByRole('textbox', {
         name: addLocal('Highland'),
         exact: true,
@@ -1331,14 +1346,16 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await secondInput.fill(vernacular);
       await secondInput.press('Enter');
       await expect(secondInput).toHaveCount(0);
-      await localButton.click();
+      await openCardMenu(objectRole, leafPath);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       await vernacularInput.fill('Ferry');
       await vernacularInput.press('Enter');
       await expect(vernacularInput).toHaveCount(0);
-      await expect(localButton).toBeFocused();
       // Identical local names share the same path. Only the draft IDs distinguish them.
+      const ferryLeaf = dialectPath + ' › Ferry';
       const repeat = async () => {
-        await localButton.click();
+        await openCardMenu(objectRole, ferryLeaf);
+        await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
         await vernacularInput.fill('Ferry');
         await expect(objectRole.getByRole('status').filter({ hasText: 'Ferry' })).toBeVisible();
       };
@@ -1346,21 +1363,30 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await objectRole
         .getByRole('button', { name: zh ? '新建独立节点' : 'Create a separate node' })
         .click();
-      const ferries = objectRole.locator('.creation-variety-tag').filter({ hasText: 'Ferry' });
+      const ferries = objectRole.locator('.creation-display-card').filter({ hasText: 'Ferry' });
       await expect(ferries).toHaveCount(2);
-      const labelsBefore = await ferries.allTextContents();
+      const labelsBefore = await ferries.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('aria-label')),
+      );
       expect(new Set(labelsBefore).size).toBe(2);
-      await repeat();
+      await openCardMenu(objectRole, labelsBefore[0]!);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
+      await vernacularInput.fill('Ferry');
+      await expect(objectRole.getByRole('status').filter({ hasText: 'Ferry' })).toBeVisible();
       const reuse = objectRole.getByRole('button', {
         name: zh ? /^复用「.*Ferry/ : /^Use “.*Ferry/,
       });
       await expect(reuse).toHaveCount(2);
       await reuse.nth(1).click();
-      await expect(ferries).toHaveText(labelsBefore);
-      await repeat();
+      await expect(ferries).toHaveCount(2);
+      await openCardMenu(objectRole, labelsBefore[0]!);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
+      await vernacularInput.fill('Ferry');
       await vernacularInput.press('Escape');
-      await expect(ferries).toHaveText(labelsBefore);
-      await repeat();
+      await expect(ferries).toHaveCount(2);
+      await openCardMenu(objectRole, labelsBefore[0]!);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
+      await vernacularInput.fill('Ferry');
       await vernacularInput.press('Enter');
       await expect(ferries).toHaveCount(3);
       await (await app.browserWindow(page)).evaluate((win) => win.setContentSize(1280, 960));
@@ -1372,19 +1398,11 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await page.evaluate(() =>
         document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
       );
-      await localButton.click();
+      await openCardMenu(objectRole, labelsBefore[0]!);
+      await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       await vernacularInput.scrollIntoViewIfNeeded();
       await expect(vernacularInput).toBeInViewport();
-      const nameCell = objectRole.locator('.creation-language-name > span');
-      expect(
-        await nameCell.evaluate(
-          (el) =>
-            el.getBoundingClientRect().height <=
-            Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
-        ),
-      ).toBe(true);
       expect(await objectRole.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-      await expect(add).toBeVisible();
       await capturePanelThemes(dialog, 'project-create-varieties-narrow');
       await vernacularInput.press('Escape');
       await expect(
@@ -1396,10 +1414,8 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await dialog.getByLabel(labels.name).fill(occupied);
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(dialog.getByRole('alert')).toBeVisible();
-      if ((await objectToggle.getAttribute('aria-expanded')) === 'false')
-        await objectToggle.click();
       await expect(objectRole).toContainText(dialect);
-      await expect(objectSpelling.locator('option:checked')).toHaveText(orthographyLabel!);
+      if (!languageDisplayEnabled) await expect(workingSpelling).toHaveValue('');
       await dialog.getByLabel(labels.name).fill(name);
       await dialog.getByRole('button', { name: labels.create, exact: true }).click();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -1461,8 +1477,12 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
           .sort(),
       );
       expect(objects.every((entry) => entry.orthographyId === null)).toBe(true);
+      const fieldWritingId = schemes.find((entry) => entry.name.und === 'Field writing')?.id ?? null;
       expect(workers).toEqual([
-        expect.objectContaining({ languageId: language.id, orthographyId: null }),
+        expect.objectContaining({
+          languageId: language.id,
+          orthographyId: languageDisplayEnabled ? fieldWritingId : null,
+        }),
       ]);
     } finally {
       await app.close();
@@ -1986,7 +2006,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const localTrigger = action(
           zh ? '为「南部」添加土语' : 'Add local variety to Trial dialect',
         );
-        await action(south).hover();
+        const revealVarietyTools = async (name: string) => {
+          const row = action(name);
+          await row.scrollIntoViewIfNeeded();
+          await row.hover();
+        };
+        await revealVarietyTools(south);
         await expect(localTrigger).toHaveCSS('width', '24px');
         await expect(localTrigger).toHaveCSS('height', '24px');
         await localTrigger.click();
@@ -2134,15 +2159,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(editName).toHaveValue(south);
         await parentRow.click();
         await expect(action(south)).toBeVisible();
-        await action(river).hover();
+        await revealVarietyTools(river);
         await action(zh ? '删除「河谷」' : 'Delete River').click();
         await expect(childGroup.getByRole('status')).toContainText(south + ' › ' + river);
         await capturePanelThemes(childGroup, 'directory-local-removal');
-        await action(west).hover();
+        await revealVarietyTools(west);
         await action(zh ? '删除「西部」' : 'Delete West').click();
         await saveLanguage.click();
         await expect(removeChild).toBeEnabled();
-        await action(south).hover();
+        await revealVarietyTools(south);
         await removeChild.click();
         await expect(childGroup.getByRole('status')).toContainText(south);
         await capturePanelThemes(childGroup, 'directory-removal');

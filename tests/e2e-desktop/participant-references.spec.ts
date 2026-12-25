@@ -10,6 +10,7 @@ import { setFontScale } from './participant-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { participantsEnabled } from './fieldwork-flags';
 import type { IpcHost } from './fieldwork-interrupt';
+import { dashboardEnabled } from './desktop-flags';
 
 type PagingHost = IpcHost & { releaseReferencePage?: () => void };
 
@@ -36,7 +37,7 @@ async function holdNextPage(app: import('@playwright/test').ElectronApplication)
     });
 }
 
-if (participantsEnabled && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1')
+if (participantsEnabled && dashboardEnabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant reference paging ${locale}`, async () => {
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-references-'));

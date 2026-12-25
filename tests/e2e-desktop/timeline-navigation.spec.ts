@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
 import { keys, chooseAppearance } from './appearance-commands.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   clipLayer,
@@ -11,12 +12,13 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 for (const theme of ['light', 'dark'] as const)
   for (const appearance of ['qing', 'ink'] as const) {
     test('timeline keyboard ' + appearance + ' ' + theme, async () => {
-      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+      test.skip(!dashboardEnabled, 'Dashboard harness');
       test.setTimeout(55000);
       const folder = mkdtempSync(join(tmpdir(), 'jy-nav-'));
       let app = await launch('timeline-nav', undefined, undefined, undefined, 'zh-CN');
@@ -77,10 +79,7 @@ for (const theme of ['light', 'dark'] as const)
           two = cards.nth(1),
           translated = cards.nth(2);
         const time = () =>
-          page
-            .locator('audio')
-            .first()
-            .evaluate((el: HTMLAudioElement) => el.currentTime);
+          transcriptionMedia(page).evaluate((el: HTMLMediaElement) => el.currentTime);
         const initial = await time();
         await go(one);
         await expect(one).toHaveCSS('outline-style', 'solid', { timeout: 1500 });
@@ -249,14 +248,14 @@ for (const theme of ['light', 'dark'] as const)
         await expect(restored.first()).toHaveText('Revised', { timeout: 4000 });
         await expect(restored.nth(2)).toHaveText('Translated one');
         await after.go(restored.first());
-        const audio = reopened.locator('audio').first();
-        await audio.evaluate((el: HTMLAudioElement) => {
+        const audio = transcriptionMedia(reopened);
+        await audio.evaluate((el: HTMLMediaElement) => {
           el.muted = true;
           el.playbackRate = 0.25;
         });
         await after.press('Space');
         await expect
-          .poll(() => audio.evaluate((el: HTMLAudioElement) => !el.paused), { timeout: 1500 })
+          .poll(() => audio.evaluate((el: HTMLMediaElement) => !el.paused), { timeout: 1500 })
           .toBe(true);
         await after.press('ArrowRight');
         await expect(restored.nth(1)).toBeFocused({ timeout: 1500 });

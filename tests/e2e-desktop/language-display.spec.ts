@@ -12,10 +12,9 @@ import {
   stubFolderDialog,
 } from './project-flow.fixtures';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
+import { languageDisplayEnabled } from './asset-flags';
 
-const enabled =
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
-  process.env.VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED === '1';
+const enabled = languageDisplayEnabled;
 
 test('language display names persist after reopening', async () => {
   test.skip(!enabled, 'Language display entry is off');

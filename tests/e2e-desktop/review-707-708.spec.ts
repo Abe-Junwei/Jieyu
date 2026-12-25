@@ -13,6 +13,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -69,7 +70,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       const sessionId = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, sessionId);
@@ -97,16 +98,16 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const play = page.getByRole('button', { name: /^(Play|播放)$/ });
       const pause = page.getByRole('button', { name: /^(Pause|暂停)$/ });
       await expect(play).toBeEnabled({ timeout: 60_000 });
-      const audio = page.locator('audio').first();
+      const audio = transcriptionMedia(page);
       expect(await audio.getAttribute('src')).not.toContain('precomputed-waveform');
-      expect(await audio.evaluate((a: HTMLAudioElement) => a.duration)).toBeCloseTo(3601, 1);
+      expect(await audio.evaluate((a: HTMLMediaElement) => a.duration)).toBeCloseTo(3601, 1);
       expect(peakRequests).toHaveLength(0);
-      await audio.evaluate((a: HTMLAudioElement) => {
+      await audio.evaluate((a: HTMLMediaElement) => {
         a.currentTime = 3590;
       });
       await play.click();
       await expect
-        .poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime))
+        .poll(() => audio.evaluate((a: HTMLMediaElement) => a.currentTime))
         .toBeGreaterThan(3590.1);
       await pause.click();
 

@@ -2,7 +2,7 @@
 title: AGENTS.md — Jieyu cross-tool agent baseline
 status: active
 owner: repo
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-25
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -26,7 +26,7 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 - **单人合并门槛**：完成前必跑 `npm run typecheck` + 触及域的 `vitest`；路径触发的本地检查、桌面语言和基线规则见 [ENGINEERING.md §8.1](ENGINEERING.md#81-按改动触发本地检查)。桌面相关 E2E 按 AI_QUICKSTART 路由，旧网页仍跑 `npm run test:e2e:chromium`。E2E 修稳，不长期 skip。依赖手动升，顺序见 [DEPENDENCY_UPGRADE_PLAYBOOK.md](docs/development/DEPENDENCY_UPGRADE_PLAYBOOK.md)。
 - **数据访问（P2-3）**：新的存储操作走 [ADR-0048](docs/adr/0048-storage-port.md) 的业务操作接口（`src/db/storagePort.ts`）。一次操作一次事务，调用方不传表名、不拿事务回调。浏览器实现是 Dexie Table API；SQLite 实现是 #275。既有直连 db 的模块由 #280 分批迁。不再新增 `db.collections.*`；`findOne` / `removeBySelector` 遇到没有索引的选择器在开发和测试里会抛 `DexieNonIndexedQueryError`。整表读必须显式（`toArray()` 或 `find().exec()` 加 `shortcut:` 注释说明为什么可以）。
 - **智能体运行时**：只有 Vercel AI SDK `ToolLoopAgent`（`src/ai/runtime/`）。多步循环、工具结果回到模型、审批都只接这里；`src/ai/chat/agentLoopRunner.ts` / `agentLoop.ts` 冻结，只修 bug。领域代码不读某个运行时的私有字段。见 [ADR-0056](docs/adr/0056-single-agent-runtime-toolloopagent.md) 与主路线图 §2.2.0。
-- **Feature flag**：高风险或 UI 觉察大改默认套 flag，`false` 合并、自用 1 周后切默认 `true`；见 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 与 [ENGINEERING.md](ENGINEERING.md) §五。
+- **Feature flag**：开发完成并入 `main` 后默认开放。除非用户明确要求，不新增开关。已有 flag 的默认值以 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts) 为准；见 [ADR-0207](docs/adr/0207-completed-work-ships-enabled.md) 与 [ENGINEERING.md](ENGINEERING.md) §五。桌面自用启动用 `npm run desktop:dev`，不要写 `VITE_*`。核对默认构建时报告提交号、`git status` 是否干净、以及 `env | grep VITE_` 是否为空。
 
 ## 执行边界
 

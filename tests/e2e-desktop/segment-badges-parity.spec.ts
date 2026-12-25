@@ -11,11 +11,14 @@ import {
   desktopCall,
   documentAction,
   launch,
+  interlocutorClear,
+  interlocutorPerson,
   openInterlocutorAssignment,
   openInterlocutorRole,
   rememberChosenSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 
 const formName = /^(Form comparison|形式对照)$/;
 const noteText = 'Same manuscript note';
@@ -83,7 +86,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 950, height: 680 });
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
       const body = 'ta naka';
@@ -199,7 +202,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.mouse.move(2, 2);
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'speaker');
-      await expect(menuItem(page, /^Long speaker name\s+(current|当前)$/)).toBeVisible();
+      await expect(
+        interlocutorPerson(page, /^(Long speaker name)(\s+(current|当前))?$/),
+      ).toBeVisible();
       for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
 
       const listedSpeaker = async () => {
@@ -213,50 +218,62 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       };
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'speaker');
-      await menuItem(page, /^(Clear|清除)$/).press('Enter');
+      await interlocutorClear(page, 'speaker').press('Enter');
       await expect.poll(listedSpeaker).toBeNull();
       await expect(card.locator('[data-person-role="speaker"]')).toHaveCount(0);
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'speaker');
-      await menuItem(page, /^Long speaker name$/).press('Enter');
+      await interlocutorPerson(page, /^Long speaker name$/).press('Enter');
       await expect.poll(listedSpeaker).toBe(speaker.id);
       await expect(card.locator('[data-person-role="speaker"]')).toHaveText('Long speaker name');
 
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'addressee');
-      await expect(page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true })).toBeChecked();
-      await page
-        .getByRole('menuitemcheckbox', { name: 'Long speaker name', exact: true })
-        .press('Enter');
-      const conflict = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
+      await expect(interlocutorPerson(page, 'Ada')).toBeChecked();
+      await interlocutorPerson(page, 'Long speaker name').press('Enter');
+      const conflict = page.getByRole('dialog', {
+        name: batchInterlocutorsEnabled
+          ? /^(Make Long speaker name an addressee\?|将Long speaker name改为受话人？)$/
+          : /^(Interlocutor|会话人)$/,
+      });
       await expect(conflict).toBeVisible();
       expect(await identities()).toMatchObject({
         speakerId: speaker.id,
         recipientIds: [listener.id],
       });
-      await conflict.getByRole('button', { name: /^(Reassign|改派)$/ }).click();
+      await conflict
+        .getByRole('button', {
+          name: batchInterlocutorsEnabled
+            ? /^(Confirm reassignment|确认改派)$/
+            : /^(Reassign|改派)$/,
+        })
+        .click();
       // Park the pointer outside the next keyboard menu after dismissing the dialog.
       await page.mouse.move(2, 2);
       const both = [speaker.id, listener.id].sort();
       await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
-        both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+        batchInterlocutorsEnabled
+          ? /^.+ \+1$/
+          : both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
       );
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'addressee');
-      await menuItem(page, /^(Clear|清除)$/).press('Enter');
+      await interlocutorClear(page, 'addressee').press('Enter');
       await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: [] });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveCount(0);
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'addressee');
-      await expect(menuItem(page, /^(Clear|清除)$/)).toBeDisabled();
+      await expect(interlocutorClear(page, 'addressee')).toBeDisabled();
       for (let depth = 0; depth < 3; depth++) await page.keyboard.press('Escape');
 
       const undo = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
       await page.keyboard.press(undo);
       await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
-        both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+        batchInterlocutorsEnabled
+          ? /^.+ \+1$/
+          : both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
       );
       await page.keyboard.press(undo);
       await expect
@@ -275,7 +292,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await card.press('Shift+F10');
       await openInterlocutorAssignment(page, 'addressee');
       await expect(menuItem(page, /^(Enter text…|自由输入…)$/)).toHaveCount(0);
-      const selected = page.getByRole('menuitemcheckbox', { name: 'Ada', exact: true });
+      const selected = interlocutorPerson(page, 'Ada');
       await expect(selected).toBeChecked();
       await selected.focus();
       await expect(selected).toBeFocused();

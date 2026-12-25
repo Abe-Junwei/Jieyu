@@ -43,3 +43,43 @@ it('keeps an existing confirmation under help, but leaves help for a newly raise
   });
   expect(close).not.toHaveBeenCalled();
 });
+
+it('leaves help only after the route actually changes', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const close = vi.fn();
+  const { rerender } = renderHook(
+    ({ active, pathname }) => useHelpViewLayout(active, close, pathname),
+    { initialProps: { active: true, pathname: '/desktop-project' } },
+  );
+  rerender({ active: true, pathname: '/' });
+  expect(close).not.toHaveBeenCalled();
+  rerender({ active: true, pathname: '/desktop-project' });
+  expect(close).not.toHaveBeenCalled();
+  rerender({ active: true, pathname: '/transcription' });
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('keeps help open when the layout remounts on the same route', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const close = vi.fn();
+  const first = renderHook(({ active, pathname }) => useHelpViewLayout(active, close, pathname), {
+    initialProps: { active: true, pathname: '/' },
+  });
+  first.unmount();
+  renderHook(({ active, pathname }) => useHelpViewLayout(active, close, pathname), {
+    initialProps: { active: true, pathname: '/' },
+  });
+  expect(close).not.toHaveBeenCalled();
+});

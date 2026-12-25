@@ -14,11 +14,14 @@ import {
   type AssignmentUnit,
 } from '../../src/desktop/speakerAssignmentBasis';
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
+import { assetEmbeddedImportSubmit } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
+import { batchInterlocutorsEnabled } from './fieldwork-flags';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
 // Only the product home harness exposes the history entry.
 export const historyUiEnabled =
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  dashboardEnabled &&
   !['false', '0'].includes(
     (process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '').trim().toLowerCase(),
   );
@@ -335,10 +338,30 @@ export async function expandContextPane(page: Page) {
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
+/** Retired read-page tools stay on the test harness after Dashboard became home. */
+export async function openLegacyReadHarness(page: Page) {
+  if (!dashboardEnabled) return;
+  await page.evaluate(() => {
+    history.pushState(null, '', '/?legacy-test-tools=1');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(
+    page.locator('main').getByRole('button', {
+      name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
+    }),
+  ).toBeVisible();
+}
+
 async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
   const item = page.getByRole('menuitem', { name });
   await item.press('ArrowRight');
   await expect(item).toHaveAttribute('aria-expanded', 'true', { timeout: 5_000 });
+  if (batchInterlocutorsEnabled && depth === 0) {
+    await expect(page.getByRole('menuitem', { name: /^(Speaker|说话人)$/ })).toBeVisible({
+      timeout: 5_000,
+    });
+    return;
+  }
   await expect(
     page
       .getByRole('menu')
@@ -350,6 +373,16 @@ async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
 
 export async function openInterlocutorRole(page: Page, role: 'speaker' | 'addressee') {
   await expandInterlocutorMenu(page, /^(Interlocutor|会话人)$/, 0);
+  const roleItem = page.getByRole('menuitem', {
+    name: role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
+  });
+  if (batchInterlocutorsEnabled) {
+    await roleItem.press('ArrowRight');
+    const picker = page.locator('.interlocutor-picker').last();
+    await expect(picker).toBeVisible({ timeout: 5_000 });
+    await expect(picker.getByRole('searchbox')).toBeFocused({ timeout: 5_000 });
+    return;
+  }
   await expandInterlocutorMenu(
     page,
     role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
@@ -359,7 +392,27 @@ export async function openInterlocutorRole(page: Page, role: 'speaker' | 'addres
 
 export async function openInterlocutorAssignment(page: Page, role: 'speaker' | 'addressee') {
   await openInterlocutorRole(page, role);
+  if (batchInterlocutorsEnabled) return;
   await expandInterlocutorMenu(page, /^(Assign|指派)$/, 2);
+}
+
+export function interlocutorPerson(page: Page, name: string | RegExp) {
+  const label =
+    typeof name === 'string'
+      ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`)
+      : new RegExp(name.source.replace(/\$$/, '(?:\\s|$)'), name.flags);
+  if (!batchInterlocutorsEnabled) return page.getByRole('menuitem', { name: label });
+  const picker = page.locator('.interlocutor-picker').last();
+  return picker
+    .getByRole('menuitemradio', { name: label })
+    .or(picker.getByRole('menuitemcheckbox', { name: label }));
+}
+
+export function interlocutorClear(page: Page, role: 'speaker' | 'addressee') {
+  if (!batchInterlocutorsEnabled) return page.getByRole('menuitem', { name: /^(Clear|清除)$/ });
+  return page.locator('.interlocutor-picker').last().getByRole('menuitem', {
+    name: role === 'speaker' ? /^(Clear speaker|清除说话人)$/ : /^(Clear addressees|清除受话人)$/,
+  });
 }
 
 export async function openLayerHeaderMenu(page: Page, name?: RegExp) {
@@ -381,7 +434,7 @@ export async function importManuscriptMedia(page: Page): Promise<void> {
   await transcript.getByRole('button', { name: /^(Import asset|导入资料)$/ }).click();
   await page
     .getByRole('dialog', { name: /^(Import project asset|导入项目资料)$/ })
-    .getByRole('button', { name: /^(Import asset|导入资料)$/ })
+    .getByRole('button', { name: assetEmbeddedImportSubmit })
     .click();
   await expect(transcript.getByText(/^(Available for transcription|可用于转写)$/)).toBeVisible();
 }

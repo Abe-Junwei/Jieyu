@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ProjectLanguage } from '../../src/db/desktop/catalog';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   stubFolderDialog,
@@ -31,7 +32,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await rememberChosenSession(app);
         const page = await app.firstWindow();
         // desktop-selector-locale: open the same existing project through both localized native entry points.
-        if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+        if (dashboardEnabled) {
           const opened = await page.evaluate(async () =>
             (
               window as unknown as {
@@ -48,7 +49,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           .locator('main')
           .getByRole('button', {
             name:
-              process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1'
+              dashboardEnabled
                 ? locale === 'en-US'
                   ? 'Open project…'
                   : '打开项目…'

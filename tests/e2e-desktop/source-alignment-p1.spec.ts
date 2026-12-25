@@ -14,7 +14,9 @@ import {
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
+  restoreStartupSession,
 } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment P1: receipts cancel complete and process reopen ${locale}`, async () => {
@@ -26,12 +28,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
     const profile = join(root, 'profile');
     let app = await launch('source-alignment', profile, undefined, undefined, locale);
-    const open = async (): Promise<{ page: Page; session: string }> => {
+    const open = async (restarting = false): Promise<{ page: Page; session: string }> => {
       const page = await app.firstWindow();
+      if (dashboardEnabled && restarting) {
+        return { page, session: await restoreStartupSession(page) };
+      }
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
+        .locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
         .click();
       return { page, session: await chosenSessionId(app) };
     };
@@ -109,7 +114,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await app.close();
       app = await launch('source-alignment-reopen', profile, undefined, undefined, locale);
-      ({ page, session } = await open());
+      ({ page, session } = await open(true));
       const cancelled = await desktopCall<Manuscript>(
         page,
         session,
@@ -162,7 +167,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         undefined,
         locale,
       );
-      ({ page, session } = await open());
+      ({ page, session } = await open(true));
       expect(
         (await desktopCall<Manuscript[]>(page, session, 'manuscripts.list', {})).find(
           (row) => row.id === manuscript.id,

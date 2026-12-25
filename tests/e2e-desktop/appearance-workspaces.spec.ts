@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const palette of ['qing', 'ink'] as const) {
   const qing = palette === 'qing';
@@ -67,7 +68,7 @@ for (const palette of ['qing', 'ink'] as const) {
   }
 
   test('palette workspace ' + palette + ' light and dark on all six primary routes', async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+    test.skip(!dashboardEnabled, 'Dashboard harness');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-workspace-'));
     cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { force: true, recursive: true });

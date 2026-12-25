@@ -45,6 +45,8 @@ export function TimelinePeoplePreview({ cardRef, text, ...roles }: Props) {
     card.addEventListener('pointerleave', leave);
     card.addEventListener('focus', focus);
     card.addEventListener('blur', leave);
+    if (card.matches(':focus')) focus();
+    else if (card.matches(':hover')) enter();
     return () => {
       cancel();
       card.removeEventListener('pointerenter', enter);

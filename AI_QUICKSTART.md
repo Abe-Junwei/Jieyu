@@ -3,7 +3,7 @@ title: AI_QUICKSTART — 解语跨工具 AI 上手指引
 doc_type: agent-quickstart
 status: active
 owner: repo
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-25
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -68,7 +68,7 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 1. `npm run typecheck`
 2. 触及域的 `vitest`（例如 `npx vitest run src/hooks/transcription`）
-3. `npm run dev` / `npm run build` 是桌面入口。`dev:legacy` / `build:legacy` / `preview:legacy` 只给尚未迁走的 Chromium 用例。桌面页面、壳层和 `src/db/desktop` 跑 `npm run test:e2e:desktop-project`（以 CI `desktop-flow` 为准；本机只用 `-- --grep` 跑相关用例，窗口默认隐藏）。`npm run test:e2e:chromium` 只覆盖仍走旧网页构建的组。
+3. `npm run desktop:dev` 启动桌面应用：先编译主进程，再起 Vite 并等待端口，最后开 Electron。不要在该命令里写 `VITE_*`，默认值跟 `featureFlags.ts`。`npm run dev` 只起 Vite。`npm run build` 是桌面生产构建。`dev:legacy` / `build:legacy` / `preview:legacy` 只给尚未迁走的 Chromium 用例。桌面页面、壳层和 `src/db/desktop` 跑 `npm run test:e2e:desktop-project`（以 CI `desktop-flow` 为准；本机只用 `-- --grep` 跑相关用例，窗口默认隐藏）。`npm run test:e2e:chromium` 只覆盖仍走旧网页构建的组。
 4. 触及编排 / 复杂度时还要：`npm run check:architecture-guard`
 
 **路径→本地检查**（规则与例外见 [ENGINEERING.md §8.1](ENGINEERING.md#81-按改动触发本地检查)；先用 `npm run check:changed -- --dry-run` 看选择结果）：

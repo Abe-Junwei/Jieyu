@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   desktopCall,
@@ -19,7 +20,7 @@ import {
 
 test('video frame stepping uses actual VFR timestamps and saves both segment boundaries', async ({}, info) => {
   test.skip(
-    !videoFrames || process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+    !videoFrames || !dashboardEnabled,
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

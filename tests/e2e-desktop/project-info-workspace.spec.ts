@@ -21,8 +21,9 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
+import { dashboardEnabled } from './desktop-flags';
 
-if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) {
+if (dashboardEnabled && projectInfoLayout) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`project information workspace ${locale}`, async ({}, testInfo) => {
       const rules = !/^(0|false)$/i.test(
@@ -1459,17 +1460,25 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && projectInfoLayout) 
         expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
         expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
         // Position the table below the compact sticky heading after the summary folds.
+        // Folding can clamp scrollTop after the first placement, so reapply until the gap holds.
         await expect(workspace.locator('.directory-content')).toHaveAttribute(
           'data-scrolled',
           'true',
         );
-        await scroller.evaluate((el) => {
-          const body = el.closest('.directory-content')!;
-          body.scrollTop +=
-            el.getBoundingClientRect().top -
-            body.querySelector('.info-title')!.getBoundingClientRect().bottom -
-            12;
-        });
+        await expect
+          .poll(() =>
+            scroller.evaluate((el) => {
+              const body = el.closest('.directory-content')!;
+              const heading = body.querySelector('.info-title')!;
+              const gap =
+                el.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - 12;
+              if (Math.abs(gap) >= 1) body.scrollTop += gap;
+              return Math.abs(
+                el.getBoundingClientRect().top - heading.getBoundingClientRect().bottom - 12,
+              );
+            }),
+          )
+          .toBeLessThan(1);
         await capturePanelThemes(workspace, 'info-usage-narrow');
         const firstEdit = population.locator('.observation-actions button').first();
         await firstEdit.focus();

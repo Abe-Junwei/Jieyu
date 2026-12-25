@@ -4,6 +4,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
+import { dashboardEnabled, openProjectButton } from './desktop-flags';
 
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const dev = process.env.JIEYU_VITE_DEV_SERVER;
@@ -130,7 +131,14 @@ test('mock model HTTP response becomes candidates, persists accepted text, and r
       ).dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
     }, copy);
     const page = await current.firstWindow();
-    await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+    // Model candidates still live on the retired read harness, not Dashboard.
+    if (dashboardEnabled) {
+      await page.evaluate(() => {
+        history.pushState(null, '', '/?legacy-test-tools=1');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+    }
+    await page.locator('main').getByRole('button', { name: openProjectButton }).click();
     return { current, page };
   };
   try {

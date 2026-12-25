@@ -15,6 +15,7 @@ import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { SourceAlignment } from '../../src/db/desktop/manuscriptSourceAlignment';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
 import type { Unit } from '../../src/db/desktop/units';
+import { dashboardEnabled } from './desktop-flags';
 
 test('P2 workspace links a different recording, saves each key, reopens and finishes at the shown offset', async () => {
   test.skip(
@@ -32,7 +33,7 @@ test('P2 workspace links a different recording, saves each key, reopens and fini
   bytes[bytes.length - 1] = (bytes[bytes.length - 1] ?? 0) ^ 1;
   writeFileSync(processed, bytes);
   let app = await launch('p2-workspace', profile);
-  const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+  const dashboard = dashboardEnabled;
   async function open(restarting = false) {
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1280, height: 900 });

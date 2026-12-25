@@ -5,6 +5,7 @@ import {
   setHelpActive,
   type HelpBounds,
 } from './helpViewState';
+import { isDesktopFolderHomePath } from './useDesktopShellSidePane';
 
 type HelpLayoutHost = {
   setHelpBounds?(bounds: HelpBounds): void;
@@ -17,11 +18,16 @@ function host(): HelpLayoutHost | undefined {
   return (globalThis as { jieyuDesktop?: HelpLayoutHost }).jieyuDesktop;
 }
 
+function sameHelpScreen(previous: string, next: string): boolean {
+  return previous === next || (isDesktopFolderHomePath(previous) && isDesktopFolderHomePath(next));
+}
+
 /** Keeps the embedded guide aligned with the main area and returns the user to where they were. */
 export function useHelpViewLayout(active: boolean, close: () => void, pathname: string) {
   const activeRef = useRef(active);
   activeRef.current = active;
   const focusedBefore = useRef<HTMLElement | null>(null);
+  const pathnameRef = useRef(pathname);
 
   useEffect(() => host()?.onHelpClosed?.(() => setHelpActive(false)), []);
 
@@ -51,6 +57,11 @@ export function useHelpViewLayout(active: boolean, close: () => void, pathname: 
   }, [active, close]);
 
   useEffect(() => {
+    if (sameHelpScreen(pathnameRef.current, pathname)) {
+      pathnameRef.current = pathname;
+      return;
+    }
+    pathnameRef.current = pathname;
     if (activeRef.current) close();
   }, [pathname, close]);
 

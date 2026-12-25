@@ -3,10 +3,11 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test('palette keyboard ' + colorScheme, async () => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+    test.skip(!dashboardEnabled, 'Dashboard harness');
     test.setTimeout(120000);
     const folder = mkdtempSync(join(tmpdir(), 'keyboard-'));
     const app = await launch('keyboard', undefined, undefined, undefined, 'zh-CN');
@@ -85,6 +86,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(sub.first()).toHaveAttribute('aria-current', 'page');
       for (const route of ['annotation', 'lexicon', 'corpus', 'analysis']) {
         const link = page.locator('.app-left-rail-primary a[href*="' + route + '"]');
+        if (!(await link.isVisible())) {
+          const more = page.locator('button[aria-controls="desktop-rail-extra"]');
+          await tab(more);
+          await press('Enter');
+          await expect(link).toBeVisible();
+        }
         await tab(link);
         await press('Enter');
         await expect(link).toHaveAttribute('aria-current', 'page');

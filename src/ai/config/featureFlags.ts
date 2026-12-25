@@ -163,9 +163,9 @@ const desktopFieldworkPanelsEnabled =
   readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
 
 const desktopAssetImportFieldsEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED) ?? false;
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED) ?? true;
 const desktopLanguageDisplayEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED) ?? false;
+  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED) ?? true;
 
 const desktopProjectInfoLayoutEnabled =
   desktopFieldworkPanelsEnabled &&
@@ -222,7 +222,7 @@ export const featureFlags = {
   desktopFieldworkPanelsEnabled,
   desktopAssetImportFieldsEnabled,
   desktopAssetNamingEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_NAMING_ENABLED) ?? false,
+    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_NAMING_ENABLED) ?? true,
   desktopLanguageDisplayEnabled,
   desktopDistributionOnlineEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??

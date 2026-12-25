@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   clipLayer,
@@ -30,7 +31,7 @@ async function network(page: Page, offline: boolean) {
 }
 
 if (
-  process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' &&
+  dashboardEnabled &&
   batchInterlocutorsEnabled
 )
   for (const locale of ['en-US', 'zh-CN'] as const)

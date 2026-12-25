@@ -44,4 +44,4 @@ depends_on:
 - [ ] 领域读回／输出独立读取验证；联合桌面验收由整体计划指定，不把纯函数测试当 UI 证据。
 - [ ] `npm run check:docs-governance`、任务范围 workflow verify、`git diff --check`；三平台 CI 通过且记录实际 head。
 - [ ] 提交附入口、业务结果、重开范围和失败分支证据；尚未验证项明确保留。
-- [ ] 适用 flag 自用后另获准切默认；稳定后清理。任务全完成按 ADR-0051 删除本规格。
+- [ ] 不适用：未获用户明确要求，不设 feature flag。任务全完成按 ADR-0051 删除本规格。

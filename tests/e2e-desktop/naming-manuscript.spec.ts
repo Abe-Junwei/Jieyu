@@ -14,6 +14,7 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
+import { assetNamingEnabled } from './asset-flags';
 
 async function capture(panel: Locator) {
   const root = panel.page().locator('html');
@@ -49,7 +50,7 @@ async function capture(panel: Locator) {
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d6b same-source transcript names survive rename, conflict and reopen ${locale}`, async () => {
     const label = (en: string, zh: string) => (locale === 'zh-CN' ? zh : en);
-    test.skip(process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED !== '1', 'Requires opt-in naming');
+    test.skip(!assetNamingEnabled, 'Requires naming');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-import-naming-'));
     const folder = join(root, 'project'),
       source = join(root, 'Story.wav'),
@@ -179,7 +180,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await panel.getByRole('radio', { name: /independent|独立资料记录/ }).check();
       await panel
         .getByRole('button', {
-          name: /^(Save as project asset|保存为项目资料|Import asset|导入资料)$/,
+          name: /^(Import|导入|Save as project asset|保存为项目资料|Import asset|导入资料)$/,
         })
         .click();
       await expect(name).toHaveValue('Village.visit');

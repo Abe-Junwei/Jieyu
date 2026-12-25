@@ -6,6 +6,8 @@ import { test, expect } from '@playwright/test';
 import type { AssetSnapshot, ProjectAssetRow } from '../../src/db/desktop/projectAssets';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
+import { dashboardEnabled } from './desktop-flags';
+import { assetNamingEnabled } from './asset-flags';
 import {
   launch,
   stubFolderDialog,
@@ -17,7 +19,7 @@ import {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`material source picker: asset identity create cancel and process reopen ${locale}`, async ({}, info) => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+    test.skip(!dashboardEnabled, 'Dashboard defaults off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     const decoder = process.env.JIEYU_DESKTOP_TEST_FFMPEG_PATH;
     if (!seed || !decoder) throw new Error('Desktop seed and bundled FFmpeg required');
@@ -132,7 +134,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let form = await openAsset(original.id);
       await expect(
         form.getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)'),
-      ).toHaveValue('clip');
+      ).toHaveValue(assetNamingEnabled ? 'clip-01' : 'clip');
       await form.getByRole('button', { name: original.display_name, exact: true }).click();
       let picker = page.getByRole('dialog', {
         name: zh ? '选择转写媒体' : 'Choose transcription media',

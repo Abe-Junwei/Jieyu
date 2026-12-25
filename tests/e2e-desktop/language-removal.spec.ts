@@ -7,6 +7,7 @@ import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import type { LayerMetadataView } from '../../src/db/desktop/layerMetadata';
 import { fieldwork } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   desktopCall,
@@ -91,7 +92,7 @@ async function multilingualFixture(page: Page, session: string) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork language removal and undo ${locale}`, async () => {
     test.skip(
-      !fieldwork || process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+      !fieldwork || !dashboardEnabled,
       'Requires the dashboard and fieldwork panels',
     );
     const zh = locale === 'zh-CN';

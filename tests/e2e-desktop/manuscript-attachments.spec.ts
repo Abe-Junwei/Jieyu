@@ -13,11 +13,13 @@ import {
   chosenSessionId,
   desktopCall,
 } from './project-flow.fixtures';
+import { assetEmbeddedImportSubmit } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   for (const readback of ['attached', 'removed'] as const) {
     test(`manuscript attachments: add remove history usage and process readback ${locale} ${readback}`, async ({}, info) => {
-      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+      test.skip(!dashboardEnabled, 'Dashboard defaults off');
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
       if (!seed) throw new Error('Desktop seed required');
       const root = mkdtempSync(join(tmpdir(), 'jieyu-manuscript-attachments-'));
@@ -115,9 +117,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(
           form.getByRole('textbox', { name: label('Purpose note (optional)', '用途说明（可选）') }),
         ).toHaveCount(0);
-        await form
-          .getByRole('button', { name: label('Import asset', '导入资料'), exact: true })
-          .click();
+        await form.getByRole('button', { name: assetEmbeddedImportSubmit }).click();
         await expect.poll(async () => (await read()).entries.length).toBe(1);
         let saved = (await read()).entries[0]!;
         const assetId = saved.item.asset.id,

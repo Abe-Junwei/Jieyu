@@ -3,7 +3,7 @@ title: 语言角色与展示名称 tasks
 doc_type: execution-spec-tasks
 status: draft
 owner: repo
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 source_of_truth: desktop-language-role-display-spec
 depends_on:
   - ./requirements.md
@@ -25,7 +25,7 @@ depends_on:
 - [x] 开发格式 53 → 54，同步格式记录、历史登记、版本探针和交换裁剪 → 验证：格式矩阵 49–54、`check:desktop-history-coverage` 0 违规
 - [x] 第 3B 片数据层独立持久化审查 → 验证：2026-12-24 首轮发现带展示设置时标注导入失败、创建请求在建目录后才拒绝目录外设置，另有名称计算、排序和不可用字符三项；修复并补回归用例后复验通过。写入 → 关闭会话与数据库 → 从磁盘重开 → 读回，同一 Node 进程，未跑真实 Electron
 - [x] 第 3B 片精稿 `450:12692` 取得成稿确认，2026-12-24 用户要求按此版落地并清退未采用稿。
-- [x] 第 3B 片界面与开关 `VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED`，默认 `false` → 验证：创建与目录 vitest、`language-display.spec.ts`（开关开启，写入 → 重开读回）、面板验收记录含 `DesktopLanguageDirectory.tsx`、`SchemeCatalog.tsx`。目录左侧语言树按成稿显示登记名称，目录详情用展示名称；界面部分未做独立审查
+- [x] 第 3B 片界面与开关 `VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED`。现行默认开，见 `featureFlags.ts`；显式 `0`/`false` 仍关闭 → 验证：创建与目录 vitest、`language-display.spec.ts`（写入 → 重开读回）、面板验收记录含 `DesktopLanguageDirectory.tsx`、`SchemeCatalog.tsx`。目录左侧语言树按成稿显示登记名称，目录详情用展示名称；界面部分未做独立审查
 
 ## Pre-merge gates
 

@@ -9,6 +9,7 @@ import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { Unit } from '../../src/db/desktop/units';
 import type { ProjectAssetRow } from '../../src/db/desktop/projectAssets';
 import type { SourceAlignment } from '../../src/db/desktop/manuscriptSourceAlignment';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   desktopCall,
@@ -41,7 +42,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
+        .locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
         .click();
       const session = await chosenSessionId(app);
       const assets = await desktopCall<ProjectAssetRow[]>(page, session, 'assets.list', {});
@@ -152,7 +153,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const checkCopy = async () => {
         const active = await restoreStartupSession(page);
         expect(existsSync(join(destination, '.jieyu.lock'))).toBe(true);
-        if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+        if (dashboardEnabled) {
           await expect(page.locator('.dashboard-current-project')).toContainText('restored');
         }
         expect(await desktopCall<Unit>(page, active, 'units.get', { id: doomed.id })).toMatchObject({
@@ -200,7 +201,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
+        .locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ })
         .click();
       const session = await chosenSessionId(app);
       const assets = await desktopCall<ProjectAssetRow[]>(page, session, 'assets.list', {});

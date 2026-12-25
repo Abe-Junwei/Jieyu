@@ -64,9 +64,8 @@ depends_on:
 
 ## 5. Feature flag（如启用）
 
-- Flag 名：`featureXxx`
-- 默认值：`false`
-- Rollout 计划：合并 → 自用 X 周 → 切默认 `true` → 后续 cycle 清理 flag
+- 默认不设开关。开发完成并入 `main` 后默认开放。见 [ADR-0207](../../../adr/0207-completed-work-ships-enabled.md)。
+- 仅当用户明确要求时登记：Flag 名、默认值、关闭方式。
 
 ## 6. 失败模式 / 兼容性
 

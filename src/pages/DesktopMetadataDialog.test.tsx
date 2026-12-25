@@ -472,6 +472,9 @@ it('keeps selected languages visible during alias search and saves just the chec
   fireEvent.change(screen.getByLabelText('Transcript name (required)'), {
     target: { value: 'Filtered' },
   });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Create transcript' })).toBeEnabled(),
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Create transcript' }));
   await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
   const id = created.mock.calls[0]![0];
@@ -500,6 +503,9 @@ it.each([false, true])(
       fireEvent.change(screen.getByLabelText('Transcript name (required)'), {
         target: { value: 'Standalone' },
       });
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Create transcript' })).toBeEnabled(),
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Create transcript' }));
       const check = await screen.findByRole('button', { name: 'Check save result' });
       context.allow();
@@ -571,6 +577,9 @@ it.each([false, true])(
     fireEvent.change(screen.getByLabelText('Transcript name (required)'), {
       target: { value: 'Shown names' },
     });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Create transcript' })).toBeEnabled(),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Create transcript' }));
     await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
   },

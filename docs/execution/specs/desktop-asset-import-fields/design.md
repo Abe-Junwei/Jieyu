@@ -58,8 +58,7 @@ depends_on:
 ## 5. Feature flag
 
 - Flag 名：`VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED`
-- 默认值：`false`
-- 关闭时仍提交新合同，采集可空。自用一周后再切默认 true。
+- 设置 `0` 或 `false` 关闭界面。关闭时仍提交新合同，采集可空。
 
 ## 6. 失败模式 / 兼容性
 

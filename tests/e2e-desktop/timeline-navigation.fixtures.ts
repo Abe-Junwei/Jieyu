@@ -5,7 +5,7 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { keys } from './appearance-commands.fixtures';
-import { clipLayer, desktopCall } from './project-flow.fixtures';
+import { clipLayer, desktopCall, transcriptionMedia } from './project-flow.fixtures';
 
 export async function expectFocusedNode(page: Page, name: string, description: RegExp) {
   const client = await page.context().newCDPSession(page);
@@ -82,12 +82,12 @@ export async function hourNavigation(page: Page, session: string, duration: numb
   const { timeline, go, press, shot } = keys(page);
   await timeline();
   const cards = page.locator('.desktop-tx-lane .timeline-annotation[data-unit-id]');
-  const audio = page.locator('audio').first();
-  await audio.evaluate((el: HTMLAudioElement) => {
+  const audio = transcriptionMedia(page);
+  await audio.evaluate((el: HTMLMediaElement) => {
     el.muted = true;
   });
   await expect
-    .poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration), { timeout: 15000 })
+    .poll(() => audio.evaluate((a: HTMLMediaElement) => a.duration), { timeout: 15000 })
     .toBeCloseTo(duration, 1);
   await expect(page.locator('.desktop-tx-play')).toBeEnabled({ timeout: 90000 });
   const zoom = page.getByTestId('desktop-wave-zoom').locator('summary');

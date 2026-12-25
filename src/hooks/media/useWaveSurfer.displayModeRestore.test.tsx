@@ -432,7 +432,7 @@ it.each([
   },
 );
 
-it('releases external video and resets position when switching manuscripts sharing one URL', async () => {
+it('pauses shared external video on manuscript switch and releases src on unmount', async () => {
   instances.length = 0;
   const video = document.createElement('video');
   const pause = vi.spyOn(video, 'pause').mockImplementation(() => {});
@@ -457,11 +457,42 @@ it('releases external video and resets position when switching manuscripts shari
   await flushFrames();
   const second = instances.at(-1)!;
   act(() => second.emit('ready'));
-  expect(video.hasAttribute('src')).toBe(false);
   expect(pause).toHaveBeenCalled();
-  expect(load).toHaveBeenCalled();
+  expect(video.getAttribute('src')).toBe('blob:shared');
   expect(second.setTime).not.toHaveBeenCalled();
   expect(second.play).not.toHaveBeenCalled();
   unmount();
+  expect(video.hasAttribute('src')).toBe(false);
+  expect(load).toHaveBeenCalled();
+  host.remove();
+});
+
+it('keeps the external media source across a display-mode rebuild', async () => {
+  instances.length = 0;
+  const video = document.createElement('video');
+  video.setAttribute('src', 'blob:shared-mode');
+  const { result, rerender, unmount } = renderHook(
+    ({ mode }: { mode: 'waveform' | 'split' }) =>
+      useWaveSurfer({
+        mediaUrl: 'blob:shared-mode',
+        mediaElement: video,
+        waveformDisplayMode: mode,
+      }),
+    { initialProps: { mode: 'waveform' } },
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  act(() => {
+    result.current.waveformRef.current = host;
+  });
+  await flushFrames();
+  const first = instances.at(-1)!;
+  act(() => first.emit('ready'));
+  rerender({ mode: 'split' });
+  await flushFrames();
+  expect(instances.length).toBeGreaterThanOrEqual(2);
+  expect(video.getAttribute('src')).toBe('blob:shared-mode');
+  unmount();
+  expect(video.hasAttribute('src')).toBe(false);
   host.remove();
 });

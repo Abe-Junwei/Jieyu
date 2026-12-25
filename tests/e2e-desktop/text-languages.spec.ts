@@ -79,7 +79,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 950, height: 680 });
-      await page.getByRole('button', { name: openProject }).click();
+      await page.locator('main').getByRole('button', { name: openProject }).click();
       const sessionId = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, sessionId);
       const units = await desktopCall<{ id: string; text: string }[]>(
@@ -357,7 +357,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const reopened = await app.firstWindow();
-      await reopened.getByRole('button', { name: openProject }).click();
+      await reopened.locator('main').getByRole('button', { name: openProject }).click();
       expect(
         await desktopCall(reopened, await chosenSessionId(app), 'units.language.get', {
           unitId: unit.id,
@@ -381,7 +381,7 @@ test('text languages edit preparation retries from both views and preserves the 
     await stubFolderDialog(app, project);
     await rememberChosenSession(app);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openProject }).click();
+    await page.locator('main').getByRole('button', { name: openProject }).click();
     const session = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, session);
     const units = await desktopCall<{ id: string; text: string }[]>(page, session, 'units.list', {
@@ -445,7 +445,7 @@ test('text languages edit preparation retries from both views and preserves the 
     await stubFolderDialog(app, project);
     await rememberChosenSession(app);
     const reopened = await app.firstWindow();
-    await reopened.getByRole('button', { name: openProject }).click();
+    await reopened.locator('main').getByRole('button', { name: openProject }).click();
     const state = await desktopCall<TextLanguageState>(
       reopened,
       await chosenSessionId(app),
@@ -469,7 +469,7 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
     await rememberChosenSession(app);
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 950, height: 680 });
-    await page.getByRole('button', { name: openProject }).click();
+    await page.locator('main').getByRole('button', { name: openProject }).click();
     const session = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, session);
     const call = <T>(method: string, args: unknown) => desktopCall<T>(page, session, method, args);
@@ -600,7 +600,7 @@ if (enabled) {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: openProject }).click();
+      await page.locator('main').getByRole('button', { name: openProject }).click();
       const session = await chosenSessionId(app);
       const call = <T>(method: string, args: unknown) =>
         desktopCall<T>(page, session, method, args);
@@ -693,7 +693,7 @@ if (enabled) {
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const reopened = await app.firstWindow();
-      await reopened.getByRole('button', { name: openProject }).click();
+      await reopened.locator('main').getByRole('button', { name: openProject }).click();
       const reopenedSession = await chosenSessionId(app);
       expect(await desktopCall(reopened, reopenedSession, 'units.language.get', source)).toEqual(
         original,
@@ -718,7 +718,7 @@ test('mixed spellings retain exact text and one orthography through undo, redo a
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page.getByRole('button', { name: openProject }).click();
+      await page.locator('main').getByRole('button', { name: openProject }).click();
       return { page, session: await chosenSessionId(app) };
     };
     const { page, session } = await open();

@@ -13,8 +13,10 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
+import { assetImportNameField, assetImportSubmit } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 
-if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
+if (dashboardEnabled && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant project PNG ${locale}`, async () => {
       const zh = locale === 'zh-CN';
@@ -67,10 +69,8 @@ if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled
         const importer = page.getByRole('dialog', {
           name: /^(Import project asset|导入项目资料)$/,
         });
-        await importer
-          .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
-          .fill('Audit24.png');
-        await importer.getByRole('button', { name: importName }).click();
+        await importer.getByRole('textbox', { name: assetImportNameField }).fill('Audit24');
+        await importer.getByRole('button', { name: assetImportSubmit }).click();
         await expect(importer).toBeHidden();
         const plate = page.getByRole('button', { name: 'Audit24.png', exact: true });
         await expect(plate).toBeVisible();

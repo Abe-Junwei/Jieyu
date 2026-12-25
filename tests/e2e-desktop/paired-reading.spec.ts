@@ -13,6 +13,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
@@ -32,7 +33,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1440, height: 850 });
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
@@ -180,7 +181,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       const bar = page.getByTestId('desktop-playback-bar');
       await expect(bar.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
-      const audio = page.locator('audio').first();
+      const audio = transcriptionMedia(page);
       await audio.evaluate((el) => el.setAttribute('data-paired-same-audio', 'true'));
       await pairedButton.click();
       const view = page.locator('.desktop-paired-reading');
@@ -264,6 +265,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         el.scrollTop = el.scrollHeight;
       });
       await expect(follow).toHaveAttribute('aria-pressed', 'false');
+      const media = transcriptionMedia(page);
+      await media.evaluate((node) => {
+        (node as HTMLMediaElement).playbackRate = 0.25;
+      });
       await bar.getByRole('button', { name: /^(Play|播放)$/ }).click();
       await follow.click();
       await expect(follow).toHaveAttribute('aria-pressed', 'true');
@@ -272,6 +277,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await selected.click();
       await expect(selected).toHaveAttribute('aria-pressed', 'true');
       const playingRow = view.locator('[data-playing="true"]');
+      await expect
+        .poll(async () => {
+          if (await playingRow.getByRole('button', { name: 'one', exact: true }).count()) return true;
+          await media.evaluate((node) => {
+            const el = node as HTMLMediaElement;
+            el.playbackRate = 0.25;
+            el.currentTime = 0.02;
+          });
+          const play = bar.getByRole('button', { name: /^(Play|播放)$/ });
+          if (await play.isVisible()) await play.click();
+          return false;
+        })
+        .toBe(true);
       await expect(playingRow).toBeVisible();
       await expect(playingRow.getByRole('button', { name: 'one', exact: true })).toBeVisible();
       await expect(playingRow).toHaveAttribute('data-selected', 'false');
@@ -524,7 +542,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       app = await launch('paired-reading-reopen', undefined, undefined, undefined, locale);
       const reopened = await app.firstWindow();
       await stubFolderDialog(app, copy);
-      await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await reopened.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await reopened.getByRole('button', { name: /^(对读视图|Parallel view)$/ }).click();

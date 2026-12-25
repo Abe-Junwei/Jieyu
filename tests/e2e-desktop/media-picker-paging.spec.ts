@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import type { AssetCatalogItem } from '../../src/db/desktop/projectAssetContent';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   stubFolderDialog,
@@ -16,7 +17,7 @@ import {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`media picker paging: 101 real assets in creation and source change ${locale}`, async ({}, info) => {
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard defaults off');
+    test.skip(!dashboardEnabled, 'Dashboard defaults off');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-picker-paging-')),

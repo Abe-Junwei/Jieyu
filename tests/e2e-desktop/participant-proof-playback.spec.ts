@@ -15,6 +15,7 @@ import {
   stubFolderDialog,
 } from './project-flow.fixtures';
 import { writeSilenceWav } from './manual-support';
+import { dashboardEnabled } from './desktop-flags';
 
 async function openConsent(page: Page) {
   await page.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
@@ -29,7 +30,7 @@ async function openConsent(page: Page) {
   return { add, content };
 }
 
-if (participantsEnabled && process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1')
+if (participantsEnabled && dashboardEnabled)
   for (const [locale, format] of [
     ['zh-CN', 'mp4'],
     ['en-US', 'mp4'],

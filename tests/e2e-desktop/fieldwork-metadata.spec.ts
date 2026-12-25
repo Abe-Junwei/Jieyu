@@ -1,7 +1,7 @@
 import { expectInlineChoices } from './inline-choice-layout';
 import { expectFormType, expectMaterialType } from './form-typography';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
-import { fieldwork } from './fieldwork-flags';
+import { fieldwork, participantsEnabled } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -17,6 +17,8 @@ import {
   restoreStartupSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
+import { assetNamingEnabled } from './asset-flags';
+import { dashboardEnabled } from './desktop-flags';
 
 type Held = { releaseSource?: () => void };
 async function holdSourceReply(app: ElectronApplication) {
@@ -39,7 +41,7 @@ async function holdSourceReply(app: ElectronApplication) {
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork save recovery, conflict and source replacement ${locale}`, async () => {
     test.skip(
-      process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1',
+      !dashboardEnabled,
       'Requires the dashboard harness',
     );
     test.skip(!fieldwork, 'Fieldwork UI is off');
@@ -75,7 +77,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const read = () =>
         desktopCall<MetadataSnapshot>(page, session, 'manuscripts.metadata.get', { id });
       // Seed through the public API before opening an editor without roster controls.
-      const hidden = process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '0';
+      const hidden = !participantsEnabled;
       if (hidden) {
         const { id: personId } = await desktopCall<{ id: string }>(
           page,
@@ -384,7 +386,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
-      const splitName = process.env.VITE_DESKTOP_ASSET_NAMING_ENABLED === '1';
+      const splitName = assetNamingEnabled;
       const sourceName = other.source!.displayName;
       const editableName = splitName
         ? sourceName.slice(0, sourceName.lastIndexOf('.'))
@@ -495,8 +497,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await asset.locator('#capture-longitude').fill('-0.0000005');
       // Check the full panel under normal motion after the reduced-motion checks above.
       await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
-      const rosterEnabled =
-        locale === 'en-US' && process.env.VITE_DESKTOP_PARTICIPANTS_ENABLED === '1';
+      const rosterEnabled = locale === 'en-US' && participantsEnabled;
       const roster = (scope: typeof asset) => scope.locator('.metadata-groups');
       const checkActions = async (fields: typeof asset) => {
         const rows = fields.locator('.material-person .form-list-row:visible');

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   stubFolderDialog,
@@ -572,7 +573,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         layerId: manuscripts[0]!.layerId,
       });
       await app.close();
-      const dashboard = process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1';
+      const dashboard = dashboardEnabled;
       app = await launch(
         'video-sync-reopen',
         dashboard ? profile : join(root, 'legacy-reopen'),

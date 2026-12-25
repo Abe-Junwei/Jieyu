@@ -3,7 +3,7 @@ title: desktop-engineering-contract design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-25
 source_of_truth: desktop-engineering-contract-spec
 depends_on:
   - ./requirements.md
@@ -86,7 +86,7 @@ depends_on:
 
 ## 5. 后续实施边界与验证
 
-`state`留controller管理草稿／焦点；`derived`纯函数处理资格／映射；`effect/actions`走领域service和主进程事务；`routing`仅透传上下文。不在页面累积数据库流程。优先复用上述入口，具体新文件须切片Plan确认；遵守300行／12hooks、两层边框及默认关闭flag的规则。
+`state`留controller管理草稿／焦点；`derived`纯函数处理资格／映射；`effect/actions`走领域service和主进程事务；`routing`仅透传上下文。不在页面累积数据库流程。优先复用上述入口，具体新文件须切片Plan确认；遵守300行／12hooks、两层边框；feature flag 按 ADR-0207，完成并入 `main` 后默认开放。
 
 本轮文档验证：`npm run check:docs-governance`、`npm run check:spec-research-filled`、`git diff --check`。后续产品每片必有`npm run typecheck`、定向vitest，交互含`npm run test:e2e:chromium`及Electron实际入口；AI、结构守卫按触及域执行。技术设计未齐、不宣称进入实现。
 

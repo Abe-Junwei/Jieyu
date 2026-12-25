@@ -44,7 +44,7 @@ last_reviewed: 2026-12-23
 
 上表是产品顺序。旁边一条工程轨：桌面渲染层与旧网页隔离（[ADR-0131](../../adr/0131-desktop-renderer-build-isolated-from-legacy-web.md)，[规格](../specs/desktop-legacy-isolation/tasks.md)）。它的 S1–S8 不替换 1b 到切片 7，也不把第二程功能提前。S8 完成前，尚未迁到桌面的 Chromium 用例仍是合并门槛，用 `dev:legacy`、`build:legacy`、`preview:legacy`。
 
-全程：每片四层交付（页面/交互/组件映射/真实桌面验收），高风险UI默认关闭flag并按既定自用规则放量；首发能力最终必须实际启用。数据格式变更不能仅因ADR-0100已接受就补旧库列；每片先锁新载荷/版本和受控项目重建策略。不得把只读多窗、全部自定义字段、五格式或50GB全部塞进1a前置。
+全程：每片四层交付（页面/交互/组件映射/真实桌面验收）。开发完成并入 main 后默认开放；除非用户明确要求，不新增 flag。首发能力最终必须实际启用。数据格式变更不能仅因ADR-0100已接受就补旧库列；每片先锁新载荷/版本和受控项目重建策略。不得把只读多窗、全部自定义字段、五格式或50GB全部塞进1a前置。
 
 性能/故障夹具、正式语法与依赖比较可提前准备，不另起产品排期；每个接口片必须回到所属页面交付，不能做完接口再宣称四页完成。详细技术与V01–V19见[工程规格索引](../specs/desktop-engineering-contract/design.md)。正则包装器、ZIP64、跨平台文件原语及容量实测尚未完成，是相应片准入/退出任务，不伪称已选型验证。
 
@@ -285,7 +285,7 @@ a／f 同轮联合设计、相邻交付，不把其他四片插在字段与入�
 2. **UI 层**：入口、状态、交互闭环接线完成；用户可见文案走 `dictKeys` / 字典，不留硬编码。
 3. **编排纪律**：重逻辑下沉 controller/service/纯函数；不在页面层堆业务（ENGINEERING.md §一/§三）。
 4. **验证证据**：`npm run typecheck` + 触及域定向 `vitest`；桌面页面、壳层和 `src/db/desktop` 跑 `npm run test:e2e:desktop-project`（Ubuntu CI 加本机 macOS）；`npm run test:e2e:chromium` 只覆盖仍走旧网页构建的组；触编排加 `npm run check:architecture-guard`；触 AI 加 `npm run check:agent-evals:smoke`；触桌面壳/存储加 Electron 构建与主进程测试。
-5. **可回滚**：高风险或 UI 觉察大改套 feature flag（`src/ai/config/featureFlags.ts`），`false` 合并、自用后切默认。
+5. **可回滚**：开发完成并入 `main` 后默认开放。除非用户明确要求，不新增 feature flag。已有开关见 `src/ai/config/featureFlags.ts` 与 [ADR-0207](../../adr/0207-completed-work-ships-enabled.md)。
 6. **SDD**：中等以上复杂度（≥1 新 controller / ≥1 新 service / 跨 ≥3 controller）先写 `docs/execution/specs/<slug>/` 三件套再编码。
 
 > 「前后端完全落地」在本项目 = **持久化（存储接口；#275 后为 SQLite）+ UI 三层贯通且可 readback**；协作云同步属 C4 独立切片，不作为本地切片的落地门槛。

@@ -1,11 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { openProjectButton } from './desktop-flags';
 import { launchManualApp } from './manual-support';
 
 test('text and independent controls use neutral focus cues', async () => {
   const app = await launchManualApp();
   try {
     const page = await app.firstWindow();
-    await expect(page.getByRole('button', { name: 'Open folder', exact: true })).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: openProjectButton })).toBeVisible();
     await page.evaluate(async () => {
       for (const file of ['pages/desktop-transcription-workspace', 'panels/settings-modal']) {
         await import(`/src/styles/${file}.css?import`);
@@ -112,7 +113,7 @@ test('focusable desktop controls never expose native pointer or keyboard outline
   const app = await launchManualApp();
   try {
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Open folder', exact: true }).waitFor();
+    await page.locator('main').getByRole('button', { name: openProjectButton }).waitFor();
     await page.evaluate(async () => {
       for (const file of [
         'pages/desktop-transcription-workspace',

@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import Database from 'better-sqlite3';
 import { openWaveformZoom,
   launch, stubFolderDialog, rememberChosenSession, chosenSessionId, clipLayer, desktopCall,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -45,7 +46,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1600, height: 1000 });
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
@@ -53,7 +54,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const selected = before.find(unit => unit.text === 'two');
       if (!selected) throw new Error('selection fixture missing');
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-      await expect(page.locator('audio')).toHaveAttribute('src', /precomputed-waveform=1/);
+      await expect(transcriptionMedia(page)).toHaveAttribute('src', /precomputed-waveform=1/);
       const play = page.getByRole('button', { name: /^(Play|播放)$/ });
       await expect(play).toBeEnabled();
       const card = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${selected.id}"]`).first();
@@ -61,7 +62,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const wave = page.getByTestId('desktop-waveform');
       const wrapper = wave.locator('[part="wrapper"]');
       const scroll = wave.locator('[part="scroll"]');
-      const audio = page.locator('audio').first();
+      const audio = transcriptionMedia(page);
       const frameSnapshot = () => wave.evaluate(node => ({
         width: node.clientWidth, parent: node.parentElement?.clientWidth,
         host: node.closest('.desktop-tx-wave-host')?.getBoundingClientRect().width,
@@ -167,7 +168,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1600, height: 1000 });
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const { layerId } = await clipLayer(page, session);
@@ -179,8 +180,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(play).toBeEnabled();
       const card = page.locator(`.desktop-tx-lane[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${selected.id}"]`).first();
       await card.click({ position: { x: 8, y: 36 } });
-      const audio = page.locator('audio').first();
-      const rate = page.getByTestId('desktop-rate');
+      const audio = transcriptionMedia(page);
+      const rate = page.getByTestId('desktop-playback-bar').getByTestId('desktop-rate');
       await rate.locator('summary').click();
       await expect.poll(() => audio.evaluate(node => (node as HTMLAudioElement).playbackRate)).toBe(1);
       await rate.getByRole('menuitemradio', { name: /^2(?:\.0)?×$/ }).click();
@@ -280,7 +281,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await rememberChosenSession(app);
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1600, height: 1000 });
-      await page.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const media = await desktopCall<{ id: string }>(page, session, 'media.create', {
@@ -319,7 +320,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const forward = page.getByRole('button', { name: /^(Forward 3 seconds|快进 3 秒)/ });
       await expect(replay).toBeEnabled();
       await expect(page.locator(`.desktop-tx-lane[data-layer-id="${linked.id}"]`).first()).toBeVisible();
-      const rate = page.getByTestId('desktop-rate');
+      const rate = page.getByTestId('desktop-playback-bar').getByTestId('desktop-rate');
       await rate.locator('summary').click();
       await rate.getByRole('menuitemradio', { name: '1.25×', exact: true }).click();
       await rate.locator('summary').click();
@@ -332,7 +333,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const loop = page.locator('.desktop-tx-range-controls button[aria-pressed]');
       await loop.click();
       await expect(loop).toHaveAttribute('aria-pressed', 'true');
-      const audio = page.locator('audio').first();
+      const audio = transcriptionMedia(page);
       const time = () => audio.evaluate(node => (node as HTMLAudioElement).currentTime);
       const source = await audio.evaluate(node => (node as HTMLAudioElement).currentSrc);
       const paused = () => audio.evaluate(node => (node as HTMLAudioElement).paused);

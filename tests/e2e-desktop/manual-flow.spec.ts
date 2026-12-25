@@ -1,7 +1,11 @@
 import { checkControlEdges } from './control-edges';
-import { importManuscriptMedia } from './project-flow.fixtures';
+import {
+  importManuscriptMedia,
+  openLegacyReadHarness,
+  prepareManuscriptForm,
+  transcriptionMedia,
+} from './project-flow.fixtures';
 import { completeProjectCreation } from './configured-creation.fixtures';
-import { prepareManuscriptForm } from './project-flow.fixtures';
 import {
   launchManualApp as launch,
   openImportedPracticeWorkspace,
@@ -287,8 +291,10 @@ test('manual: opening and closing help returns to the unsaved text draft', async
       host.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
     }, folder);
     const main = await app.firstWindow();
+    await openLegacyReadHarness(main);
     await main
-      .getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ })
+      .locator('main')
+      .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })
       .click();
     await main.getByRole('button', { name: 'Clip', exact: true }).click();
     await main
@@ -342,8 +348,10 @@ for (const { locale, title } of [
         host.dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] });
       }, folder);
       const page = await app.firstWindow();
+      await openLegacyReadHarness(page);
       await page
-        .getByRole('button', { name: /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/ })
+        .locator('main')
+        .getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/ })
         .click();
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page
@@ -441,12 +449,14 @@ test('manual: transcription inline editing saves and reads back in the real work
     await playback.getByRole('button', { name: /^(Play|播放)$/ }).click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0);
     await playback.getByRole('button', { name: /^(Pause|暂停)$/ }).click();
     await expect
-      .poll(() => page.locator('audio').evaluate((element) => (element as HTMLAudioElement).paused))
+      .poll(() =>
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).paused),
+      )
       .toBe(true);
     const id = await page
       .locator('.timeline-annotation[title="two"]')
@@ -584,12 +594,14 @@ test('manual: from-empty import creates a practice project you can edit and reop
     await playback.getByRole('button', { name: /^(Play|播放)$/ }).click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0);
     await playback.getByRole('button', { name: /^(Pause|暂停)$/ }).click();
     await expect
-      .poll(() => page.locator('audio').evaluate((element) => (element as HTMLAudioElement).paused))
+      .poll(() =>
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).paused),
+      )
       .toBe(true);
     await card.click();
     await card.click();

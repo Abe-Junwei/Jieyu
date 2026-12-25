@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { capturePanelThemes } from './panel-theme-capture';
 import { keys, chooseAppearance } from './appearance-commands.fixtures';
+import { dashboardEnabled } from './desktop-flags';
 import {
   chosenSessionId,
   clipLayer,
@@ -12,6 +13,7 @@ import {
   launch,
   rememberChosenSession,
   stubFolderDialog,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 const expect = baseExpect.configure({ timeout: 3500 });
@@ -72,10 +74,7 @@ async function checkMixed(page: Page) {
   const pending = page.locator('.desktop-tx-alignment-row .desktop-tx-alignment-content');
   const pins = page.locator('.desktop-tx-pin__mark');
   const time = () =>
-    page
-      .locator('audio')
-      .first()
-      .evaluate((el: HTMLAudioElement) => el.currentTime);
+    transcriptionMedia(page).evaluate((el: HTMLMediaElement) => el.currentTime);
   const before = await time();
   await go(one);
   await expect(one).toHaveAccessibleDescription(/第 1 段.*00:00:00/);
@@ -172,7 +171,7 @@ async function checkMixed(page: Page) {
 for (const theme of ['light', 'dark'] as const)
   for (const appearance of ['qing', 'ink'] as const) {
     test('extended timeline keys ' + appearance + ' ' + theme, async () => {
-      test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+      test.skip(!dashboardEnabled, 'Dashboard harness');
       const hour = process.env.JIEYU_NAV_HOUR === '1';
       const recording = hour ? process.env.JIEYU_QA_RECORDING : undefined;
       test.setTimeout(recording ? 180000 : 60000);

@@ -128,7 +128,7 @@ test('片段搜索 hides misses, keeps a broken match until refresh, and clears 
     await stubFolderDialog(again, folder);
     await rememberChosenSession(again);
     const reopened = await again.firstWindow();
-    await reopened.getByRole('button', { name: /^(Open folder|打开文件夹)$/ }).click();
+    await reopened.locator('main').getByRole('button', { name: /^(Open folder|打开文件夹|Open project…|打开项目…)$/ }).click();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const next = await chosenSessionId(again);
     const read = await layerUnits(reopened, next);

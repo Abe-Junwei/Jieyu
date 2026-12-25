@@ -6,12 +6,14 @@ import { copyFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync } f
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
+import { dashboardEnabled } from './desktop-flags';
 import {
   launch,
   rememberChosenSession,
   chosenSessionId,
   stubFolderDialog,
   desktopCall,
+  transcriptionMedia,
 } from './project-flow.fixtures';
 
 // Synthetic records by default. A local audit can supply a long WAV copy and a larger list.
@@ -84,10 +86,7 @@ async function capture(page: Page, name: string) {
       );
       expect(boxes.length).toBeGreaterThan(1);
       if (
-        await page
-          .locator('audio')
-          .first()
-          .evaluate((el: HTMLAudioElement) => el.duration >= 3600)
+        await transcriptionMedia(page).evaluate((el: HTMLMediaElement) => el.duration >= 3600)
       ) {
         const ruler = (await page.locator('.desktop-tx-ruler .time-ruler-overlay').boundingBox())!;
         expect.soft(boxes[0]!.left, name).toBeGreaterThanOrEqual(ruler.x);
@@ -107,7 +106,7 @@ async function capture(page: Page, name: string) {
 for (const palette of ['qing', 'ink']) {
   test('palette density ' + palette, async () => {
     test.setTimeout(count === 2000 || process.env.JIEYU_QA_RECORDING ? 420_000 : 120_000);
-    test.skip(process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED !== '1', 'Dashboard harness');
+    test.skip(!dashboardEnabled, 'Dashboard harness');
     const root = mkdtempSync(join(tmpdir(), 'jy-density-'));
     const folder = join(root, 'project');
     const profile = join(root, 'profile');
@@ -264,7 +263,7 @@ for (const palette of ['qing', 'ink']) {
           await shot('wave-small');
           await page.setViewportSize({ width: 1466, height: 888 });
         }
-        const media = page.locator('audio').first();
+        const media = transcriptionMedia(page);
         if (recording) {
           await expect
             .poll(() => media.evaluate((e: HTMLAudioElement) => e.duration))

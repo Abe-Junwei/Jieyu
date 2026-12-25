@@ -21,8 +21,9 @@ import { writeSilenceWav } from './manual-support';
 import { createHash, randomUUID } from 'node:crypto';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 import { buildCreationTestApp } from './creation-test-app';
+import { dashboardEnabled } from './desktop-flags';
 
-if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1' && participantsEnabled) {
+if (dashboardEnabled && participantsEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant profiles ${locale}`, async () => {
       const zh = locale === 'zh-CN';

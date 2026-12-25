@@ -4,7 +4,7 @@ import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
 import { capturePanelThemes } from './panel-theme-capture';
 import { importManuscriptMedia } from './project-flow.fixtures';
-import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction} from './project-flow.fixtures';
+import { restoreStartupSession,expandContextPane,openLayerHeaderMenu,openLegacyReadHarness,openWaveformZoom,launch,desktopCall,stubFolderDialog,rememberChosenSession,chosenSessionId,clipLayer,waitForAudio,userDataOf,documentAction,transcriptionMedia} from './project-flow.fixtures';
 import type { Unit } from '../../src/db/desktop/units';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
@@ -35,13 +35,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
+import { dashboardEnabled, openProjectButton } from './desktop-flags';
 
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const devServer = process.env.JIEYU_VITE_DEV_SERVER;
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
-const openFolder = /^(Open folder|打开文件夹|app\.desktopRead\.openFolder)$/;
+const openFolder = openProjectButton;
 const textLabel = /^(Text|正文|app\.desktopRead\.text)$/;
 const saveText = /^(Save text|保存正文|app\.desktopRead\.saveText)$/;
 const boundaryLabel = /^(Literature boundary|文献边界|app\.desktopRead\.boundary)$/;
@@ -51,7 +52,9 @@ const restoreAction = /^(Restore as a copy|恢复为副本)$/;
 const confirmRestore = /^(Choose empty folder…|选择空文件夹…)$/;
 const cancelRestore = /^(Cancel|取消)$/;
 const openCopy = /^(Open restored copy|打开恢复的副本)$/;
-const unreadableFolder = /^(Could not read this folder|没能读出这个文件夹)$/;
+const unreadableFolder = dashboardEnabled
+  ? /^(Could not confirm the result\. Reload the list before trying again\.|未能确认操作结果，请重读列表后再试。)$/
+  : /^(Could not read this folder|没能读出这个文件夹)$/;
 const reminderOpen = /^(Deletion reminders|删除提醒)$/;
 const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
 const purgeConfirmTitle = /^(Purge this transcript|清除这篇转写稿)$/;
@@ -65,8 +68,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     try {
       const page = await app.firstWindow();
       expect(await page.evaluate(() => navigator.language)).toBe(locale);
-      const label = locale === 'en-US' ? 'Open folder' : '打开文件夹';
-      await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+      // desktop-selector-locale: Dashboard and legacy home use locale-specific open labels.
+      const label = dashboardEnabled
+        ? locale === 'en-US'
+          ? 'Open project…'
+          : '打开项目…'
+        : locale === 'en-US'
+          ? 'Open folder'
+          : '打开文件夹';
+      await expect(page.locator('main').getByRole('button', { name: label, exact: true })).toBeVisible();
     } finally {
       await app.close();
     }
@@ -77,7 +87,7 @@ test('renderer has no IndexedDB databases and stays on the desktop surface', asy
   const app = await launch('surface');
   try {
     const page = await app.firstWindow();
-    await expect(page.getByRole('button', { name: openFolder })).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: openFolder })).toBeVisible();
     await expect(page.getByTestId('desktop-unavailable')).toHaveCount(0);
     const names = await page.evaluate(async () => {
       const listed = await indexedDB.databases();
@@ -95,7 +105,7 @@ test('transcription workspace seeks a segment and space starts playback', async 
   try {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -111,7 +121,7 @@ test('transcription workspace seeks a segment and space starts playback', async 
     const segment = page.locator('.timeline-annotation', { hasText: 'two' });
     await segment.click();
     await expect(segment).toHaveClass(/timeline-annotation-selected/);
-    const audio = page.locator('audio');
+    const audio = transcriptionMedia(page);
     await expect
       .poll(() => audio.evaluate((element) => (element as HTMLAudioElement).currentTime))
       .toBeGreaterThan(0.3);
@@ -138,7 +148,7 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, sessionId);
@@ -173,7 +183,7 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     });
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
-    await expect(page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`).first()).toHaveAttribute('aria-label', /^Bai/);
+    await expect(page.locator(`[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${other.id}"]`).first()).toHaveAttribute('aria-label', /Bai/);
     await openLayerHeaderMenu(page);
     await page.getByRole('button', { name: /说话人轨道|Speaker tracks/ }).click();
     await page.getByRole('menuitemradio', { name: /^(自动分轨|Split overlaps)$/ }).click();
@@ -189,7 +199,7 @@ test('speaker lanes split an overlap and keep the lock after reopen', async () =
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(again);
     const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
@@ -224,7 +234,7 @@ test('layer structure creates a translation layer and reads it back', async () =
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -265,7 +275,7 @@ test('layer structure creates a translation layer and reads it back', async () =
     again = await launch('layer-structure-again');
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(
@@ -292,7 +302,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -460,7 +470,7 @@ test('oral clip records, plays, transcribes, reopens, then delete drops the file
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await reopened.setViewportSize({width: 800, height: 600});
@@ -508,7 +518,7 @@ test('layer hosts moves a translation layer to another host', async () => {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const manuscriptId = (
@@ -584,7 +594,7 @@ test('layer hosts moves a translation layer to another host', async () => {
     again = await launch('layer-hosts-again');
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const againLayers = reopened.getByRole('button', { name: /^(层|Layers)\s*\d*$/ });
     const againExpand = reopened.getByRole('button', {
@@ -644,7 +654,7 @@ test('layer drag reparents a transcription layer only on release', async () => {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const manuscriptId = (
@@ -763,7 +773,7 @@ test('layer drag reparents a transcription layer only on release', async () => {
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     const againSession = await chosenSessionId(again);
     expect(await linksOfSession(reopened, againSession, manuscriptId, second.id)).toEqual([
@@ -795,7 +805,7 @@ test('drags create on the waveform and on a linked layer row, and texts stay per
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const clip = await clipLayer(page, sessionId);
@@ -939,7 +949,7 @@ test('waveform create writes to the selected transcription after a linked card h
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const clip = await clipLayer(page, sessionId);
@@ -1006,7 +1016,7 @@ test('a subdivision card becomes the edge target and its menu deletes only that 
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const { clip, words, parent, left } = await seedWords(page, sessionId);
@@ -1081,7 +1091,7 @@ test('a linked layer sits under its host with a tree line and folds away, an unl
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const { words } = await seedWords(page, sessionId);
@@ -1135,7 +1145,7 @@ test('a subdivision card takes arrow keys and the time box, and a parent drag sh
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const { clip, words, parent, left, right, mid } = await seedWords(page, sessionId);
@@ -1202,7 +1212,7 @@ test('waveform handles resize a segment edge and the grip moves it with its chil
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const { clip, words, parent, left } = await seedWords(page, sessionId);
@@ -1383,7 +1393,7 @@ test('transcription edge writes survive close and reopen', async () => {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const clip = await clipLayer(page, sessionId);
@@ -1436,7 +1446,7 @@ test('transcription edge writes survive close and reopen', async () => {
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(again);
     const nextClip = await clipLayer(reopened, nextSession);
@@ -1511,7 +1521,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
   try {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
     const originalSession = await restoreStartupSession(page);
@@ -1572,7 +1582,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await lane.filter({ hasText: 'three' }).first().click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0.2);
     await page.getByRole('button', { name: /^Clip\b/ }).click();
@@ -1581,7 +1591,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     await lane.filter({ hasText: 'two' }).first().click();
     await expect
       .poll(() =>
-        page.locator('audio').evaluate((element) => (element as HTMLAudioElement).currentTime),
+        transcriptionMedia(page).evaluate((element) => (element as HTMLMediaElement).currentTime),
       )
       .toBeGreaterThan(0.3);
     await lane.filter({ hasText: 'one' }).first().click();
@@ -1600,7 +1610,7 @@ test('restores a backup into an empty folder, then plays and edits that copy', a
     reopened = await launch('restore-again');
     await stubFolderDialog(reopened, destination);
     const again = await reopened.firstWindow();
-    await again.getByRole('button', { name: openFolder }).click();
+    await again.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
     await again.getByRole('button', { name: 'Clip', exact: true }).click();
@@ -1687,7 +1697,7 @@ test('opens the actual attachment image from the desktop lexicon', async () => {
     await stubFolderDialog(app, dir);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const session = await chosenSessionId(app);
     await page.evaluate(async (sessionId) => {
@@ -1756,7 +1766,7 @@ test('opens, plays, edits, refuses a second process, and reads the edit back', a
     second = await launch('second');
     const refused = await second.firstWindow();
     await stubFolderDialog(second, copy);
-    await refused.getByRole('button', { name: openFolder }).click();
+    await refused.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(refused.getByRole('alert')).toBeVisible();
     await expect(refused.getByRole('button', { name: edited })).toHaveCount(0);
     await second.close();
@@ -1766,7 +1776,8 @@ test('opens, plays, edits, refuses a second process, and reads the edit back', a
     third = await launch('third');
     const again = await third.firstWindow();
     await stubFolderDialog(third, copy);
-    await again.getByRole('button', { name: openFolder }).click();
+    await openLegacyReadHarness(again);
+    await again.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: edited })).toBeVisible();
   } finally {
@@ -1945,7 +1956,7 @@ test('an unreadable folder stays closed', async () => {
   try {
     await stubFolderDialog(app, blocked);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('alert')).toHaveText(unreadableFolder);
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toHaveCount(0);
   } finally {
@@ -1968,7 +1979,7 @@ test('replacing the installed app keeps the project and user data', async () => 
     first = await launch('reinstall-before', userData);
     await stubFolderDialog(first, folder);
     const page = await first.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await first.close();
     first = undefined;
@@ -1985,7 +1996,7 @@ test('replacing the installed app keeps the project and user data', async () => 
     second = await launch('reinstall-after', userData);
     await stubFolderDialog(second, folder);
     const again = await second.firstWindow();
-    await again.getByRole('button', { name: openFolder }).click();
+    await again.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     expect(readFileSync(marker, 'utf8')).toBe('keep');
   } finally {
@@ -2010,7 +2021,7 @@ test('purges a due manuscript from the installed app and reads it back as gone',
   try {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toHaveCount(0);
     await expect(page.getByText(deletedClip)).toBeVisible();
@@ -2029,7 +2040,7 @@ test('purges a due manuscript from the installed app and reads it back as gone',
     reopened = await launch('purge-again');
     await stubFolderDialog(reopened, copy);
     const again = await reopened.firstWindow();
-    await again.getByRole('button', { name: openFolder }).click();
+    await again.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(again.getByRole('button', { name: 'Take', exact: true })).toBeVisible();
     await expect(again.getByRole('button', { name: 'Clip', exact: true })).toHaveCount(0);
     await expect(again.getByText(deletedClip)).toHaveCount(0);
@@ -2043,10 +2054,11 @@ test('purges a due manuscript from the installed app and reads it back as gone',
 async function editProject(app: ElectronApplication, projectFolder: string): Promise<Page> {
   await stubFolderDialog(app, projectFolder);
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: openFolder }).click();
+  await openLegacyReadHarness(page);
+  await page.locator('main').getByRole('button', { name: openFolder }).click();
   await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clip', exact: true }).click();
-  const audio = page.locator('audio');
+  const audio = transcriptionMedia(page);
   await waitForAudio(page);
   await page.getByRole('button', { name: '0.4–0.8 two' }).click();
   await expect
@@ -2504,7 +2516,8 @@ function fileHash(file: string): string {
 
 
 async function openFirstUnit(page: Page): Promise<void> {
-  await page.getByRole('button', { name: openFolder }).click();
+  await openLegacyReadHarness(page);
+  await page.locator('main').getByRole('button', { name: openFolder }).click();
   await page.getByRole('button', { name: 'Clip', exact: true }).click();
   await page
     .getByRole('button', { name: /^0\.0–/ })
@@ -2590,7 +2603,7 @@ test('split unit survives close and reopen', async () => {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const sessionId = await chosenSessionId(app);
     const clip = await clipLayer(page, sessionId);
@@ -2641,7 +2654,7 @@ test('split unit survives close and reopen', async () => {
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(again);
     const left = await desktopCall<{ text: string; startMs: number; endMs: number }>(
@@ -2696,7 +2709,7 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
       await stubFolderDialog(app, copy);
       const page = await app.firstWindow();
       await rememberChosenSession(app);
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.locator('main').getByRole('button', { name: openFolder }).click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
       const session = await chosenSessionId(app);
       const clip = await clipLayer(page, session);
@@ -2711,12 +2724,12 @@ for (const entry of ['wave', 'text', 'wave-empty', 'text-empty', 'text-caret'] a
       const box = await wave.boundingBox();
       if (!box) throw new Error('wave box missing');
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await expect.poll(() => page.locator('audio').evaluate(el => (el as HTMLAudioElement).currentTime)).toBeCloseTo(0.4, 2);
+      await expect.poll(() => transcriptionMedia(page).evaluate(el => (el as HTMLMediaElement).currentTime)).toBeCloseTo(0.4, 2);
       // Seeking to the start can precede React mounting the selected-region body.
       const selectedBody = wave.getByTestId('desktop-wave-body');
       await expect(selectedBody).toBeVisible();
       await selectedBody.click();
-      await expect.poll(() => page.locator('audio').evaluate(el => (el as HTMLAudioElement).currentTime)).toBeGreaterThan(0.5);
+      await expect.poll(() => transcriptionMedia(page).evaluate(el => (el as HTMLMediaElement).currentTime)).toBeGreaterThan(0.5);
       if (entry.startsWith('wave')) {
         const nextBox = await wave.boundingBox();
         if (!nextBox) throw new Error('selected wave box missing');
@@ -2760,14 +2773,14 @@ test('drag create keeps native waveform regions aligned with text cards', async 
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1600, height: 1000 });
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('link', { name: /^(Transcription|转写)$/ })).toBeVisible();
     const session = await chosenSessionId(app);
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
     const layerId = await page.locator('.desktop-tx-lane__track[data-layer-id]').first().getAttribute('data-layer-id');
-    const duration = await page.locator('audio').evaluate(el => (el as HTMLAudioElement).duration);
+    const duration = await transcriptionMedia(page).evaluate(el => (el as HTMLMediaElement).duration);
     const wave = page.getByTestId('desktop-waveform');
     const initialBox = await wave.boundingBox();
     if (!initialBox) throw new Error('wave missing before focus');
@@ -2880,7 +2893,7 @@ test('switching to spectrogram or split keeps zoom and wheel scrolling', async (
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
@@ -2919,7 +2932,7 @@ test('left zoom controls preserve waveform clicks and fit all', async () => {
   try {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
@@ -2932,7 +2945,7 @@ test('left zoom controls preserve waveform clicks and fit all', async () => {
     await page.mouse.click(x, y);
     const card = page.locator('.timeline-annotation', { hasText: 'two' });
     await expect(card).toHaveClass(/timeline-annotation-selected/, { timeout: 3000 });
-    await expect.poll(() => page.locator('audio').evaluate(el => (el as HTMLAudioElement).currentTime)).toBeCloseTo(0.4, 2);
+    await expect.poll(() => transcriptionMedia(page).evaluate(el => (el as HTMLMediaElement).currentTime)).toBeCloseTo(0.4, 2);
     await openWaveformZoom(page);
     const slider = page.locator('.desktop-tx-zoom-slider');
     const sliderBox = await slider.boundingBox();
@@ -3032,7 +3045,7 @@ test('clearing inline text saves an empty body without blocking a segment change
     await stubFolderDialog(app, copy);
     let page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const session = await chosenSessionId(app);
     const clip = await clipLayer(page, session);
@@ -3054,7 +3067,7 @@ test('clearing inline text saves an empty body without blocking a segment change
     await stubFolderDialog(app, copy);
     page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(app);
     expect((await desktopCall<ListedUnit>(page, nextSession, 'units.get', { id: target.id })).text).toBe('');
@@ -3074,7 +3087,7 @@ test('merge unit keeps both texts and command m does not minimize', async () => 
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -3121,7 +3134,7 @@ async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication;
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1600, height: 1000 });
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const session = await chosenSessionId(app);
     const { layerId } = await clipLayer(page, session);
@@ -3139,7 +3152,7 @@ async function run1b4Window(name: string, run: (ctx: { app: ElectronApplication;
     await stubFolderDialog(app, copy);
     const reopened = await app.firstWindow();
     await rememberChosenSession(app);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(app);
     expect(await desktopCall(reopened, nextSession, 'units.list', { layerId })).toEqual(before);
@@ -3605,7 +3618,9 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
       await picker.locator(`[data-person-id="${person.id}"]`).click();
       await expect(picker).toBeHidden();
     } else {
+      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
       await openInterlocutorAssignment(page, 'speaker');
+      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
       await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
       const dialog = page.getByRole('dialog');
       await capturePanelThemes(dialog, 'create-and-assign-speaker');
@@ -4003,7 +4018,7 @@ test('wave segment controls receive pointer actions above drag handles', async (
     });
     const loop = controls.getByRole('button', { name: /^(Loop selection|循环选区)$/ });
     const stopLoop = controls.getByRole('button', { name: /^(Stop looping selection|关闭选区循环)$/ });
-    const audio = page.locator('audio');
+    const audio = transcriptionMedia(page);
     await loop.click();
     await expect(stopLoop).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => audio.evaluate((el) => (el as HTMLAudioElement).paused)).toBe(false);
@@ -4032,7 +4047,7 @@ async function orthographyFlow(locale: 'en-US' | 'zh-CN') {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await useDesignScale(page);
     const sessionId = await chosenSessionId(app);
@@ -4223,7 +4238,7 @@ test('point layer create edit move delete undo redo and reopen', async () => {
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1600, height: 1000 });
     await rememberChosenSession(app);
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
@@ -4415,7 +4430,7 @@ test('point layer create edit move delete undo redo and reopen', async () => {
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
-    await reopened.getByRole('button', { name: openFolder }).click();
+    await reopened.locator('main').getByRole('button', { name: openFolder }).click();
     await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     const nextSession = await chosenSessionId(again);
     expect(
@@ -4444,7 +4459,7 @@ test('segment content cues preserve readable text and distinguish narrow, tiny a
   try {
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: openFolder }).click();
+    await page.locator('main').getByRole('button', { name: openFolder }).click();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     const unitId = await page.locator('.desktop-tx-lane .timeline-annotation').filter({ hasText: 'two' }).first().getAttribute('data-unit-id');
@@ -4608,7 +4623,7 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await page.screenshot({ path: '/tmp/jieyu-speaker-strip-dark.png' });
     await setWidth(95);
     await expect(speakerLabel).toBeHidden();
-    await expect(card).toHaveAccessibleName(/Alexandra Richardson\s+two/);
+    await expect(card).toHaveAccessibleName(/Alexandra Richardson[\s\S]*two/);
     await card.focus();
     await expect(page.locator('.desktop-tx-text-tip')).toContainText(speakerName);
     await page.keyboard.press('Escape');
@@ -4617,9 +4632,10 @@ test('speaker identity chip keeps names separate and yields to narrow segment te
     await setWidth(260);
     const input = card.locator('.timeline-annotation-input');
     // The first click selects the segment. Wait for that state before opening the editor.
-    await card.click();
+    await page.mouse.move(2, 2);
+    await text.click();
     await expect(card).toHaveClass(/timeline-annotation-selected/);
-    if (!(await input.isVisible())) await card.click();
+    if (!(await input.isVisible())) await text.click();
     await expect(input).toBeVisible();
     await input.fill('this is a long overflowing segment that must fade while editing');
     await input.press('Home');
@@ -4836,9 +4852,9 @@ test('mixed timeline playback keys on pending and point buttons never activate t
     });
     await desktopCall(page, session, 'points.create', { layerId: events.id, timeMs: 180, label: 'Event' });
     await open1b4(page);
-    const audio = page.locator('audio').first();
-    await audio.evaluate((el: HTMLAudioElement) => { el.muted = true; });
-    const paused = () => audio.evaluate((el: HTMLAudioElement) => el.paused);
+    const audio = transcriptionMedia(page);
+    await audio.evaluate((el: HTMLMediaElement) => { el.muted = true; });
+    const paused = () => audio.evaluate((el: HTMLMediaElement) => el.paused);
     for (const selector of ['.desktop-tx-alignment-content', '.desktop-tx-pin__mark']) {
       const card = page.locator(selector);
       await page.keyboard.press('Tab');
@@ -5425,7 +5441,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             ? route.continue()
             : route.abort(),
         );
-      await page.getByRole('button', { name: openFolder }).click();
+      await page.locator('main').getByRole('button', { name: openFolder }).click();
       const session = await chosenSessionId(app);
       await page.getByRole('button', { name: 'Clip', exact: true }).click();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
@@ -5477,7 +5493,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await stubFolderDialog(again, copy);
       await rememberChosenSession(again);
       const reopened = await again.firstWindow();
-      await reopened.getByRole('button', { name: openFolder }).click();
+      await reopened.locator('main').getByRole('button', { name: openFolder }).click();
       expect(
         await desktopCall<Unit[]>(reopened, await chosenSessionId(again), 'units.list', {
           layerId: layer!.id,
@@ -5582,7 +5598,7 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
           return decode.call(this, data, success, failure);
         };
       });
-      await page.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      await page.locator('main').getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       const session = await chosenSessionId(app);
       const manuscripts = await desktopCall<{ id: string; title: { und: string } }[]>(
         page,
@@ -5598,7 +5614,7 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
       const before = await list();
       expect(before.length).toBeGreaterThan(0);
       const previousReceipts = receipts();
-      if (process.env.VITE_DESKTOP_DASHBOARD_V1_ENABLED === '1') {
+      if (dashboardEnabled) {
         await page.getByRole('button', { name: 'Clip', exact: true }).click();
       } else {
         await page.getByRole('link', { name: 'Transcription', exact: true }).click();
@@ -5670,7 +5686,7 @@ if (process.env.JIEYU_TEST_BUNDLED_FFMPEG === '1') {
       await stubFolderDialog(reopened, copy);
       await rememberChosenSession(reopened);
       const secondPage = await reopened.firstWindow();
-      await secondPage.getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      await secondPage.locator('main').getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
       expect(
         await desktopCall<Unit[]>(secondPage, await chosenSessionId(reopened), 'units.list', {
           layerId: layer!.id,
@@ -5762,7 +5778,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(menu).toBeVisible();
         expect.soft(await menu.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
         expect.soft((await menu.boundingBox())!.width).toBeCloseTo(264, 0);
-        await expect(menu.getByRole('searchbox')).toHaveCSS('height', '28px');
+        await expect(
+          menu.getByRole('searchbox', { name: /^(Search speakers|搜索说话人)$/ }),
+        ).toHaveCSS('height', '28px');
         await menu.getByRole('checkbox').first().check();
         await page.locator('.desktop-tx-waveband').hover();
         await expect(filter).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
