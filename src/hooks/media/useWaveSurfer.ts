@@ -655,11 +655,9 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
         };
         previous.destroy();
       }
-      if (mediaElement) {
-        mediaElement.pause();
-        mediaElement.removeAttribute('src');
-        mediaElement.load();
-      }
+      // Same-element rebuilds (display mode) must keep src. WaveSurfer.setSrc skips a
+      // matching currentSrc, so stripping here leaves the next load waiting forever.
+      mediaElement?.pause();
       instanceRef.current = null;
       regionsRef.current = null;
       regionHandlesRef.current = new Map();
@@ -677,6 +675,15 @@ export function useWaveSurfer(options: UseWaveSurferOptions) {
     waveformHost,
     waveformRef,
   ]);
+
+  useEffect(() => {
+    if (!mediaElement) return;
+    return () => {
+      mediaElement.pause();
+      mediaElement.removeAttribute('src');
+      mediaElement.load();
+    };
+  }, [mediaElement]);
 
   // ---- Incremental sync (no instance recreation) ----
   useEffect(() => {
