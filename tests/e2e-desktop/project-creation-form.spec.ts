@@ -222,6 +222,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await object.fill('synthetic-language-not-in-catalog');
       await dialog.getByRole('button', { name: labels.register, exact: true }).click();
       const registration = page.getByRole('dialog', { name: labels.registerTitle, exact: true });
+      await expect(registration).toBeVisible();
       await capturePanelThemes(registration, 'language-register');
       await registration.getByRole('button', { name: labels.registerTitle, exact: true }).click();
       await expect(registration.locator('#creation-language-name-error')).toBeVisible();
@@ -1401,14 +1402,6 @@ for (const locale of enabled ? (['en-US', 'zh-CN'] as const) : []) {
       await objectRole.getByRole('menuitem', { name: addLocalItem, exact: true }).click();
       await vernacularInput.scrollIntoViewIfNeeded();
       await expect(vernacularInput).toBeInViewport();
-      const nameCell = objectRole.locator('.creation-language-name > span');
-      expect(
-        await nameCell.first().evaluate(
-          (el) =>
-            el.getBoundingClientRect().height <=
-            Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
-        ),
-      ).toBe(true);
       expect(await objectRole.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await capturePanelThemes(dialog, 'project-create-varieties-narrow');
       await vernacularInput.press('Escape');

@@ -213,8 +213,9 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
       }
     }
     const pick = async (id: string, modifiers: ('Meta' | 'Shift')[] = []) => {
-      await card(id).hover();
-      await card(id).click({ modifiers, position: { x: 12, y: 12 } });
+      const text = card(id).locator('.timeline-annotation-text');
+      await text.hover();
+      await text.click({ modifiers });
       await expect(card(id)).toHaveClass(/timeline-annotation-selected/);
     };
     if (scenario === 'reverse-command-selection') {
@@ -233,7 +234,7 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
         if (!box) throw new Error('waveform geometry missing');
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
       }
-      else await card(selected[1]!.id).click({ button: 'right' });
+      else await card(selected[1]!.id).locator('.timeline-annotation-text').click({ button: 'right' });
       const merge = page.getByRole('menuitem', { name: /^(合并 \d+ 个句段|Merge \d+ segments)/ });
       if (scenario.endsWith('-disabled')) {
         // Subdivision merging is inapplicable; the current menu hides that command.

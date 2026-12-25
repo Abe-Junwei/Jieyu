@@ -45,14 +45,22 @@ export async function openManualWorkspace(app: ElectronApplication, folder: stri
   const open = page.locator('main').getByRole('button', {
     name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
   });
-  await expect(clip.or(open)).toBeVisible();
+  const workspace = page.getByTestId('desktop-transcription-workspace');
+  await expect(clip.or(open).or(workspace)).toBeVisible();
   await expect
-    .poll(async () => (await clip.isVisible()) || (await open.first().isEnabled()))
+    .poll(
+      async () =>
+        (await workspace.isVisible()) || (await clip.isVisible()) || (await open.first().isEnabled()),
+    )
     .toBe(true);
+  if (await workspace.isVisible()) {
+    await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+    return page;
+  }
   if (!(await clip.isVisible())) await open.first().click();
   await clip.click();
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-  await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+  await expect(workspace).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
   return page;
 }
@@ -69,14 +77,24 @@ export async function openImportedPracticeWorkspace(
   const open = page.locator('main').getByRole('button', {
     name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
   });
-  await expect(manuscript.or(open)).toBeVisible();
+  const workspace = page.getByTestId('desktop-transcription-workspace');
+  await expect(manuscript.or(open).or(workspace)).toBeVisible();
   await expect
-    .poll(async () => (await manuscript.isVisible()) || (await open.first().isEnabled()))
+    .poll(
+      async () =>
+        (await workspace.isVisible()) ||
+        (await manuscript.isVisible()) ||
+        (await open.first().isEnabled()),
+    )
     .toBe(true);
+  if (await workspace.isVisible()) {
+    await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
+    return page;
+  }
   if (!(await manuscript.isVisible())) await open.first().click();
   await manuscript.click();
   await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-  await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+  await expect(workspace).toBeVisible();
   await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
   return page;
 }

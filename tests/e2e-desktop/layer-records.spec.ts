@@ -351,7 +351,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
         if (batchInterlocutorsEnabled) {
           await page.keyboard.press('Escape');
-          const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada(?: · P\d+)?$/ });
+          const chipName = /^(Addressee|受话人) · Ada(?: · P\d+)?$/;
+          let chip = card.getByRole('button', { name: chipName });
+          if ((await card.getAttribute('data-speaker-hidden')) === 'true') {
+            await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+            await card.hover();
+            chip = page.locator('.desktop-tx-people-preview').getByRole('button', { name: chipName });
+          }
           await chip.click();
           const picker = page.locator('.interlocutor-picker').last();
           await expect(picker).toBeVisible();
