@@ -33,6 +33,13 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
       await page.locator('.creation-candidate-confirm').click();
     }
     await page.getByRole('heading', { name: 'New project', exact: true }).click();
+    if (languageDisplayEnabled) {
+      await expect(page.locator('.creation-display-card')).toHaveCount(2);
+      await expect(page.locator('.creation-language-row')).toHaveCount(0);
+    } else {
+      await expect(page.locator('.creation-display-card')).toHaveCount(0);
+      await expect(page.locator('.creation-language-row')).toHaveCount(2);
+    }
     for (const variant of [
       { width: 1280, scale: '1', theme: 'light' },
       { width: 960, scale: '1', theme: 'light' },

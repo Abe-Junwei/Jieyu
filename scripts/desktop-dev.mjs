@@ -7,6 +7,20 @@ import { fileURLToPath } from 'node:url';
 import { npmLaunch } from './electron-builder-before-pack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+function reportDefaultBuild() {
+  const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  const dirty = spawnSync('git', ['status', '--porcelain'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).stdout.trim();
+  const overrides = Object.keys(process.env)
+    .filter((key) => key.startsWith('VITE_'))
+    .sort();
+  console.log(`[desktop:dev] commit ${sha || '(unknown)'}`);
+  console.log(`[desktop:dev] git status ${dirty ? 'dirty' : 'clean'}`);
+  console.log(`[desktop:dev] VITE_ overrides ${overrides.length > 0 ? overrides.join(', ') : '(none)'}`);
+}
 const node = process.execPath;
 let vite;
 let electron;
@@ -101,6 +115,8 @@ function stop(code = 0) {
 
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
+
+reportDefaultBuild();
 
 let status = 0;
 try {

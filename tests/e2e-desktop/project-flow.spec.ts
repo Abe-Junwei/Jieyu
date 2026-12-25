@@ -3613,7 +3613,9 @@ test(`transcription batch editing: three mixed skip states and new speaker undo 
       await picker.locator(`[data-person-id="${person.id}"]`).click();
       await expect(picker).toBeHidden();
     } else {
+      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
       await openInterlocutorAssignment(page, 'speaker');
+      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
       await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
       const dialog = page.getByRole('dialog');
       await capturePanelThemes(dialog, 'create-and-assign-speaker');

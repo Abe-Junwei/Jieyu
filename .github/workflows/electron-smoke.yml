@@ -56,10 +56,14 @@ jobs:
             test-results/**/*-candidate.json
           if-no-files-found: ignore
 
-  desktop-flow:
+  desktop-flow-shard:
+    name: desktop-flow (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    # The native suite on the default build is the product path.
-    timeout-minutes: 75
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,8 +78,10 @@ jobs:
       - name: Install offline guide build dependencies
         run: npm ci --prefix user-guide
       - name: Offline guide content checks
+        if: matrix.shard == 1
         run: npm test --prefix user-guide
       - name: User guide impact hints
+        if: matrix.shard == 1
         continue-on-error: true
         env:
           GUIDE_IMPACT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -83,6 +89,7 @@ jobs:
           GUIDE_IMPACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: npm run check:user-guide-impact
       - name: Desktop selector labels
+        if: matrix.shard == 1
         run: npm run check:desktop-selectors
       - name: Install FFmpeg for long recording tests
         run: |
@@ -106,15 +113,26 @@ jobs:
       - name: Electron project flow on the default build
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-        run: npm run test:e2e:desktop-project
+        run: npm run test:e2e:desktop-project -- --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: desktop-flow-screenshots
+          name: desktop-flow-screenshots-${{ matrix.shard }}
           path: |
             test-results/**/*.png
             test-results/**/*-candidate.json
           if-no-files-found: ignore
+
+  desktop-flow:
+    needs: desktop-flow-shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every default-build shard
+        run: |
+          echo "desktop-flow shards: ${{ needs.desktop-flow-shard.result }}"
+          test "${{ needs.desktop-flow-shard.result }}" = success
 
   desktop-flag-rollback:
     runs-on: ubuntu-latest
@@ -132,8 +150,22 @@ jobs:
         run: npm run check:desktop-default-flags
       - name: Install FFmpeg for long recording tests
         run: |
-          sudo apt-get update --error-on=any -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          # Bound network waits without interrupting dpkg or changing runner sources.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          ubuntu_apt=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+          download_ffmpeg() {
+            sudo timeout 120s apt-get "${ubuntu_apt[@]}" update --error-on=any -qq &&
+              sudo timeout 180s apt-get "${ubuntu_apt[@]}" install -y --download-only --no-install-recommends ffmpeg
+          }
+          if ! download_ffmpeg; then
+            echo "::warning::Runner mirror failed or stalled. Retrying with the Ubuntu archive."
+            fallback="$RUNNER_TEMP/ffmpeg.sources"
+            # Keep the image's suites, components and signing key.
+            sed 's|^URIs:.*|URIs: https://archive.ubuntu.com/ubuntu/|' "$sources" > "$fallback"
+            ubuntu_apt=(-o "Dir::Etc::sourcelist=$fallback" -o Dir::Etc::sourceparts=-)
+            download_ffmpeg
+          fi
+          sudo apt-get "${ubuntu_apt[@]}" install -y --no-download --no-install-recommends ffmpeg
           /usr/bin/ffmpeg -version
       - name: Video sync rolls back when explicitly off
         env:
@@ -144,7 +176,7 @@ jobs:
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_INTERLOCUTORS_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep 'transcription batch merge draft preview'
+        run: npm run test:e2e:desktop-project -- --grep 'transcription batch editing: three mixed skip states'
       - name: Text languages roll back when explicitly off
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
@@ -184,12 +216,20 @@ jobs:
       - name: Language display rolls back when explicitly off
         env:
           VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep 'project language directory and role bindings persist after reopening'
+        run: npm run test:e2e:desktop-project -- --grep '1d-1 manual remediation'
       - name: Model candidates stay covered while still default-off
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
           VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true'
         run: npm run test:e2e:desktop-project -- --grep 'mock model HTTP response becomes candidates'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-flag-rollback-screenshots
+          path: |
+            test-results/**/*.png
+            test-results/**/*-candidate.json
+          if-no-files-found: ignore
 
   windows-installer:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'

@@ -112,7 +112,7 @@ export function checksFor(files, root = process.cwd()) {
   const tests = new Set();
   if (
     files.some((file) =>
-      /^(?:\.github\/workflows\/electron-smoke\.yml|scripts\/(?:desktop-project-flow|desktop-dev|check-desktop-default-flags)(?:\.test)?\.mjs)$/.test(
+      /^(?:\.github\/workflows\/electron-smoke\.yml|scripts\/(?:desktop-project-flow|desktop-dev|check-desktop-default-flags|test-windows-ffmpeg-installer)(?:\.test)?\.(?:mjs|ps1))$/.test(
         file,
       ),
     )

@@ -432,7 +432,7 @@ it.each([
   },
 );
 
-it('releases external video and resets position when switching manuscripts sharing one URL', async () => {
+it('pauses shared external video on manuscript switch and releases src on unmount', async () => {
   instances.length = 0;
   const video = document.createElement('video');
   const pause = vi.spyOn(video, 'pause').mockImplementation(() => {});
@@ -458,6 +458,7 @@ it('releases external video and resets position when switching manuscripts shari
   const second = instances.at(-1)!;
   act(() => second.emit('ready'));
   expect(pause).toHaveBeenCalled();
+  expect(video.getAttribute('src')).toBe('blob:shared');
   expect(second.setTime).not.toHaveBeenCalled();
   expect(second.play).not.toHaveBeenCalled();
   unmount();

@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const MAIN_JOBS = ['smoke', 'desktop-flow', 'windows-installer'];
+const MAIN_JOBS = ['smoke', 'desktop-flow-shard', 'desktop-flow', 'windows-installer'];
 const ROLLBACK_JOB = 'desktop-flag-rollback';
 const FLAG = /VITE_DESKTOP_[A-Z0-9_]+/g;
+const WINDOWS_INSTALLER = 'scripts/test-windows-ffmpeg-installer.ps1';
 
 function jobsOf(text) {
   const jobs = new Map();
@@ -21,14 +22,15 @@ function jobsOf(text) {
   return jobs;
 }
 
-function flagsIn(lines) {
-  return [...new Set(lines.join('\n').match(FLAG) ?? [])];
+function flagsIn(text) {
+  return [...new Set(text.match(FLAG) ?? [])];
 }
 
 export function checkDesktopDefaultFlags(root = process.cwd()) {
   const failures = [];
   const workflow = readFileSync(resolve(root, '.github/workflows/electron-smoke.yml'), 'utf8');
   const flow = readFileSync(resolve(root, 'scripts/desktop-project-flow.mjs'), 'utf8');
+  const installer = readFileSync(resolve(root, WINDOWS_INSTALLER), 'utf8');
   const jobs = jobsOf(workflow);
   const workflowEnv = workflow.split(/^jobs:\s*$/m)[0] ?? '';
 
@@ -42,7 +44,7 @@ export function checkDesktopDefaultFlags(root = process.cwd()) {
       failures.push(`electron-smoke.yml is missing main job ${job}`);
       continue;
     }
-    const found = flagsIn(jobs.get(job));
+    const found = flagsIn(jobs.get(job).join('\n'));
     if (found.length > 0) {
       failures.push(`${job} must not set ${found.join(', ')}`);
     }
@@ -71,9 +73,14 @@ export function checkDesktopDefaultFlags(root = process.cwd()) {
     }
   }
 
-  const flowFlags = [...new Set(flow.match(FLAG) ?? [])];
+  const flowFlags = flagsIn(flow);
   if (flowFlags.length > 0) {
     failures.push(`desktop-project-flow.mjs must not set ${flowFlags.join(', ')}`);
+  }
+
+  const installerFlags = flagsIn(installer);
+  if (installerFlags.length > 0) {
+    failures.push(`${WINDOWS_INSTALLER} must not set ${installerFlags.join(', ')}`);
   }
 
   return failures;
