@@ -1379,19 +1379,19 @@
   {
     "scope": "project-create-varieties",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-24T04:09:27.888Z",
+    "capturedAt": "2026-12-25T11:32:26.948Z",
     "light": {
-      "image": "c04db28a9cd32a3c",
-      "focused": 24
+      "image": "1b3ce80f9fec0a8e",
+      "focused": 19
     },
     "dark": {
-      "image": "766801082a028d5b",
-      "focused": 24
+      "image": "9a57899d26d10fb4",
+      "focused": 19
     },
     "files": {
       "src/components/desktop/CreationInputTag.tsx": "5fdfcccf2a1211af",
       "src/components/desktop/CreationLanguageMember.tsx": "3381fdbb44e100e1",
-      "src/components/desktop/DesktopCreationLanguageField.tsx": "89f046147c1eaf29",
+      "src/components/desktop/DesktopCreationLanguageField.tsx": "10ec6c6c7aa78a52",
       "src/components/desktop/DesktopCreationVarietyFields.tsx": "ca13373427dd3aa2",
       "src/components/desktop/DesktopProjectCreationDialog.tsx": "372c082cb035002b"
     },

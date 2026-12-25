@@ -354,9 +354,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           const chipName = /^(Addressee|受话人) · Ada(?: · P\d+)?$/;
           let chip = card.getByRole('button', { name: chipName });
           if ((await card.getAttribute('data-speaker-hidden')) === 'true') {
-            await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-            await card.hover();
-            chip = page.locator('.desktop-tx-people-preview').getByRole('button', { name: chipName });
+            if (await card.evaluate((node) => node.classList.contains('timeline-annotation-active'))) {
+              await page.keyboard.press('Escape');
+              await expect(card).not.toHaveClass(/timeline-annotation-active/);
+            }
+            await card.focus();
+            const preview = page.locator('.desktop-tx-people-preview');
+            await expect(preview).toBeVisible();
+            chip = preview.getByRole('button', { name: chipName });
           }
           await chip.click();
           const picker = page.locator('.interlocutor-picker').last();

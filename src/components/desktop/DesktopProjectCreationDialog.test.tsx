@@ -121,6 +121,22 @@ it('registers a code-less language only in the form, independently of role membe
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(app.onClose).toHaveBeenCalledOnce();
 });
+it('keeps the catalog open when the register button is pressed', async () => {
+  show();
+  const object = screen.getByRole('combobox', { name: 'Object languages (at least one)' });
+  fireEvent.click(
+    within(object.closest('section')!).getByRole('button', { name: 'Language list' }),
+  );
+  const register = await screen.findByRole('button', { name: 'Register a language…' });
+  await waitFor(() => expect(register).toBeEnabled());
+  fireEvent.pointerDown(register);
+  fireEvent.mouseDown(register);
+  fireEvent.blur(object, { relatedTarget: null });
+  fireEvent.pointerUp(register);
+  expect(register).toBeVisible();
+  fireEvent.click(register);
+  expect(screen.getByRole('dialog', { name: 'Register language' })).toBeVisible();
+});
 it('does not submit an IME composition and refuses abandonment while a creator is active', async () => {
   const app = show();
   await fill();

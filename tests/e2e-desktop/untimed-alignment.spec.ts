@@ -1833,7 +1833,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       }
       await page.setViewportSize({ width: 900, height: 900 });
-      await card(second.id).click();
+      await card(second.id).locator('.timeline-annotation-text').click();
       await openWaveformZoom(page);
       const slider = page.getByTestId('desktop-zoom').getByRole('slider');
       await slider.fill('1000');

@@ -86,9 +86,11 @@ export function DesktopCreationLanguageField({
     if (!catalog.open) return;
     let frame = 0;
     const start = (event: PointerEvent) => {
+      const target = event.target as Node;
       dismissAfterPointer.current =
-        !combobox.current?.contains(event.target as Node) &&
-        !trigger.current?.contains(event.target as Node);
+        !combobox.current?.contains(target) &&
+        !trigger.current?.contains(target) &&
+        !popover.current?.contains(target);
     };
     const finish = () => {
       if (!dismissAfterPointer.current) return;
@@ -184,7 +186,11 @@ export function DesktopCreationLanguageField({
     !catalog.failed &&
     catalog.paging === 'idle' &&
     catalog.next !== null && (
-      <PanelButton variant={multiple ? 'default' : 'primary'} onClick={() => void catalog.more()}>
+      <PanelButton
+        variant={multiple ? 'default' : 'primary'}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => void catalog.more()}
+      >
         {t(locale, 'app.creation.more')}
       </PanelButton>
     );
@@ -286,14 +292,18 @@ export function DesktopCreationLanguageField({
             className="creation-combobox"
             ref={combobox}
             onBlur={(event) => {
+              const next = event.relatedTarget;
               if (
-                !dismissAfterPointer.current &&
-                !trigger.current?.contains(event.relatedTarget) &&
-                !event.currentTarget.contains(event.relatedTarget)
+                dismissAfterPointer.current ||
+                !next ||
+                trigger.current?.contains(next) ||
+                popover.current?.contains(next) ||
+                event.currentTarget.contains(next)
               ) {
-                if (appending && !catalog.open) close();
-                else closeList();
+                return;
               }
+              if (appending && !catalog.open) close();
+              else closeList();
             }}
             onKeyDown={(event) => {
               if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
@@ -456,6 +466,7 @@ export function DesktopCreationLanguageField({
                     <PanelButton
                       variant="subtle"
                       icon="RotateCcw"
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         input.current?.focus({ preventScroll: true });
                         if (catalog.paging === 'failed') void catalog.more();
@@ -475,6 +486,7 @@ export function DesktopCreationLanguageField({
                       variant={groupTitle ? 'ghost' : 'default'}
                       size={groupTitle ? 'compact' : 'default'}
                       disabled={catalog.failed || catalog.busy}
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={onRegister}
                     >
                       {t(locale, 'app.creation.register')}
@@ -488,6 +500,7 @@ export function DesktopCreationLanguageField({
                     <PanelButton
                       className="creation-candidate-confirm"
                       variant={groupTitle ? 'default' : 'primary'}
+                      onMouseDown={(event) => event.preventDefault()}
                       onClick={confirm}
                     >
                       {groupTitle
