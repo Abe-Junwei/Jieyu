@@ -1035,6 +1035,9 @@ async function openWindow(): Promise<BrowserWindow> {
     webPreferences: {
       additionalArguments: freshProfile ? ['--jieyu-fresh-profile'] : [],
       backgroundThrottling: !HIDE_WINDOW,
+      // HTML fullscreen can reveal a hidden macOS window and leave its surface
+      // mid-transition. Keep native fullscreen for all visible windows.
+      disableHtmlFullscreenWindowResize: HIDE_WINDOW && process.platform === 'darwin',
       preload,
       contextIsolation: true,
       nodeIntegration: false,
