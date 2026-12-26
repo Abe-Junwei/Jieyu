@@ -57,13 +57,13 @@ jobs:
           if-no-files-found: ignore
 
   desktop-flow-shard:
-    name: desktop-flow (${{ matrix.shard }}/3)
+    name: desktop-flow (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -113,7 +113,11 @@ jobs:
       - name: Electron project flow on the default build
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-        run: npm run test:e2e:desktop-project -- --shard=${{ matrix.shard }}/3
+        run: |
+          shard=$((${{ strategy.job-index }} + 1))
+          test "$shard" = "${{ matrix.shard }}"
+          node --experimental-strip-types scripts/desktop-shards.ts "$shard" "${{ strategy.job-total }}"
+          npm run test:e2e:desktop-project -- --test-list ".tmp/desktop-shard-$shard.txt"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
