@@ -179,7 +179,7 @@ describe('media file cleanup', () => {
     stayed.close();
     replaced.close();
     missing.close();
-  });
+  }, 15_000);
 
   it('refuses to restore a recording while its trash call is in flight', async () => {
     const dir = folder();

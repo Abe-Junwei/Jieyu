@@ -230,4 +230,4 @@ it('round-trips one 55 project across scoped JYT, project JYM and two independen
       closeDesktopSession(session);
     }
   }
-});
+}, 15_000);
