@@ -246,6 +246,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           const minimum = await separator.getAttribute('aria-valuenow');
           await separator.press('End');
           await expect(separator).not.toHaveAttribute('aria-valuenow', minimum!);
+          await expect
+            .poll(() => page.locator('.desktop-video-editor').evaluate((node) => node.clientHeight))
+            .toBe(320);
           await panel().locator('.desktop-video-layout summary').click();
           await panel()
             .getByRole('button', { name: /^(Reset proportions|重置比例)$/ })
@@ -368,6 +371,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await panel().evaluate((node) => {
         Reflect.deleteProperty(node, 'requestFullscreen');
       });
+      const browserWindow = await app.browserWindow(page);
       await fullscreen.click();
       // macOS animates the native window after the DOM fullscreen event.
       await page.waitForTimeout(1000);
@@ -384,6 +388,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         )
         .toMatchObject({ active: false });
       await expect(transport().getByRole('button', { name: /^(Full screen|全屏)$/ })).toBeFocused();
+      if (process.platform === 'darwin' && process.env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
+        expect(await browserWindow.evaluate((win) => win.isVisible())).toBe(false);
+      }
       await page.screenshot({ path: info.outputPath('video-right.png') });
       await page
         .locator('.timeline-annotation')
@@ -490,19 +497,36 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await panel().evaluate((node) => (node.style.inlineSize = '260px'));
       await expect.poll(transportLayout).toEqual({ sameRow: false, overflows: false });
       await panel().evaluate((node) => node.style.removeProperty('inline-size'));
-      const browserWindow = await app.browserWindow(page);
-      // Capture the native surface after fullscreen and viewport changes. Chromium's
-      // screenshot command can stall on a hidden macOS window at this point.
+      // A paused video may not paint again after the viewport changes. Subscribe
+      // before requesting a repaint so the hidden window supplies a full frame.
       const capturePortrait = () =>
         browserWindow.evaluate(async (win) => {
-          win.webContents.invalidate();
-          return (await win.webContents.capturePage()).toPNG().toString('base64');
+          const contents = win.webContents;
+          let timeout: ReturnType<typeof setTimeout> | undefined;
+          try {
+            return await new Promise<string>((resolve, reject) => {
+              timeout = setTimeout(
+                () => reject(new Error('Video workspace did not repaint')),
+                5000,
+              );
+              contents.beginFrameSubscription(false, (image: { toPNG(): Buffer }) => {
+                resolve(image.toPNG().toString('base64'));
+              });
+              contents.invalidate();
+            });
+          } finally {
+            clearTimeout(timeout);
+            contents.endFrameSubscription();
+          }
         });
+      const paneToggle = page.locator('.app-left-rail-pane-toggle');
+      await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
       const portrait = await capturePortrait();
       expect(portrait.length).toBeGreaterThan(0);
       writeFileSync(info.outputPath('video-portrait-narrow.png'), Buffer.from(portrait, 'base64'));
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1.4));
       await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(700);
+      await expect(paneToggle).toHaveAttribute('aria-expanded', 'false');
       // Present a new frame after the zoom so the native snapshot reflects the
       // scaled controls. At 25 fps the frame containing 1.21 s begins at 1.20 s.
       await transport()
@@ -527,6 +551,9 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await browserWindow.evaluate((win) => win.webContents.setZoomFactor(1));
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(960);
       await page.setViewportSize({ width: 1440, height: 900 });
+      // The media query restores the docked pane after innerWidth changes.
+      // A toggle click based on the old overlay state would close it again.
+      await expect(paneToggle).toHaveAttribute('aria-expanded', 'true');
       await select(3);
       await expect(panel().getByRole('alert')).toBeVisible();
       await video().evaluate((v: HTMLVideoElement) => {
