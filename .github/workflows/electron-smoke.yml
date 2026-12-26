@@ -183,6 +183,15 @@ jobs:
             test-results/**/*-candidate.json
           if-no-files-found: ignore
 
+  # PR merge-ref caches cannot seed other PRs. Publish a shared entry on main.
+  warm-windows-ffmpeg:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-ffmpeg
+
   windows-installer:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
@@ -197,18 +206,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix user-guide
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            make diffutils
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-nasm
-            mingw-w64-ucrt-x86_64-zlib
-      - name: Build bundled FFmpeg
-        shell: msys2 {0}
-        run: bash scripts/build-desktop-ffmpeg.sh
+      - uses: ./.github/actions/windows-ffmpeg
       - name: Prepare standalone FFmpeg for test fixtures
         shell: pwsh
         run: |
