@@ -2149,7 +2149,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await first.click();
       const editor = first.locator('textarea');
       await expect(editor).toBeFocused();
-      await page.evaluate(() => {
+      await editor.press('End');
+      // Start continuous input after the editor and caret have painted.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
         const samples: number[] = [];
         const tasks: number[] = [];
         (window as unknown as { textPerf: unknown }).textPerf = { samples, tasks };
@@ -2172,8 +2178,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           );
         });
       });
-      await editor.press('End');
-      for (const char of 'abcdefghijklmnopqrstuvwxyz0123456789') await editor.press(char);
+      const keys = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      for (const char of keys) await editor.press(char);
+      // The final press can return before the frame callbacks have recorded its latency.
+      await page.waitForFunction(
+        (count) =>
+          (window as unknown as { textPerf: { samples: number[] } }).textPerf.samples.length >= count,
+        keys.length,
+      );
       const perf = await page.evaluate(
         () => (window as unknown as { textPerf: { samples: number[]; tasks: number[] } }).textPerf,
       );
@@ -2192,7 +2204,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           mounted: await page.locator('.timeline-annotation').count(),
         }),
       );
-      expect(sorted.length).toBeGreaterThan(20);
+      expect(sorted).toHaveLength(keys.length);
       expect(sorted[Math.floor(sorted.length * 0.95)]).toBeLessThanOrEqual(50);
       // Blur commits the final draft even if the idle/cap timer saved an earlier prefix.
       await editor.press('Tab');

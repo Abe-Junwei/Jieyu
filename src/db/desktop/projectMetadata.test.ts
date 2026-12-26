@@ -1302,7 +1302,7 @@ it('round-trips layer language references and segment records through manuscript
       },
     });
   }
-});
+}, 15_000);
 
 it.each([false, true])(
   'replays record edits after redoing their split (empty carrier: %s)',

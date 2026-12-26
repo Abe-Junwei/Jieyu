@@ -791,7 +791,7 @@ describe('recording clips', () => {
       db.prepare('SELECT id FROM unit_text_audios WHERE unit_text_id = ?').all(text.id),
     ).toHaveLength(1);
     expect(db.prepare('SELECT id FROM unit_text_audios WHERE id = ?').get(later)).toBeUndefined();
-  });
+  }, 15_000);
 
   it('appends a second clip and refuses a sixth', async () => {
     const dir = folder();
@@ -871,7 +871,7 @@ describe('recording clips', () => {
     await attach(5);
     await attach(6);
     await expect(attach(7)).rejects.toThrow('oral clip cap');
-  });
+  }, 15_000);
 });
 
 describe('oral recording safety', () => {

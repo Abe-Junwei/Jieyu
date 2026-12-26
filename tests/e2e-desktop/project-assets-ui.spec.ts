@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   launch,
+  waitForProjectOpenButton,
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
@@ -103,10 +104,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.setViewportSize({ width: 1280, height: 800 });
       await stubFolderDialog(app, folder);
       await rememberChosenSession(app);
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…)$/ })
-        .click();
+      const openProject = await waitForProjectOpenButton(page, /^(Open project…|打开项目…)$/);
+      await openProject.click();
       const sessionId = await chosenSessionId(app);
       const assetsTab = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
       const failCatalogRead = async () => {
@@ -757,7 +756,8 @@ test('project assets filters and plays an imported silent video after reopening'
     const page = await app.firstWindow();
     await stubFolderDialog(app, folder);
     await rememberChosenSession(app);
-    await page.locator('main').getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    const openProject = await waitForProjectOpenButton(page, /^(Open project…|Open folder)$/);
+    await openProject.click();
     await chosenSessionId(app);
     await page.getByRole('tab', { name: 'Project materials', exact: true }).click();
     return page;
@@ -901,7 +901,8 @@ test('silent video transcript saves and reopens from both creation entries', asy
     await stubFolderDialog(app, folder);
     await rememberChosenSession(app);
     let page = await app.firstWindow();
-    await page.locator('main').getByRole('button', { name: /^(Open project…|Open folder)$/ }).click();
+    const openProject = await waitForProjectOpenButton(page, /^(Open project…|Open folder)$/);
+    await openProject.click();
     const session = await chosenSessionId(app);
     await page.getByRole('button', { name: 'New transcript', exact: true }).click();
     let form = page.getByRole('dialog', { name: 'New transcript', exact: true });
@@ -1060,10 +1061,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
     try {
       const page = await app.firstWindow();
       await page.setViewportSize({ width: 1280, height: 800 });
-      const open = page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…)$/ });
-      await expect(open).toBeEnabled();
+      const open = await waitForProjectOpenButton(page, /^(Open project…|打开项目…)$/);
       await stubFolderDialog(app, seed);
       await app.evaluate((main) => {
         type Handler = (...args: unknown[]) => Promise<unknown>;
