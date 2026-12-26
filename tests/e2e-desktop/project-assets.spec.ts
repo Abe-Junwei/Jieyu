@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import type { AssetCatalogItem } from '../../src/db/desktop/projectAssetContent';
 import type { AssetCandidateView } from '../../src/db/desktop/projectAssetCandidates';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   cpSync,
   mkdtempSync,
@@ -26,6 +26,16 @@ import type { AssetSnapshot, AssetTarget } from '../../src/db/desktop/projectAss
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 import { dashboardEnabled } from './desktop-flags';
 
+async function openProjectFromHome(page: Page) {
+  // Electron can show the rail before the lazy home route has loaded on Windows.
+  const main = page.locator('main');
+  await expect(main).toBeAttached();
+  await expect(main.locator('.app-route-loading[aria-busy="true"]')).toHaveCount(0, {
+    timeout: 60_000,
+  });
+  await main.getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ }).click();
+}
+
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset information and association contract ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -39,10 +49,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       const session = await chosenSessionId(app);
       const result = await page.evaluate(async (sessionId) => {
         const host = (window as unknown as { jieyuDesktop: Required<DesktopReadHost> })
@@ -173,10 +180,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const result = await page.evaluate(async (sessionId) => {
@@ -333,10 +337,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const image = await page.evaluate(async (sessionId) => {
@@ -538,10 +539,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       const page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       const sessionId = await chosenSessionId(app);
       await stubFolderDialog(app, source);
       const result = await page.evaluate(async (sessionId) => {
@@ -736,10 +734,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       let page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       let sessionId = await chosenSessionId(app);
       expect(existsSync(join(project, 'attachments/objects', records[3]!.digest))).toBe(false);
       const request = (assetId: string) => ({
@@ -815,10 +810,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       sessionId = await chosenSessionId(app);
       const reopened = await page.evaluate(
         async ({ sessionId, input, expiredId }) => {
@@ -895,10 +887,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await stubFolderDialog(app, project);
       await rememberChosenSession(app);
       let page = await app.firstWindow();
-      await page
-        .locator('main')
-        .getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ })
-        .click();
+      await openProjectFromHome(page);
       await chosenSessionId(app);
 
       await app.evaluate((main) => {

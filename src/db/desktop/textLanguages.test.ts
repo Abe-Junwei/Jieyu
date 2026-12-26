@@ -544,7 +544,7 @@ function bindOrthography(
   return { members, ortho };
 }
 
-it('round trips actual full, selected and backup packages with pending evidence and rejects corrupted payloads', () => {
+function pendingLanguageEvidence() {
   const s = setup();
   s.mark(0, 2);
   call(s.sessionId, 'units.updateText', { unitId: s.unitId, textLayerId: s.layerId, text: 'aXcd' });
@@ -563,6 +563,11 @@ it('round trips actual full, selected and backup packages with pending evidence 
       call(sessionId, 'units.language.get', { unitId: s.unitId, textLayerId: s.layerId }),
     ).toEqual(expected);
   };
+  return { s, checkRestored };
+}
+
+it('rejects corrupted language payloads and accepts the maximum revision', () => {
+  const { s } = pendingLanguageEvidence();
   const original = Object.fromEntries(
     projectTableNames(s.db).map((name) => [
       name,
@@ -592,19 +597,34 @@ it('round trips actual full, selected and backup packages with pending evidence 
   const maximum = structuredClone(original);
   maximum.project![0]!.form_revision = Number.MAX_SAFE_INTEGER;
   expect(() => assertCurrentProjectPayload(maximum)).not.toThrow();
-  for (const [kind, bytes] of [
-    ['jyt', exportDesktopJyt(s.db)],
-    ['jyt', exportDesktopManuscriptJyt(s.db, [s.manuscriptId])],
-    ['jym', exportDesktopJym(s.db, s.dir)],
-    ['jym', exportDesktopJym(s.db, s.dir, 'backup')],
-  ] as const) {
+});
+
+for (const [label, kind, pack] of [
+  ['full JYT', 'jyt', (s: ReturnType<typeof setup>) => exportDesktopJyt(s.db)],
+  [
+    'selected JYT',
+    'jyt',
+    (s: ReturnType<typeof setup>) => exportDesktopManuscriptJyt(s.db, [s.manuscriptId]),
+  ],
+  ['full JYM', 'jym', (s: ReturnType<typeof setup>) => exportDesktopJym(s.db, s.dir)],
+  ['backup JYM', 'jym', (s: ReturnType<typeof setup>) => exportDesktopJym(s.db, s.dir, 'backup')],
+] as const) {
+  it(`round trips pending language evidence through ${label} and reopens the source`, () => {
+    const { s, checkRestored } = pendingLanguageEvidence();
+    const bytes = pack(s);
     const dir = mkdtempSync(join(tmpdir(), 'jieyu-language-package-'));
     roots.push(dir);
     (kind === 'jyt' ? importDesktopJyt : importDesktopJym)(dir, bytes);
     const opened = openDesktopSession(dir, [dir]);
     checkRestored(opened.sessionId);
     closeDesktopSession(opened.sessionId);
-  }
+    checkRestored(openDesktopSession(s.dir, [s.dir]).sessionId);
+  });
+}
+
+it('keeps pending language evidence after manuscript deletion, restore and reopen', () => {
+  const { s, checkRestored } = pendingLanguageEvidence();
+  closeDesktopSession(s.sessionId);
   const source = openDesktopSession(s.dir, [s.dir]);
   checkRestored(source.sessionId);
   call(source.sessionId, 'manuscripts.delete', { id: s.manuscriptId });
