@@ -22,7 +22,7 @@ function failOneRelease(folder: string) {
   const remove = fs.rmSync;
   let failed = false;
   vi.spyOn(fs, 'rmSync').mockImplementation((file, options) => {
-    if (!failed && file === join(folder, PROJECT_LOCK_NAME)) {
+    if (!failed && String(file).startsWith(join(folder, PROJECT_LOCK_NAME, 'owner-'))) {
       failed = true;
       throw Object.assign(Error('disk unavailable'), { code: 'EIO' });
     }

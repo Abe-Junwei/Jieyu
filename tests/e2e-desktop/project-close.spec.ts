@@ -300,7 +300,7 @@ if (
       );
       const id = await restoreStartupSession(page);
       const lock = join(folder, '.jieyu.lock');
-      const owner = join(lock, 'owner');
+      const owner = join(lock, readdirSync(lock)[0]!);
       // Make the token unreadable during release, then restore the exact same token.
       renameSync(owner, owner + '.saved');
       mkdirSync(owner);

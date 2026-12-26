@@ -16,9 +16,15 @@ type HeldLock = {
   token: string;
   timer: ReturnType<typeof setInterval>;
   lockDir: string;
-  removing?: { dev: number; ino: number };
+  removing?: boolean;
   retired?: true;
 };
+
+let reportLoss: ((folder: string) => void) | undefined;
+
+export function onProjectLockLost(listener: typeof reportLoss) {
+  reportLoss = listener;
+}
 
 const heldByFolder = new Map<string, HeldLock>();
 
@@ -40,20 +46,28 @@ export function tryAcquireProjectLock(
       continue;
     }
     const token = randomUUID();
+    const owner = path.join(lockDir, 'owner-' + token);
     try {
-      fs.writeFileSync(path.join(lockDir, 'owner'), token);
+      fs.writeFileSync(owner, token, { flag: 'wx' });
+      // A stalled creator can resume inside an already replaced directory.
+      if (fs.readdirSync(lockDir).join(',') !== 'owner-' + token) {
+        fs.rmSync(owner, { force: true });
+        return { ok: false, reason: 'busy' };
+      }
     } catch (error) {
-      fs.rmSync(lockDir, { recursive: true, force: true });
+      removeEmptyLock(lockDir);
       throw error;
     }
     const timer = setInterval(() => {
       const held = heldByFolder.get(folder);
       if (held === undefined || held.token !== token) return;
       if (held.retired) return releaseProjectLock(folder);
+      if (held.removing) return;
       try {
-        if (fs.readFileSync(path.join(lockDir, 'owner'), 'utf8') !== token) {
+        if (ownerOf(held) !== token) {
           clearInterval(timer);
           heldByFolder.delete(folder);
+          reportLoss?.(folder);
           return;
         }
         const now = new Date();
@@ -89,27 +103,51 @@ export function releaseProjectLock(projectDir: string, mode?: 'retire' | 'tempor
   heldByFolder.delete(folder);
 }
 
-function removeOwnedLock(held: HeldLock): void {
-  let owner = '';
+function ownerOf(held: HeldLock): string | undefined {
   try {
-    owner = fs.readFileSync(path.join(held.lockDir, 'owner'), 'utf8');
+    return fs.readFileSync(path.join(held.lockDir, 'owner-' + held.token), 'utf8');
   } catch (error) {
     if (errorCode(error) !== 'ENOENT') throw error;
+    return undefined;
   }
-  // Keep our token and heartbeat available for retry until removal actually succeeds.
-  if (owner === held.token) {
-    const { dev, ino } = fs.statSync(held.lockDir);
-    held.removing = { dev, ino };
-    fs.rmSync(held.lockDir, { recursive: true, force: true });
-  } else if (!owner && held.removing) {
-    // A failed recursive remove may have unlinked our token already. Only
-    // finish the same, now empty directory. Never recurse into a replacement.
-    try {
-      const { dev, ino } = fs.statSync(held.lockDir);
-      if (dev === held.removing.dev && ino === held.removing.ino) fs.rmdirSync(held.lockDir);
-    } catch (error) {
-      if (errorCode(error) !== 'ENOENT') throw error;
-    }
+}
+
+/** Bind both access and close to this acquisition, even if this process later reacquires. */
+export function projectLease(projectDir: string) {
+  const folder = path.resolve(projectDir);
+  const held = heldByFolder.get(folder);
+  if (!held) throw new Error('project folder is busy');
+  return {
+    token: held.token,
+    check() {
+      if (
+        heldByFolder.get(folder) !== held ||
+        held.retired ||
+        held.removing ||
+        ownerOf(held) !== held.token
+      )
+        throw new Error('project folder is busy');
+    },
+    release(mode?: 'retire' | 'temporary') {
+      if (heldByFolder.get(folder) === held) releaseProjectLock(folder, mode);
+    },
+  };
+}
+
+// The token is part of the filename. Even if a takeover occurs immediately
+// after reading it, neither unlink nor rmdir can remove a successor's token.
+function removeOwnedLock(held: HeldLock): void {
+  if (!held.removing && ownerOf(held) !== held.token) return;
+  held.removing = true;
+  fs.rmSync(path.join(held.lockDir, 'owner-' + held.token), { force: true });
+  removeEmptyLock(held.lockDir);
+}
+
+function removeEmptyLock(dir: string) {
+  try {
+    fs.rmdirSync(dir);
+  } catch (error) {
+    if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(errorCode(error))) throw error;
   }
 }
 
@@ -131,25 +169,17 @@ function lockIsStale(lockDir: string): boolean {
 }
 
 function removeStaleLock(lockDir: string): boolean {
-  const aside = `${lockDir}.${randomUUID()}.stale`;
   try {
-    fs.renameSync(lockDir, aside);
-  } catch {
-    return false;
-  }
-  try {
-    if (!lockIsStale(aside)) {
-      fs.renameSync(aside, lockDir);
-      return false;
-    }
-    fs.rmSync(aside, { recursive: true, force: true });
+    if (!fs.lstatSync(lockDir).isDirectory()) return false;
+    const files = fs.readdirSync(lockDir);
+    const owner = files[0];
+    if (files.length > 1 || (owner && !/^owner(?:-[0-9a-f-]{36})?$/.test(owner))) return false;
+    if (!lockIsStale(lockDir)) return false;
+    // Older versions wrote a single file named "owner".
+    if (owner) fs.unlinkSync(path.join(lockDir, owner));
+    fs.rmdirSync(lockDir);
     return true;
   } catch {
-    try {
-      if (!fs.existsSync(lockDir)) fs.renameSync(aside, lockDir);
-    } catch {
-      // The aside name is unique. A failed restore is collected on the next acquire.
-    }
     return false;
   }
 }

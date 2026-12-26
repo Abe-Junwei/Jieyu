@@ -1,4 +1,6 @@
 export const projectCloseZh = {
+  'app.projectClose.lockLost':
+    '此窗口已失去项目写入权限。请复制尚未保存的内容，再关闭并重新打开项目。',
   'app.projectClose.pendingActionTitle': '请先处理当前操作',
   'app.projectClose.pendingActionBody':
     '项目仍然打开。请返回编辑区，完成或取消当前操作后再关闭项目。',
@@ -60,6 +62,8 @@ export const projectCloseZh = {
 };
 
 export const projectCloseEn = {
+  'app.projectClose.lockLost':
+    'This window can no longer save the project. Copy any unsaved changes before closing and reopening the project.',
   'app.projectClose.pendingActionTitle': 'Finish the current action first',
   'app.projectClose.pendingActionBody':
     'The project is still open. Finish or cancel the current action before closing the project.',

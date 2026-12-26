@@ -1,3 +1,4 @@
+import { projectCloseEn, projectCloseZh } from '../src/i18n/dictionaries/projectClose';
 import {
   closeProjectSession,
   inspectProjectClose,
@@ -18,7 +19,7 @@ import { inspectDesktopVideo } from './mediaVideo';
 import { decodeTranscriptionAudio } from './mediaAudioDecode';
 import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
-import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
+import { tryAcquireProjectLock, releaseProjectLock, onProjectLockLost } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { setImportLanguageCatalogRoot } from '../src/desktop/importLanguageCatalog';
 import { registerProjectCreationIpc } from './projectCreationIpc';
@@ -1402,6 +1403,12 @@ app
   .whenReady()
   .then(async () => {
     installAppMenu();
+    onProjectLockLost((folder) => {
+      const live = liveDesktopSession();
+      if (!live || path.resolve(live.folder) !== folder) return;
+      const messages = app.getLocale().startsWith('zh') ? projectCloseZh : projectCloseEn;
+      void dialog.showMessageBox({ type: 'warning', message: messages['app.projectClose.lockLost'] });
+    });
     ensureUserDataLayout(app.getPath('userData'));
     configureDesktopDiagnosticStore(app.getPath('userData'));
     installCsp();

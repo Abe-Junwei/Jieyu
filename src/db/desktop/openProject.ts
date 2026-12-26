@@ -1,3 +1,4 @@
+import { guardProjectWrites } from './projectWriteLease';
 import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
@@ -20,7 +21,7 @@ import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
 import {
   PROJECT_CREATION_MARKER_NAME,
-  releaseProjectLock,
+  projectLease,
   tryAcquireProjectLock,
 } from '../../desktop/skeleton/projectLock';
 import { sweepAttachmentTmp } from './attachments';
@@ -129,6 +130,7 @@ export function openProject(
   }
   const lock = tryAcquireProjectLock(folder, { createFolder: expectedProjectId === undefined });
   if (!lock.ok) throw new Error('project folder is busy');
+  const lease = projectLease(folder);
   try {
     const target = join(folder, 'project.sqlite');
     if (expectedProjectId !== undefined) {
@@ -146,6 +148,7 @@ export function openProject(
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     try {
+      guardProjectWrites(db, lease.check);
       sweepAttachmentTmp(folder, db, heldTemps);
     } catch (error) {
       db.close();
@@ -155,10 +158,10 @@ export function openProject(
     return bindProject(db, folder, (mode) => {
       if (!connectionClosed) db.close();
       connectionClosed = true;
-      releaseProjectLock(folder, mode);
+      lease.release(mode);
     });
   } catch (error) {
-    releaseProjectLock(folder, 'retire');
+    lease.release('retire');
     throw error;
   }
 }
