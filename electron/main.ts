@@ -1115,7 +1115,8 @@ async function openWindow(): Promise<BrowserWindow> {
       }, 100);
     }).finally(() => {
       closeFlight = null;
-      if (!win.isDestroyed()) resolveWindowDecision(windowId, false);
+      // win.close() can return before 'closed'. Only an actual stay cancels quit.
+      if (!acceptingClose && !win.isDestroyed()) resolveWindowDecision(windowId, false);
     });
   });
 

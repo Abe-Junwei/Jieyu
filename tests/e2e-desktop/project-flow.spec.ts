@@ -1788,6 +1788,27 @@ test('opens, plays, edits, refuses a second process, and reads the edit back', a
   }
 });
 
+test('quits the application after saving a pending text draft', async () => {
+  if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
+  const copy = mkdtempSync(join(tmpdir(), 'jieyu-draft-quit-'));
+  cpSync(folder, copy, { recursive: true });
+  rmSync(join(copy, '.jieyu.lock'), { recursive: true, force: true });
+  const app = await launch('draft-app-quit');
+  try {
+    await stubFolderDialog(app, copy);
+    const page = await app.firstWindow();
+    await openFirstUnit(page);
+    await page.getByRole('textbox', { name: textLabel }).fill('saved on quit');
+    const closed = app.waitForEvent('close', { timeout: 10000 });
+    await app.evaluate((main) => (main as unknown as { app: { quit(): void } }).app.quit());
+    await closed;
+    expect(existsSync(join(copy, '.jieyu.lock'))).toBe(false);
+    expect(unitTexts(copy)).toContain('saved on quit');
+  } finally {
+    await app.close().catch(() => {});
+  }
+});
+
 test('saves a text draft when the window closes', async () => {
   if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
   const copy = mkdtempSync(join(tmpdir(), 'jieyu-m4c-draft-save-'));

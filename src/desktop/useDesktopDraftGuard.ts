@@ -1,3 +1,4 @@
+import { DesktopDraftRecovery } from './desktopDraftRecovery';
 import { useDesktopDraftChannel, useDraftCommands } from './useDesktopDraftChannel';
 import { nativeTextReplacement, type NativeTextEdit } from './nativeTextEdit';
 import { writeDesktopTextDraft } from './desktopTextDraftWriter';
@@ -50,7 +51,9 @@ export function useDesktopDraftGuard(
   };
   const held = (current: DesktopTextDraft | null) => isSameTextDraft(heldDraft.current, current);
 
+  const recovery = useRef(new DesktopDraftRecovery()).current;
   const reset = (unitId: string | null) => {
+    recovery.reverting = null;
     composing.current = false;
     operationId.current = null;
     sent.current = null;
@@ -71,14 +74,23 @@ export function useDesktopDraftGuard(
       // dispatched. Later edits need not await its reply or query refresh.
       if (sent.current?.unitId === current.unitId) await staged.current?.catch(() => undefined);
       if (draftRef.current !== current || held(current)) return;
-      await storeRef.current?.persist(textDraftRow(current, baseText.current));
+      await recovery.persist(storeRef.current, textDraftRow(current, baseText.current));
     } catch {
       if (draftRef.current === current && unresolved.current === null) leaving.fail();
     }
   };
 
-  const trySave = (current: DesktopTextDraft): Promise<boolean> =>
-    coalesceInFlightTextSave(flight, held(current), () => attempt(timers.queue.first(current)!));
+  const trySave = (current: DesktopTextDraft): Promise<boolean> => {
+    if (recovery.reverting === current)
+      return recovery.revert(storeRef.current, current, (ok) => {
+        if (draftRef.current !== current) return;
+        if (ok) reset(current.unitId);
+        else leaving.fail();
+      });
+    return coalesceInFlightTextSave(flight, held(current), () =>
+      attempt(timers.queue.first(current)!),
+    );
+  };
 
   const attempt = (current: DesktopTextDraft): Promise<boolean> =>
     writeDesktopTextDraft(
@@ -86,10 +98,10 @@ export function useDesktopDraftGuard(
       {
         queue: timers.queue,
         manualRetry,
-        save: (draft, id) => saveRef.current(draft, id),
+        save: (draft, id) => recovery.afterWrites(() => saveRef.current(draft, id)),
         forSave: (draft) => storeRef.current?.forSave?.(draft) ?? draft,
         committedBasis: (unitId) => storeRef.current?.committedBasis?.(unitId),
-        stage: (row) => (staged.current = storeRef.current?.persist(row) ?? Promise.resolve()),
+        stage: (row) => (staged.current = recovery.persist(storeRef.current, row)),
         inspect: (draft, id) =>
           storeRef.current?.inspect?.(draft, id) ?? Promise.resolve('conflict'),
         submittable,
@@ -110,7 +122,7 @@ export function useDesktopDraftGuard(
   const flush = () => {
     const current = draftRef.current;
     if (current === null || flying.current || held(current)) return;
-    void persist(current);
+    if (recovery.reverting !== current) void persist(current);
     if (!submittable(current)) return;
     void trySave(current);
   };
@@ -146,11 +158,14 @@ export function useDesktopDraftGuard(
     },
     persistForStructure: () => {
       timers.clear();
+      const current = draftRef.current;
+      if (current && recovery.reverting === current)
+        return trySave(current).then((ok) => ok && draftRef.current === null);
       return persistStructuralDraft(
         draftRef.current,
         flying.current || unresolved.current !== null,
         baseText.current,
-        storeRef.current,
+        { persist: (row) => recovery.persist(storeRef.current, row) },
       );
     },
     structureCommitted: () => reset(null),
@@ -170,7 +185,8 @@ export function useDesktopDraftGuard(
         ...(replacement ? { replacement } : {}),
         ...(original ? { draftBasis: original } : {}),
       };
-      if (timers.queue.boundary(draftRef.current, next, savedText)) void trySave(draftRef.current!);
+      if (!recovery.reverting && timers.queue.boundary(draftRef.current, next, savedText))
+        void trySave(draftRef.current!);
       const committed = heldDraft.current?.unitId === unitId ? heldDraft.current.text : null;
       const queryStale = committed !== null && committed !== savedText;
       baseText.current =
@@ -191,10 +207,15 @@ export function useDesktopDraftGuard(
         unresolved.current === null &&
         !timers.queue.hasPending
       ) {
-        reset(unitId);
-        void storeRef.current?.discard(unitId);
+        if (!storeRef.current) return reset(unitId);
+        timers.clear();
+        markHeld(null);
+        recovery.reverting = next;
+        show(next);
+        void trySave(next);
         return;
       }
+      recovery.reverting = null;
       const heldMoved = heldDraft.current?.unitId === unitId && heldDraft.current.text !== text;
       if (
         operationId.current === null ||
@@ -239,6 +260,7 @@ export function useDesktopDraftGuard(
         timers.queue.hasPending ||
         unresolved.current !== null ||
         current === null ||
+        recovery.reverting === current ||
         current.unitId !== unitId ||
         current.text !== savedText
       )
@@ -279,7 +301,7 @@ export function useDesktopDraftGuard(
       if (flying.current || unresolved.current !== null) return false;
       const current = draftRef.current;
       try {
-        if (current !== null) await storeRef.current?.discard(current.unitId);
+        if (current !== null) await recovery.discard(storeRef.current, current.unitId);
       } catch {
         leaving.fail();
         return false;

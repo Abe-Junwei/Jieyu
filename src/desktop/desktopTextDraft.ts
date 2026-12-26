@@ -75,7 +75,7 @@ export async function persistStructuralDraft(
   current: DesktopTextDraft | null,
   blocked: boolean,
   baseBody: string,
-  store?: DraftStore,
+  store?: Pick<DraftStore, 'persist'>,
 ): Promise<boolean> {
   if (!current) return true;
   if (blocked) return false;
