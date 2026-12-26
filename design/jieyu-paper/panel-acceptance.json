@@ -874,17 +874,17 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-25T19:00:33.792Z",
+    "capturedAt": "2026-12-26T03:47:49.809Z",
     "light": {
-      "image": "d4c05e92d3577928",
+      "image": "823af03d883486ac",
       "focused": 1
     },
     "dark": {
-      "image": "a03d0101d6a0a288",
+      "image": "7282696b3950119e",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWaveBand.tsx": "9609947acb032d4c",
+      "src/pages/DesktopTranscriptionWaveBand.tsx": "4965074f572147de",
       "src/pages/DesktopTranscriptionWorkspacePage.tsx": "86daa102112fd5e6"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",

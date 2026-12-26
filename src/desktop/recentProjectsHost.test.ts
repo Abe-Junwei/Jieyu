@@ -165,7 +165,11 @@ it.each(['EACCES', 'EIO'])(
       const { entry, current } = await recentWithAnotherSession();
       const old = liveDesktopSession()!;
       const oldDb = requireDesktopSession(current.sessionId).db;
-      const owner = path.join(old.folder, PROJECT_LOCK_NAME, 'owner');
+      const owner = path.join(
+        old.folder,
+        PROJECT_LOCK_NAME,
+        nodeFs.readdirSync(path.join(old.folder, PROJECT_LOCK_NAME))[0]!,
+      );
       const originalRead = nodeFs.readFileSync;
       const read = vi.spyOn(nodeFs, 'readFileSync').mockImplementation((file, options) => {
         if (file === owner) throw Object.assign(Error('owner unavailable'), { code });

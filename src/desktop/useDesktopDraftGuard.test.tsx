@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DesktopTextDraft, StoredTextDraft, TextSaveResult } from './desktopTextDraft';
+import { fixture } from '../db/desktop/historyCoverage.fixture';
 import { useDesktopDraftGuard } from './useDesktopDraftGuard';
 
 afterEach(cleanup);
@@ -103,10 +104,99 @@ describe('useDesktopDraftGuard', () => {
     const view = mount(save, { persist: async () => undefined, discard });
     act(() => view.guard().edit('u1', 'typed', ''));
     act(() => view.guard().edit('u1', '', ''));
+    await flushMicrotasks();
     expect(discard).toHaveBeenCalledWith('u1');
     view.navigate('/other');
     expect(await screen.findByText('other')).toBeTruthy();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('keeps a reverted edit pending after SQLite rejects deletion, retries and reopens cleanly', async () => {
+    const f = fixture();
+    const unitId = f.b.unit.id;
+    const read = () => f.call('units.readTextDraft', { unitId });
+    const save = vi.fn(async () => true);
+    const view = mount(save, {
+      persist: async (row) => f.call('units.putTextDraft', row),
+      discard: async (id) => f.call('units.discardTextDraft', { unitId: id }),
+    });
+    act(() => view.guard().edit(unitId, 'B!', 'B'));
+    await flushMicrotasks();
+    expect(read()).toMatchObject({ rawInput: 'B!' });
+    f.db.exec(
+      "CREATE TEMP TRIGGER reject_delete BEFORE DELETE ON unit_text_drafts BEGIN SELECT RAISE(ABORT, 'offline'); END",
+    );
+    act(() => view.guard().edit(unitId, 'B', 'B'));
+    await flushMicrotasks();
+    act(() => view.guard().syncSaved(unitId, 'B'));
+    expect((await trackClose(view)).result).toBe('failed');
+    expect(read()).toMatchObject({ rawInput: 'B!' });
+    f.db.exec('DROP TRIGGER reject_delete');
+    expect((await trackClose(view)).result).toBe('saved');
+    expect(save).not.toHaveBeenCalled();
+    f.reopen();
+    expect(read()).toBeNull();
+    expect(f.call('units.get', { id: unitId })).toMatchObject({ text: 'B' });
+  });
+
+  it('drains queued recovery writes before closing and reopening after fast edits', async () => {
+    const f = fixture();
+    const unitId = f.b.unit.id;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const view = mount(
+      async ({ text }, operationId) => {
+        f.call('units.updateText', { unitId, text, operationId });
+        return true;
+      },
+      {
+        persist: async (row) => {
+          f.call('units.putTextDraft', row);
+          if (row.rawInput === 'B!') await pending;
+        },
+        discard: async (id) => f.call('units.discardTextDraft', { unitId: id }),
+      },
+    );
+    act(() => view.guard().edit(unitId, 'B!', 'B'));
+    act(() => view.guard().edit(unitId, 'B!!', 'B'));
+    const close = await trackClose(view);
+    await act(async () => {
+      release();
+    });
+    expect(close.result).toBe('saved');
+    f.reopen();
+    expect(f.call('units.readTextDraft', { unitId })).toBeNull();
+    expect(f.call('units.get', { id: unitId })).toMatchObject({ text: 'B!!' });
+  });
+
+  it('orders a second revert after edits during an outstanding deletion', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let row: string | null = null;
+    const view = mount(async () => false, {
+      persist: async (draft) => {
+        row = draft.rawInput;
+      },
+      discard: async () => {
+        await pending;
+        row = null;
+      },
+    });
+    act(() => view.guard().edit('u1', 'B!', 'B'));
+    act(() => view.guard().edit('u1', 'B', 'B'));
+    await flushMicrotasks();
+    act(() => view.guard().edit('u1', 'C', 'B'));
+    act(() => view.guard().edit('u1', 'B', 'B'));
+    expect(view.guard().pending).toBe(true);
+    await act(async () => {
+      release();
+    });
+    expect(row).toBeNull();
+    expect(view.guard().pending).toBe(false);
   });
 
   it('lets a route change through when nothing is unsaved', async () => {

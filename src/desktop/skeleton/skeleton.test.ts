@@ -159,7 +159,7 @@ describe('desktop skeleton', () => {
     fs.utimesSync(lockDir, old, old);
     const next = openProjectFolder({ folder: project });
     expect(next.lock).toBe('acquired');
-    expect(fs.existsSync(path.join(lockDir, 'owner'))).toBe(true);
+    expect(fs.existsSync(path.join(lockDir, fs.readdirSync(lockDir)[0]!))).toBe(true);
   });
 
   it('slices a Range header and rejects an empty span', () => {

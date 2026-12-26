@@ -109,3 +109,24 @@ it('clears a stale failure on the next input and retries only the latest text', 
   expect(view.saved).toEqual(['A', 'B']);
   expect(view.guard().draft).toBeNull();
 });
+
+it('keeps composing after briefly returning to the original text', async () => {
+  const view = mount();
+  const guard = view.guard();
+  await act(async () => {
+    guard.setComposing(true);
+    guard.edit('layer/unit', 'n', '');
+    guard.edit('layer/unit', '', '');
+  });
+  expect(guard.draft).toBeNull();
+  act(() => guard.edit('layer/unit', 'ni', ''));
+  await act(async () => {
+    expect(await guard.flushForClose()).toBe('blocked');
+  });
+  expect(view.saved).toEqual([]);
+  await act(async () => {
+    guard.edit('layer/unit', '你', '');
+    guard.setComposing(false);
+  });
+  expect(view.saved).toEqual(['你']);
+});

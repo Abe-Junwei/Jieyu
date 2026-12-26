@@ -1,3 +1,4 @@
+import { guardProjectWrites } from './projectWriteLease';
 import { assertNamingIntegrity } from './namingPresetSchema';
 import { assertConversionIntegrity } from './conversionSource';
 import { assertBridgeIntegrity } from './bridgeStore';
@@ -20,7 +21,7 @@ import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
 import {
   PROJECT_CREATION_MARKER_NAME,
-  releaseProjectLock,
+  projectLease,
   tryAcquireProjectLock,
 } from '../../desktop/skeleton/projectLock';
 import { sweepAttachmentTmp } from './attachments';
@@ -52,6 +53,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface DesktopProject {
   readonly db: SqliteDatabase;
+  leaseLost(): boolean;
   close(mode?: 'retire' | 'temporary'): void;
   manuscripts: {
     create(input: ManuscriptCreate): Manuscript;
@@ -129,6 +131,7 @@ export function openProject(
   }
   const lock = tryAcquireProjectLock(folder, { createFolder: expectedProjectId === undefined });
   if (!lock.ok) throw new Error('project folder is busy');
+  const lease = projectLease(folder);
   try {
     const target = join(folder, 'project.sqlite');
     if (expectedProjectId !== undefined) {
@@ -146,19 +149,20 @@ export function openProject(
     db.exec('PRAGMA foreign_keys = ON');
     db.exec('PRAGMA busy_timeout = 5000');
     try {
+      guardProjectWrites(db, lease.check);
       sweepAttachmentTmp(folder, db, heldTemps);
     } catch (error) {
       db.close();
       throw error;
     }
     let connectionClosed = false;
-    return bindProject(db, folder, (mode) => {
+    return bindProject(db, folder, lease.lost, (mode) => {
       if (!connectionClosed) db.close();
       connectionClosed = true;
-      releaseProjectLock(folder, mode);
+      lease.release(mode);
     });
   } catch (error) {
-    releaseProjectLock(folder, 'retire');
+    lease.release('retire');
     throw error;
   }
 }
@@ -182,10 +186,12 @@ function assertNoCreationMarker(folder: string): void {
 function bindProject(
   db: SqliteDatabase,
   folder: string,
+  leaseLost: () => boolean,
   close: DesktopProject['close'],
 ): DesktopProject {
   return {
     db,
+    leaseLost,
     close,
     manuscripts: {
       create: (input) => createManuscript(db, input),
