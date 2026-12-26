@@ -3,7 +3,6 @@ import { MaterialFields } from './MaterialFields';
 import { LanguageDraftConflict } from '../components/desktop/DesktopCreationLanguageRegistration';
 import { uniqueLanguages } from '../components/desktop/LanguageIdentityChoice';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopCustomFields } from '../components/desktop/DesktopCustomFields';
 import { FormField } from '../components/ui/FormField';
 import { DesktopCreationLanguageField } from '../components/desktop/DesktopCreationLanguageField';
@@ -41,7 +40,7 @@ export function desktopMetadataSections({
       ? t(locale, 'app.metadata.nameRequired')
       : model.nameError;
   const missingName = !!nameError;
-  const grouped = kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled;
+  const grouped = kind === 'manuscript';
   const description = (
     <FormField label={t(locale, 'app.metadata.description')} htmlFor="metadata-description">
       <textarea

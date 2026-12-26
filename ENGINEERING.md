@@ -222,7 +222,7 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 - 除非用户明确要求，不新增 feature flag。
 - 已有 flag 仍登记在 [src/ai/config/featureFlags.ts](src/ai/config/featureFlags.ts)。默认值以该文件为准。改默认值或清理开关须用户明确要求。
 - 构建期默认来自 `import.meta.env` 的 `VITE_*`。`localStorage` 只覆盖 `jieyu.aiAgentRuntimeV2Enabled`，不是每个 flag 的运行时开关。
-- CI 主路径（`electron-smoke.yml` 的 `smoke` / `desktop-flow` 分片，以及 `windows-installer` 调用的 `scripts/test-windows-ffmpeg-installer.ps1`）不得设置 `VITE_DESKTOP_*`。默认构建跟 `featureFlags.ts`。显式 `0`/`false` 的回退由 `desktop-flag-rollback` 逐项验证。`npm run check:desktop-default-flags` 守这条。
+- CI 主路径（`electron-smoke.yml` 的 `smoke` / `desktop-flow` 分片，以及 `windows-installer` 调用的 `scripts/test-windows-ffmpeg-installer.ps1`）不得设置 `VITE_DESKTOP_*`。默认构建跟 `featureFlags.ts`。仍默认关闭的桌面开关由 `desktop-flag-rollback` 显式打开覆盖。`npm run check:desktop-default-flags` 守这条。
 - 用户要求保留的 flag：稳定后清理 flag 与所有分支，不留长期 dead 分支。
 
 ## 六、结构治理

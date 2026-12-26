@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
-import { projectInfoLayout } from './fieldwork-flags';
 import {
   launch,
   historyUiEnabled,
@@ -44,7 +43,7 @@ async function smallHeader(app: Awaited<ReturnType<typeof launch>>, locale: 'zh'
 }
 
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
-if (historyUiEnabled && projectInfoLayout)
+if (historyUiEnabled)
   for (const direction of ['undo', 'redo'] as const) {
     test('project info cross-tab history ' + direction, async () => {
       const root = mkdtempSync(join(tmpdir(), 'jieyu-info-history-'));
@@ -155,23 +154,23 @@ if (historyUiEnabled && projectInfoLayout)
           const watch =
             tab === 'usage'
               ? await page.evaluateHandle(() => {
-                  const nodes = [
-                    ...document.querySelectorAll(
-                      '#project-info-basic-tab, aside[data-tab=usage] .directory-choice',
-                    ),
-                  ];
-                  const dimmed = new Set<string>();
-                  const observer = new MutationObserver((records) => {
-                    for (const r of records) dimmed.add((r.target as HTMLElement).className);
-                  });
-                  for (const el of nodes) observer.observe(el, { attributeFilter: ['disabled'] });
-                  return () => {
-                    observer.disconnect();
-                    return {
-                      dimmed: [...dimmed],
-                      replaced: nodes.filter((el) => !el.isConnected).length,
-                    };
+                const nodes = [
+                  ...document.querySelectorAll(
+                    '#project-info-basic-tab, aside[data-tab=usage] .directory-choice',
+                  ),
+                ];
+                const dimmed = new Set<string>();
+                const observer = new MutationObserver((records) => {
+                  for (const r of records) dimmed.add((r.target as HTMLElement).className);
+                });
+                for (const el of nodes) observer.observe(el, { attributeFilter: ['disabled'] });
+                return () => {
+                  observer.disconnect();
+                  return {
+                    dimmed: [...dimmed],
+                    replaced: nodes.filter((el) => !el.isConnected).length,
                   };
+                };
                 })
               : null;
           const baseline = await state();
@@ -240,7 +239,7 @@ if (historyUiEnabled && projectInfoLayout)
     });
   }
 
-if (historyUiEnabled && projectInfoLayout)
+if (historyUiEnabled)
   test('project info history protects drafts and replays a language rename across restart', async () => {
     const root = mkdtempSync(join(tmpdir(), 'jieyu-rename-history-'));
     const folder = join(root, 'project');

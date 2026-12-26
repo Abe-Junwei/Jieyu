@@ -1,4 +1,4 @@
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
+
 import { useDesignScale, openRailRoute } from './desktop-layout';
 import { preferenceWindow } from './wave-scale-window';
 import { expectThemeColor } from './appearance-color';
@@ -60,7 +60,6 @@ const purgeManuscript = /^(Purge transcript|清除转写稿)$/;
 const purgeConfirmTitle = /^(Purge this transcript|清除这篇转写稿)$/;
 const purgeConfirm = /^(Confirm purge|确认清除)$/;
 const deletedClip = /Transcript Clip|转写稿 Clip/;
-
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`desktop locale smoke: ${locale}`, async () => {
@@ -595,7 +594,9 @@ test('layer hosts moves a translation layer to another host', async () => {
     await stubFolderDialog(again, copy);
     const reopened = await again.firstWindow();
     await reopened.locator('main').getByRole('button', { name: openFolder }).click();
+    await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
     const againLayers = reopened.getByRole('button', { name: /^(层|Layers)\s*\d*$/ });
     const againExpand = reopened.getByRole('button', {
       name: /^(展开功能面板|Expand feature panel)$/,
@@ -774,7 +775,9 @@ test('layer drag reparents a transcription layer only on release', async () => {
     const reopened = await again.firstWindow();
     await rememberChosenSession(again);
     await reopened.locator('main').getByRole('button', { name: openFolder }).click();
+    await expect(reopened.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await reopened.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+    await expect(reopened.getByTestId('desktop-transcription-workspace')).toBeVisible();
     const againSession = await chosenSessionId(again);
     expect(await linksOfSession(reopened, againSession, manuscriptId, second.id)).toEqual([
       expect.objectContaining({ hostLayerId: host.id, isPreferred: true }),
@@ -2093,7 +2096,6 @@ function flowReady(value: string | undefined): value is string {
 type ListedUnit = { id: string; text: string; startMs: number | null; endMs: number | null };
 type TimeDraftRow = { edge: string; rawInput: string; baseMs: number; conflict: boolean };
 
-
 async function openLayers(page: Page): Promise<void> {
   const layers = page.getByRole('button', { name: /^(层|Layers)\s*\d*$/ });
   const expand = page.getByRole('button', { name: /^(展开功能面板|Expand feature panel)$/ });
@@ -2225,8 +2227,6 @@ function linksOfSession(page: Page, sessionId: string, manuscriptId: string, lay
     { manuscriptId },
   ).then((links) => links.filter((link) => link.layerId === layerId));
 }
-
-
 
 async function seedWords(page: Page, sessionId: string) {
   const clip = await clipLayer(page, sessionId);
@@ -2416,8 +2416,6 @@ async function startOralModel(onTranscribe?: () => Promise<void>): Promise<{ fil
   };
 }
 
-
-
 async function restoreInto(
   page: Page,
   app: ElectronApplication,
@@ -2427,7 +2425,6 @@ async function restoreInto(
   await page.getByRole('button', { name: restoreAction }).click();
   await page.locator('.project-center-confirm-dialog').getByRole('button', { name: confirmRestore }).click();
 }
-
 
 async function stubDialogQueue(
   app: ElectronApplication,
@@ -2455,7 +2452,7 @@ function soleBackup(userData: string, projectFolder: string): string {
 }
 
 function projectBackupKey(projectFolder: string): string {
-  return createHash('sha256').update(resolve(projectFolder)).digest('hex');
+  return createHash('sha256').update(realpathSync(projectFolder)).digest('hex');
 }
 
 function markClipDeleted(projectFolder: string): void {
@@ -2513,7 +2510,6 @@ function wavSilence(seconds: number, sampleRate = 8000): Buffer {
 function fileHash(file: string): string {
   return createHash('sha256').update(readFileSync(file)).digest('hex');
 }
-
 
 async function openFirstUnit(page: Page): Promise<void> {
   await openLegacyReadHarness(page);
@@ -2857,12 +2853,12 @@ test('drag create keeps native waveform regions aligned with text cards', async 
         start = expected.start;
         end = expected.end;
       } else {
-      await page.mouse.move(trackBox.x + trackBox.width * start / duration, box.y + box.height / 2);
-      await page.keyboard.down('Alt');
-      await page.mouse.down();
-      await page.mouse.move(trackBox.x + trackBox.width * end / duration, box.y + box.height / 2, { steps: 10 });
-      await page.mouse.up();
-      await page.keyboard.up('Alt');
+        await page.mouse.move(trackBox.x + trackBox.width * start / duration, box.y + box.height / 2);
+        await page.keyboard.down('Alt');
+        await page.mouse.down();
+        await page.mouse.move(trackBox.x + trackBox.width * end / duration, box.y + box.height / 2, { steps: 10 });
+        await page.mouse.up();
+        await page.keyboard.up('Alt');
       }
       await expect.poll(async () => (await listed()).filter(u => !priorIds.has(u.id)).length).toBe(1);
       const made = (await listed()).find(u => !priorIds.has(u.id))!;
@@ -2894,6 +2890,7 @@ test('switching to spectrogram or split keeps zoom and wheel scrolling', async (
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1600, height: 1000 });
     await page.locator('main').getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
@@ -2933,6 +2930,7 @@ test('left zoom controls preserve waveform clicks and fit all', async () => {
     await stubFolderDialog(app, folder);
     const page = await app.firstWindow();
     await page.locator('main').getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await waitForAudio(page);
     await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
@@ -3475,180 +3473,178 @@ test('transcription editor merge cancel preserves a live draft instead of saving
 });
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
-test(`transcription batch editing: three mixed skip states and new speaker undo redo reopen ${locale}`, async () => {
-  await run1b4Window('batch-skip', async ({ page, session, layerId }) => {
-    const ids: string[] = [];
-    for (let index = 0; index < 3; index++) {
-      const unit = await desktopCall<{ id: string }>(page, session, 'units.create', {
-        layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: `batch-${index}`,
+  test(`transcription batch editing: three mixed skip states and new speaker undo redo reopen ${locale}`, async () => {
+    await run1b4Window('batch-skip', async ({ page, session, layerId }) => {
+      const ids: string[] = [];
+      for (let index = 0; index < 3; index++) {
+        const unit = await desktopCall<{ id: string }>(page, session, 'units.create', {
+          layerId, startMs: 1000 + index * 300, endMs: 1200 + index * 300, text: `batch-${index}`,
+        });
+        ids.push(unit.id);
+      }
+      await desktopCall(page, session, 'units.setSkipProcessing', { unitId: ids[1], skip: true });
+      const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(item => item.title.und === 'Clip');
+      if (!manuscript) throw new Error('Clip manuscript missing');
+      const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
+        manuscriptId: manuscript.id, key: 'batch-translation', name: { und: 'Batch translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
       });
-      ids.push(unit.id);
-    }
-    await desktopCall(page, session, 'units.setSkipProcessing', { unitId: ids[1], skip: true });
-    const manuscript = (await desktopCall<{ id: string; title: Record<string, string> }[]>(page, session, 'manuscripts.list', {})).find(item => item.title.und === 'Clip');
-    if (!manuscript) throw new Error('Clip manuscript missing');
-    const translation = await desktopCall<{ id: string }>(page, session, 'layers.create', {
-      manuscriptId: manuscript.id, key: 'batch-translation', name: { und: 'Batch translation' }, tierType: 'symbolic-association', contentType: 'translation', hosts: [{ hostLayerId: layerId }],
-    });
 
-    const person = batchInterlocutorsEnabled
-      ? await desktopCall<{ id: string }>(page, session, 'speakers.create', {
-          name: 'Batch speaker', operationId: randomUUID(),
-        })
-      : null;
-    await open1b4(page);
-    await useDesignScale(page);
-    await waitForAudio(page);
-    const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
-    // Settle auto-collapse before deriving waveform coordinates from card positions.
-    const pane = page.locator('.app-left-rail-pane-toggle');
-    if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
-    await expect(pane).toHaveAttribute('aria-expanded', 'false');
-    await expect(cards[0]!).toBeVisible();
-    // The pane's aria state changes before the card and waveform finish moving.
-    let previousBox: { x: number; width: number } | null = null;
-    await expect.poll(async () => {
-      const currentBox = await cards[0]!.boundingBox();
-      const stable = currentBox && currentBox.x === previousBox?.x && currentBox.width === previousBox.width;
-      previousBox = currentBox;
-      return stable;
-    }, { intervals: [100, 150] }).toBe(true);
-    const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
-      const box = await cards[index]!.boundingBox();
+      const person = await desktopCall<{ id: string }>(page, session, 'speakers.create', {
+            name: 'Batch speaker', operationId: randomUUID(),
+          });
+      await open1b4(page);
+      await useDesignScale(page);
+      await waitForAudio(page);
+      const cards = ids.map(id => page.locator(`.timeline-annotation[data-unit-id="${id}"]`).first());
+      // Settle auto-collapse before deriving waveform coordinates from card positions.
+      const pane = page.locator('.app-left-rail-pane-toggle');
+      if ((await pane.getAttribute('aria-expanded')) === 'true') await pane.click();
+      await expect(pane).toHaveAttribute('aria-expanded', 'false');
+      await expect(cards[0]!).toBeVisible();
+      // The pane's aria state changes before the card and waveform finish moving.
+      let previousBox: { x: number; width: number } | null = null;
+      await expect.poll(async () => {
+        const currentBox = await cards[0]!.boundingBox();
+        const stable = currentBox && currentBox.x === previousBox?.x && currentBox.width === previousBox.width;
+        previousBox = currentBox;
+        return stable;
+      }, { intervals: [100, 150] }).toBe(true);
+      const waveClick = async (index: number, modifier?: 'Meta' | 'Shift') => {
+        const box = await cards[index]!.boundingBox();
+        const wave = await page.getByTestId('desktop-waveform').boundingBox();
+        if (!box || !wave) throw new Error('wave selection geometry missing');
+        if (modifier) await page.keyboard.down(modifier);
+        await page.mouse.click(box.x + box.width / 2, wave.y + wave.height / 2);
+        if (modifier) await page.keyboard.up(modifier);
+      };
+      await waveClick(0);
+      await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+      await waveClick(2, 'Meta');
+      await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
+      await waveClick(2, 'Meta');
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+      await waveClick(0, 'Shift');
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+      await waveClick(0);
+      await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+      await waveClick(1);
+      await expect(cards[0]!).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+      await cards[0]!.click();
+      await cards[2]!.click({ modifiers: ['Meta'] });
+      await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
+      await cards[2]!.click({ modifiers: ['Meta'] });
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+      await cards[0]!.click({ modifiers: ['Shift'] });
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+      await cards[0]!.click();
+      await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
+      const first = await cards[0]!.boundingBox();
+      const last = await cards[2]!.boundingBox();
       const wave = await page.getByTestId('desktop-waveform').boundingBox();
-      if (!box || !wave) throw new Error('wave selection geometry missing');
-      if (modifier) await page.keyboard.down(modifier);
-      await page.mouse.click(box.x + box.width / 2, wave.y + wave.height / 2);
-      if (modifier) await page.keyboard.up(modifier);
-    };
-    await waveClick(0);
-    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
-    await waveClick(2, 'Meta');
-    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
-    await waveClick(2, 'Meta');
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
-    await waveClick(0, 'Shift');
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
-    await waveClick(0);
-    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
-    await waveClick(1);
-    await expect(cards[0]!).not.toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
-    await cards[0]!.click();
-    await cards[2]!.click({ modifiers: ['Meta'] });
-    await expect(cards[0]!).toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[2]!).toHaveClass(/timeline-annotation-selected/);
-    await cards[2]!.click({ modifiers: ['Meta'] });
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
-    await cards[0]!.click({ modifiers: ['Shift'] });
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
-    await cards[0]!.click();
-    await expect(cards[1]!).not.toHaveClass(/timeline-annotation-selected/);
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-selected/);
-    const first = await cards[0]!.boundingBox();
-    const last = await cards[2]!.boundingBox();
-    const wave = await page.getByTestId('desktop-waveform').boundingBox();
-    if (!first || !last || !wave) throw new Error('batch selection geometry missing');
-    await page.mouse.click(first.x - 30, wave.y + 10);
-    for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-selected/);
-    await page.mouse.move(first.x - 3, wave.y + 10);
-    await page.mouse.down();
-    await page.mouse.move(last.x + last.width + 3, wave.y + 10, { steps: 12 });
-    await page.mouse.up();
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
-    await cards[1]!.click({ button: 'right' });
-    await expect(page.getByRole('menu').getByText(/^(3 segments selected|已选(?:择)? 3 段)$/)).toHaveCount(0);
-    await expect(page.getByTestId('desktop-transcription-status')).toContainText(
-      /3 segments selected|已选择 3 段/,
-    );
-    await expect(page.getByRole('menuitem', { name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/ })).toHaveCount(0);
-    const menuStyle = await page.getByRole('menu').first().evaluate((menu) => {
-      const shell = getComputedStyle(menu);
-      const row = getComputedStyle(menu.querySelector('[role="menuitem"]')!);
-      return { width: menu.getBoundingClientRect().width, padding: shell.padding, radius: shell.borderRadius, shadow: shell.boxShadow,
-        fontSize: row.fontSize, lineHeight: row.lineHeight, fontWeight: row.fontWeight, rowHeight: row.height };
-    });
-    expect(menuStyle).toMatchObject({ width: 264, padding: '4px', radius: '8px', fontSize: '14px', lineHeight: '22px', fontWeight: '400', rowHeight: '32px' });
-    expect(menuStyle.shadow).toContain('0px 2px 8px 0px');
-    await page.screenshot({ path: test.info().outputPath('batch-menu-compact.png') });
-    await page.getByRole('menuitem', { name: /Skip processing for 3 segments|跳过所选 3 段的处理/ }).click();
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
-    await page.keyboard.press('Meta+z');
-    await expect(cards[0]!).not.toHaveClass(/timeline-annotation-skipped/);
-    await expect(cards[1]!).toHaveClass(/timeline-annotation-skipped/);
-    await expect(cards[2]!).not.toHaveClass(/timeline-annotation-skipped/);
-    await page.keyboard.press('Meta+Shift+z');
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
-    const overlay = page.locator(`[data-wave-unit="${ids[1]}"]`).first();
-    const overlayBox = await overlay.boundingBox();
-    if (!overlayBox) throw new Error('selected waveform geometry missing');
-    await page.mouse.click(overlayBox.x + overlayBox.width / 2, overlayBox.y + overlayBox.height / 2, { button: 'right' });
-    await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {
-      name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/,
-    }).click();
-    for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-skipped/);
-    await page.keyboard.press('Meta+z');
-    for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
-    await page.screenshot({ path: test.info().outputPath('batch-skip-three.png') });
-    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(person ? 1 : 0);
-    await cards[1]!.click({ button: 'right' });
-    await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).hover();
-    const submenus = page.getByRole('menu');
-    await expect(submenus).toHaveCount(2);
-    expect(await submenus.nth(1).evaluate((menu) => ({ width: menu.getBoundingClientRect().width, fontSize: getComputedStyle(menu.querySelector('[role="menuitem"]')!).fontSize })))
-      .toEqual({ width: 264, fontSize: '14px' });
-    const parentBox = await submenus.nth(0).boundingBox();
-    const childBox = await submenus.nth(1).boundingBox();
-    if (!parentBox || !childBox) throw new Error('menu geometry missing');
-    expect(childBox.x + childBox.width <= parentBox.x || childBox.x >= parentBox.x + parentBox.width).toBe(true);
-    await page.screenshot({ path: test.info().outputPath('batch-menu-speaker-submenu.png') });
-    // Leaving both panels must dismiss the hover submenu without closing the root.
-    await page.mouse.move(2, 2);
-    await expect(submenus).toHaveCount(1);
-    if (person) {
-      await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).press('ArrowRight');
-      await page.getByRole('menuitem', { name: /^(Speaker|说话人)$/ }).press('ArrowRight');
-      const picker = page.locator('.interlocutor-picker');
-      await expect(picker.getByRole('searchbox')).toBeFocused();
-      await picker.locator(`[data-person-id="${person.id}"]`).click();
-      await expect(picker).toBeHidden();
-    } else {
-      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
-      await openInterlocutorAssignment(page, 'speaker');
-      await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
-      await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
-      const dialog = page.getByRole('dialog');
-      await capturePanelThemes(dialog, 'create-and-assign-speaker');
-      await expect(dialog).toContainText(/3/);
-      await dialog.getByRole('textbox', { name: /Name|姓名/ }).fill('Batch speaker');
-      await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
-      await expect(dialog).toHaveCount(0);
-    }
-    for (const card of cards) await expect(card).toContainText('Batch speaker');
-    await expect(page.locator(`[data-layer-id="${translation.id}"] [data-testid="speaker-name"]`)).toHaveCount(0);
-    const listedSpeakers = await desktopCall<{ id: string }[]>(page, session, 'speakers.list', {});
-    expect(listedSpeakers).toHaveLength(1);
-    await page.keyboard.press('Meta+z');
-    for (const card of cards) await expect(card).not.toContainText('Batch speaker');
-    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
-    await page.keyboard.press('Meta+Shift+z');
-    for (const card of cards) await expect(card).toContainText('Batch speaker');
-    expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
-    for (const card of cards) {
-      const speakerBox = await card.getByTestId('speaker-name').boundingBox();
-      const skipBox = await card.locator('.timeline-annotation-skipped-label').boundingBox();
-      if (!speakerBox || !skipBox) throw new Error('speaker and skip labels missing');
-      expect(speakerBox.x + speakerBox.width).toBeLessThanOrEqual(skipBox.x);
-    }
-    await page.screenshot({ path: test.info().outputPath('batch-speaker-three.png') });
+      if (!first || !last || !wave) throw new Error('batch selection geometry missing');
+      await page.mouse.click(first.x - 30, wave.y + 10);
+      for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-selected/);
+      await page.mouse.move(first.x - 3, wave.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(last.x + last.width + 3, wave.y + 10, { steps: 12 });
+      await page.mouse.up();
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-selected/);
+      await cards[1]!.click({ button: 'right' });
+      await expect(page.getByRole('menu').getByText(/^(3 segments selected|已选(?:择)? 3 段)$/)).toHaveCount(0);
+      await expect(page.getByTestId('desktop-transcription-status')).toContainText(
+        /3 segments selected|已选择 3 段/,
+      );
+      await expect(page.getByRole('menuitem', { name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/ })).toHaveCount(0);
+      const menuStyle = await page.getByRole('menu').first().evaluate((menu) => {
+        const shell = getComputedStyle(menu);
+        const row = getComputedStyle(menu.querySelector('[role="menuitem"]')!);
+        return { width: menu.getBoundingClientRect().width, padding: shell.padding, radius: shell.borderRadius, shadow: shell.boxShadow,
+          fontSize: row.fontSize, lineHeight: row.lineHeight, fontWeight: row.fontWeight, rowHeight: row.height };
+      });
+      expect(menuStyle).toMatchObject({ width: 264, padding: '4px', radius: '8px', fontSize: '14px', lineHeight: '22px', fontWeight: '400', rowHeight: '32px' });
+      expect(menuStyle.shadow).toContain('0px 2px 8px 0px');
+      await page.screenshot({ path: test.info().outputPath('batch-menu-compact.png') });
+      await page.getByRole('menuitem', { name: /Skip processing for 3 segments|跳过所选 3 段的处理/ }).click();
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+      await page.keyboard.press('Meta+z');
+      await expect(cards[0]!).not.toHaveClass(/timeline-annotation-skipped/);
+      await expect(cards[1]!).toHaveClass(/timeline-annotation-skipped/);
+      await expect(cards[2]!).not.toHaveClass(/timeline-annotation-skipped/);
+      await page.keyboard.press('Meta+Shift+z');
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+      const overlay = page.locator(`[data-wave-unit="${ids[1]}"]`).first();
+      const overlayBox = await overlay.boundingBox();
+      if (!overlayBox) throw new Error('selected waveform geometry missing');
+      await page.mouse.click(overlayBox.x + overlayBox.width / 2, overlayBox.y + overlayBox.height / 2, { button: 'right' });
+      await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {
+        name: /Resume processing for 3 segments|取消所选 3 段的跳过处理/,
+      }).click();
+      for (const card of cards) await expect(card).not.toHaveClass(/timeline-annotation-skipped/);
+      await page.keyboard.press('Meta+z');
+      for (const card of cards) await expect(card).toHaveClass(/timeline-annotation-skipped/);
+      await page.screenshot({ path: test.info().outputPath('batch-skip-three.png') });
+      expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(person ? 1 : 0);
+      await cards[1]!.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).hover();
+      const submenus = page.getByRole('menu');
+      await expect(submenus).toHaveCount(2);
+      expect(await submenus.nth(1).evaluate((menu) => ({ width: menu.getBoundingClientRect().width, fontSize: getComputedStyle(menu.querySelector('[role="menuitem"]')!).fontSize })))
+        .toEqual({ width: 264, fontSize: '14px' });
+      const parentBox = await submenus.nth(0).boundingBox();
+      const childBox = await submenus.nth(1).boundingBox();
+      if (!parentBox || !childBox) throw new Error('menu geometry missing');
+      expect(childBox.x + childBox.width <= parentBox.x || childBox.x >= parentBox.x + parentBox.width).toBe(true);
+      await page.screenshot({ path: test.info().outputPath('batch-menu-speaker-submenu.png') });
+      // Leaving both panels must dismiss the hover submenu without closing the root.
+      await page.mouse.move(2, 2);
+      await expect(submenus).toHaveCount(1);
+      if (person) {
+        await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).press('ArrowRight');
+        await page.getByRole('menuitem', { name: /^(Speaker|说话人)$/ }).press('ArrowRight');
+        const picker = page.locator('.interlocutor-picker');
+        await expect(picker.getByRole('searchbox')).toBeFocused();
+        await picker.locator(`[data-person-id="${person.id}"]`).click();
+        await expect(picker).toBeHidden();
+      } else {
+        await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
+        await openInterlocutorAssignment(page, 'speaker');
+        await expect(page.locator('.interlocutor-picker')).toHaveCount(0);
+        await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
+        const dialog = page.getByRole('dialog');
+        await capturePanelThemes(dialog, 'create-and-assign-speaker');
+        await expect(dialog).toContainText(/3/);
+        await dialog.getByRole('textbox', { name: /Name|姓名/ }).fill('Batch speaker');
+        await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
+        await expect(dialog).toHaveCount(0);
+      }
+      for (const card of cards) await expect(card).toContainText('Batch speaker');
+      await expect(page.locator(`[data-layer-id="${translation.id}"] [data-testid="speaker-name"]`)).toHaveCount(0);
+      const listedSpeakers = await desktopCall<{ id: string }[]>(page, session, 'speakers.list', {});
+      expect(listedSpeakers).toHaveLength(1);
+      await page.keyboard.press('Meta+z');
+      for (const card of cards) await expect(card).not.toContainText('Batch speaker');
+      expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
+      await page.keyboard.press('Meta+Shift+z');
+      for (const card of cards) await expect(card).toContainText('Batch speaker');
+      expect(await desktopCall(page, session, 'speakers.list', {})).toHaveLength(1);
+      for (const card of cards) {
+        const speakerBox = await card.getByTestId('speaker-name').boundingBox();
+        const skipBox = await card.locator('.timeline-annotation-skipped-label').boundingBox();
+        if (!speakerBox || !skipBox) throw new Error('speaker and skip labels missing');
+        expect(speakerBox.x + speakerBox.width).toBeLessThanOrEqual(skipBox.x);
+      }
+      await page.screenshot({ path: test.info().outputPath('batch-speaker-three.png') });
 
-  }, [], locale);
-});
+    }, [], locale);
+  });
 }
 
 test('1b4 runtime menu cancel shortcut merge undo redo and no next', async () => {
@@ -3773,110 +3769,109 @@ test('1b4 runtime merges current editor text exactly once', async () => {
 });
 
 for (const batch of [false, true]) {
-test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard preview playlist play and delete`, async () => {
-  await run1b4Window('1b4-recordings', async ({ app, page, session, layerId }) => {
-    const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'oral', audioName: { und: 'Runtime oral' }, textName: { und: 'Runtime translation' } });
-    const ids: string[] = [];
-    for (let i = 0; i < 6; i++) {
-      const unit = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 900 + i * 130, endMs: 1000 + i * 130, text: String.fromCharCode(65 + i) });
-      ids.push(unit.id);
-      await page.evaluate(async ({ session, unitId, audioLayerId, index }) => {
-        const bytes = new Uint8Array(32044), v = new DataView(bytes.buffer);
-        const word = (at: number, s: string) => [...s].forEach((c, j) => v.setUint8(at + j, c.charCodeAt(0)));
-        word(0, 'RIFF'); v.setUint32(4, 32036, true); word(8, 'WAVE'); word(12, 'fmt '); v.setUint32(16, 16, true);
-        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); word(36, 'data'); v.setUint32(40, 32000, true);
-        for (let n = 0; n < 16000; n++) v.setInt16(44 + n * 2, Math.round(Math.sin(n * 2 * Math.PI * (220 + index * 40) / 16000) * 6000), true);
-        await (window as unknown as FlowWindow).jieyuDesktop.desktopCall(session, 'recordings.attach', { unitId, layerId: audioLayerId, mimeType: 'audio/wav', bytes, operationId: `runtime-audio-${index}` });
-      }, { session, unitId: unit.id, audioLayerId: pair.audioLayerId, index: i });
-    }
-    await open1b4(page);
-    const merge = async (id: string) => { await offer1b4(page, layerId, id); return finish1b4(page, session, layerId); };
-    let dialog: Locator;
-    if (batch) {
-      const joined = [await merge(ids[0]!), await merge(ids[2]!), await merge(ids[4]!)];
-      const cards = joined.map(unit => page.locator(`.timeline-annotation[data-unit-id="${unit.id}"]`).first());
-      await cards[0]!.click(); await cards[2]!.click({ modifiers: ['Shift'] });
-      await cards[1]!.click({ button: 'right' });
-      await page.getByRole('menuitem', { name: /^(Merge 3 segments|合并 3 个句段)/ }).click();
-      dialog = page.getByRole('dialog');
-    } else {
-      const ab = await merge(ids[0]!);
-      const abc = await merge(ab.id);
-      const de = await merge(ids[3]!);
-      await merge(de.id);
-      dialog = await offer1b4(page, layerId, abc.id);
-    }
-    await expect(dialog.locator('.desktop-tx-merge__row')).toHaveCount(6);
-    await expect(dialog.locator('button.panel-button--primary')).toBeDisabled();
-    await expect(dialog.locator('.desktop-tx-merge__time')).toHaveCount(6);
-    const rows = dialog.locator('.desktop-tx-merge__row');
-    const aligned = await rows.evaluateAll((items) => items.every((row) => {
-      const boxes = Array.from(row.children, (child) => child.getBoundingClientRect());
-      const centers = boxes.map((box) => box.y + box.height / 2);
-      return Math.max(...centers) - Math.min(...centers) <= 1 &&
-        boxes.every((box, i) => !i || box.left >= boxes[i - 1]!.right);
-    }));
-    expect(aligned, 'each recording fits one row without overlap').toBe(true);
-    await expect(dialog.locator('.desktop-tx-merge__region').first()).toHaveCSS('border-radius', '4px');
-    await expect(dialog.locator('.desktop-tx-merge__time').first()).toHaveCSS('font-family', /Noto Sans Mono/);
-    await capturePanelThemes(dialog, 'merge-recordings');
-    await expect(dialog.locator('.desktop-tx-merge__time').first()).toHaveText(/1\s*(秒|s)/);
-    await dialog.getByRole('button', { name: /^(试听|Play)$/ }).first().click();
-    const audibleWindow = await app.browserWindow(page);
-    await expect.poll(() => audibleWindow.evaluate(w => (w as unknown as { webContents: { isCurrentlyAudible(): boolean } }).webContents.isCurrentlyAudible()), { timeout: 3000, intervals: [50] }).toBe(true);
-    await dialog.getByRole('checkbox').last().check();
-    await expect(dialog.locator('button.panel-button--primary')).toBeEnabled();
-    await capturePanelThemes(dialog, 'merge-recordings-ready');
-    const joined = await finish1b4(page, session, layerId);
-    const beforeSplit = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
-    expect(beforeSplit).toHaveLength(5);
-    const wave = page.locator(`[data-wave-unit="${joined.id}"]`).first();
-    const waveBox = await wave.boundingBox();
-    if (!waveBox) throw new Error('recorded split target missing');
-    await page.mouse.click(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2, {button: 'right'});
-    await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {name: /^(拆分句段|Split segment)$/}).click();
-    await expect(page.getByText(/5 条录音已完整保留在左段|5 recordings were kept intact in the left segment/)).toBeVisible();
-    const splitClips = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
-    expect(splitClips.map(clip => [clip.id, clip.fileId])).toEqual(beforeSplit.map(clip => [clip.id, clip.fileId]));
-    const halves = (await desktopCall<ListedUnit[]>(page, session, 'units.list', {layerId})).filter(u => u.startMs !== null && u.endMs !== null && u.startMs >= joined.startMs! && u.endMs <= joined.endMs!);
-    expect(halves).toHaveLength(2);
-    const leftHalf = halves.sort((a,b) => a.startMs! - b.startMs!)[0]!;
-    expect(splitClips.every(clip => clip.unitId === leftHalf.id)).toBe(true);
-    expect(halves.map(unit => unit.text)).toEqual([joined.text, '']);
-    await page.keyboard.press('Meta+z');
-    await expect.poll(() => desktopCall(page, session, 'units.get', {id: joined.id})).not.toBeNull();
-    expect(await desktopCall(page, session, 'recordings.list', {layerId: pair.audioLayerId})).toEqual(beforeSplit);
+  test(`1b4 runtime ${batch ? 'three selected ' : ''}six recordings discard preview playlist play and delete`, async () => {
+    await run1b4Window('1b4-recordings', async ({ app, page, session, layerId }) => {
+      const pair = await desktopCall<{ audioLayerId: string }>(page, session, 'recordings.createPair', { hostLayerId: layerId, kind: 'oral', audioName: { und: 'Runtime oral' }, textName: { und: 'Runtime translation' } });
+      const ids: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        const unit = await desktopCall<{ id: string }>(page, session, 'units.create', { layerId, startMs: 900 + i * 130, endMs: 1000 + i * 130, text: String.fromCharCode(65 + i) });
+        ids.push(unit.id);
+        await page.evaluate(async ({ session, unitId, audioLayerId, index }) => {
+          const bytes = new Uint8Array(32044), v = new DataView(bytes.buffer);
+          const word = (at: number, s: string) => [...s].forEach((c, j) => v.setUint8(at + j, c.charCodeAt(0)));
+          word(0, 'RIFF'); v.setUint32(4, 32036, true); word(8, 'WAVE'); word(12, 'fmt '); v.setUint32(16, 16, true);
+          v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); word(36, 'data'); v.setUint32(40, 32000, true);
+          for (let n = 0; n < 16000; n++) v.setInt16(44 + n * 2, Math.round(Math.sin(n * 2 * Math.PI * (220 + index * 40) / 16000) * 6000), true);
+          await (window as unknown as FlowWindow).jieyuDesktop.desktopCall(session, 'recordings.attach', { unitId, layerId: audioLayerId, mimeType: 'audio/wav', bytes, operationId: `runtime-audio-${index}` });
+        }, { session, unitId: unit.id, audioLayerId: pair.audioLayerId, index: i });
+      }
+      await open1b4(page);
+      const merge = async (id: string) => { await offer1b4(page, layerId, id); return finish1b4(page, session, layerId); };
+      let dialog: Locator;
+      if (batch) {
+        const joined = [await merge(ids[0]!), await merge(ids[2]!), await merge(ids[4]!)];
+        const cards = joined.map(unit => page.locator(`.timeline-annotation[data-unit-id="${unit.id}"]`).first());
+        await cards[0]!.click(); await cards[2]!.click({ modifiers: ['Shift'] });
+        await cards[1]!.click({ button: 'right' });
+        await page.getByRole('menuitem', { name: /^(Merge 3 segments|合并 3 个句段)/ }).click();
+        dialog = page.getByRole('dialog');
+      } else {
+        const ab = await merge(ids[0]!);
+        const abc = await merge(ab.id);
+        const de = await merge(ids[3]!);
+        await merge(de.id);
+        dialog = await offer1b4(page, layerId, abc.id);
+      }
+      await expect(dialog.locator('.desktop-tx-merge__row')).toHaveCount(6);
+      await expect(dialog.locator('button.panel-button--primary')).toBeDisabled();
+      await expect(dialog.locator('.desktop-tx-merge__time')).toHaveCount(6);
+      const rows = dialog.locator('.desktop-tx-merge__row');
+      const aligned = await rows.evaluateAll((items) => items.every((row) => {
+        const boxes = Array.from(row.children, (child) => child.getBoundingClientRect());
+        const centers = boxes.map((box) => box.y + box.height / 2);
+        return Math.max(...centers) - Math.min(...centers) <= 1 &&
+          boxes.every((box, i) => !i || box.left >= boxes[i - 1]!.right);
+      }));
+      expect(aligned, 'each recording fits one row without overlap').toBe(true);
+      await expect(dialog.locator('.desktop-tx-merge__region').first()).toHaveCSS('border-radius', '4px');
+      await expect(dialog.locator('.desktop-tx-merge__time').first()).toHaveCSS('font-family', /Noto Sans Mono/);
+      await capturePanelThemes(dialog, 'merge-recordings');
+      await expect(dialog.locator('.desktop-tx-merge__time').first()).toHaveText(/1\s*(秒|s)/);
+      await dialog.getByRole('button', { name: /^(试听|Play)$/ }).first().click();
+      const audibleWindow = await app.browserWindow(page);
+      await expect.poll(() => audibleWindow.evaluate(w => (w as unknown as { webContents: { isCurrentlyAudible(): boolean } }).webContents.isCurrentlyAudible()), { timeout: 3000, intervals: [50] }).toBe(true);
+      await dialog.getByRole('checkbox').last().check();
+      await expect(dialog.locator('button.panel-button--primary')).toBeEnabled();
+      await capturePanelThemes(dialog, 'merge-recordings-ready');
+      const joined = await finish1b4(page, session, layerId);
+      const beforeSplit = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
+      expect(beforeSplit).toHaveLength(5);
+      const wave = page.locator(`[data-wave-unit="${joined.id}"]`).first();
+      const waveBox = await wave.boundingBox();
+      if (!waveBox) throw new Error('recorded split target missing');
+      await page.mouse.click(waveBox.x + waveBox.width / 2, waveBox.y + waveBox.height / 2, {button: 'right'});
+      await page.getByTestId('desktop-wave-menu').getByRole('menuitem', {name: /^(拆分句段|Split segment)$/}).click();
+      await expect(page.getByText(/5 条录音已完整保留在左段|5 recordings were kept intact in the left segment/)).toBeVisible();
+      const splitClips = await desktopCall<{id: string; unitId: string; fileId: string}[]>(page, session, 'recordings.list', {layerId: pair.audioLayerId});
+      expect(splitClips.map(clip => [clip.id, clip.fileId])).toEqual(beforeSplit.map(clip => [clip.id, clip.fileId]));
+      const halves = (await desktopCall<ListedUnit[]>(page, session, 'units.list', {layerId})).filter(u => u.startMs !== null && u.endMs !== null && u.startMs >= joined.startMs! && u.endMs <= joined.endMs!);
+      expect(halves).toHaveLength(2);
+      const leftHalf = halves.sort((a,b) => a.startMs! - b.startMs!)[0]!;
+      expect(splitClips.every(clip => clip.unitId === leftHalf.id)).toBe(true);
+      expect(halves.map(unit => unit.text)).toEqual([joined.text, '']);
+      await page.keyboard.press('Meta+z');
+      await expect.poll(() => desktopCall(page, session, 'units.get', {id: joined.id})).not.toBeNull();
+      expect(await desktopCall(page, session, 'recordings.list', {layerId: pair.audioLayerId})).toEqual(beforeSplit);
 
-    const audioCard = page.locator(`[data-layer-id="${pair.audioLayerId}"] .timeline-annotation[data-unit-id="${joined.id}"]`);
-    const listButton = audioCard.getByRole('button', { name: /^(播放清单|Playlist)$/ });
-    await expect(listButton).toBeVisible();
-    const audio = audioCard.locator('audio');
-    await listButton.click();
-    const menu = page.getByRole('menu').filter({
-      has: page.getByText(/^(第 1 条，还剩 4 条|Clip 1, 4 left)$/),
+      const audioCard = page.locator(`[data-layer-id="${pair.audioLayerId}"] .timeline-annotation[data-unit-id="${joined.id}"]`);
+      const listButton = audioCard.getByRole('button', { name: /^(播放清单|Playlist)$/ });
+      await expect(listButton).toBeVisible();
+      const audio = audioCard.locator('audio');
+      await listButton.click();
+      const menu = page.getByRole('menu').filter({
+        has: page.getByText(/^(第 1 条，还剩 4 条|Clip 1, 4 left)$/),
+      });
+      await expect(menu).toBeVisible();
+      await capturePanelThemes(menu, 'recording-playlist');
+      const buttonBox = await listButton.boundingBox(), menuBox = await menu.boundingBox();
+      if (!buttonBox || !menuBox) throw new Error('playlist geometry missing');
+      expect(menuBox.x).toBeGreaterThanOrEqual(buttonBox.x + buttonBox.width);
+      await menu.getByRole('menuitem', { name: /^(第 3 条|Clip 3)$/ }).click();
+      await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).paused)).toBe(true);
+      await audioCard.getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ }).click();
+      await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).paused)).toBe(false);
+      await audioCard.getByRole('button', { name: /^(删除录音翻译|Delete recorded translation)$/ }).click();
+      await listButton.click();
+      await expect(page.getByText(/^(第 3 条，还剩 1 条|Clip 3, 1 left)$/)).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^(第 \d 条|Clip \d)$/ })).toHaveCount(4);
+      await page.getByRole('menuitem', { name: /^(第 4 条|Clip 4)$/ }).click();
+      await audioCard.getByRole('button', { name: /^(删除录音翻译|Delete recorded translation)$/ }).click();
+      await listButton.click();
+      await expect(page.getByText(/^(第 3 条，还剩 0 条|Clip 3, 0 left)$/)).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: /^(第 \d 条|Clip \d)$/ })).toHaveCount(3);
+      await page.screenshot({ path: test.info().outputPath('1b4-playlist.png') });
     });
-    await expect(menu).toBeVisible();
-    await capturePanelThemes(menu, 'recording-playlist');
-    const buttonBox = await listButton.boundingBox(), menuBox = await menu.boundingBox();
-    if (!buttonBox || !menuBox) throw new Error('playlist geometry missing');
-    expect(menuBox.x).toBeGreaterThanOrEqual(buttonBox.x + buttonBox.width);
-    await menu.getByRole('menuitem', { name: /^(第 3 条|Clip 3)$/ }).click();
-    await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).paused)).toBe(true);
-    await audioCard.getByRole('button', { name: /^(播放录音翻译|Play recorded translation)$/ }).click();
-    await expect.poll(() => audio.evaluate(el => (el as HTMLAudioElement).paused)).toBe(false);
-    await audioCard.getByRole('button', { name: /^(删除录音翻译|Delete recorded translation)$/ }).click();
-    await listButton.click();
-    await expect(page.getByText(/^(第 3 条，还剩 1 条|Clip 3, 1 left)$/)).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: /^(第 \d 条|Clip \d)$/ })).toHaveCount(4);
-    await page.getByRole('menuitem', { name: /^(第 4 条|Clip 4)$/ }).click();
-    await audioCard.getByRole('button', { name: /^(删除录音翻译|Delete recorded translation)$/ }).click();
-    await listButton.click();
-    await expect(page.getByText(/^(第 3 条，还剩 0 条|Clip 3, 0 left)$/)).toBeVisible();
-    await expect(page.getByRole('menuitem', { name: /^(第 \d 条|Clip \d)$/ })).toHaveCount(3);
-    await page.screenshot({ path: test.info().outputPath('1b4-playlist.png') });
   });
-});
-
 
 }
 
@@ -4460,6 +4455,7 @@ test('segment content cues preserve readable text and distinguish narrow, tiny a
     await stubFolderDialog(app, copy);
     const page = await app.firstWindow();
     await page.locator('main').getByRole('button', { name: openFolder }).click();
+    await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
     await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
     await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
     const unitId = await page.locator('.desktop-tx-lane .timeline-annotation').filter({ hasText: 'two' }).first().getAttribute('data-unit-id');
@@ -4584,7 +4580,6 @@ test('transcription notes compact panel keeps overflow actions reachable in a lo
     expect(await desktopCall(page, session, 'notes.list', { unitId: unit.id })).toEqual(before);
   });
 });
-
 
 test('speaker identity chip keeps names separate and yields to narrow segment text', async () => {
   await run1b4Window('speaker-identity-strip', async ({ page, session, layerId }) => {

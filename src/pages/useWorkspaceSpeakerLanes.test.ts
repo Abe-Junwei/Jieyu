@@ -1,16 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { speakerMenuProps, type SpeakerLaneChrome } from './desktopSpeakerLanes';
 import { useWorkspaceSpeakerLanes } from './useWorkspaceSpeakerLanes';
-vi.mock('../ai/config/featureFlags', () => ({
-  featureFlags: {
-    desktopInterlocutorsEnabled: true,
-    desktopTranscriptionBatchEditingEnabled: false,
-  },
-}));
 vi.mock('./useDesktopTranscriptionLaneController', () => ({
   useDesktopTranscriptionLaneController: (value: unknown) => value,
 }));
-it('limits the menu and coverage to the clicked segment when batch editing is off', () => {
+it('keeps the menu and coverage on the current selection', () => {
   const recipients = vi.fn();
   const chrome = { menu: { recent: [], rest: [] }, recipients } as unknown as SpeakerLaneChrome;
   const model = speakerMenuProps(
@@ -19,8 +13,8 @@ it('limits the menu and coverage to the clicked segment when batch editing is of
     { unitId: 'b', unitIds: ['a', 'b'] },
     vi.fn(),
   );
-  expect(recipients).toHaveBeenCalledWith('b', ['b']);
-  expect(model.speakers?.values).toEqual([null]);
+  expect(recipients).toHaveBeenCalledWith('b', ['a', 'b']);
+  expect(model.speakers?.values).toEqual(['p', null]);
 });
 it('pauses, centers and explicitly seeks even inside the active segment', () => {
   const playback = {

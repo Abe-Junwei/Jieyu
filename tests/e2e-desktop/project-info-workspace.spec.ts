@@ -4,12 +4,10 @@ import { expectFormType } from './form-typography';
 import { expectRecordAppendPosition } from './record-append-layout';
 import { expectDisclosureMotion } from './motion-frames';
 import { setFontScale } from './participant-layout';
-import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { expectInlineChoices } from './inline-choice-layout';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -23,12 +21,9 @@ import {
 import { buildCreationTestApp } from './creation-test-app';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && projectInfoLayout) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`project information workspace ${locale}`, async ({}, testInfo) => {
-      const rules = !/^(0|false)$/i.test(
-        process.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED?.trim() ?? '',
-      );
       const zh = locale === 'zh-CN';
       const root = fs.mkdtempSync(path.join(tmpdir(), 'jieyu-info-'));
       const output = path.resolve('tmp', 'info-' + randomUUID());
@@ -99,16 +94,16 @@ if (dashboardEnabled && projectInfoLayout) {
         for (const role of zh
           ? ['对象语言（至少一种）', '工作语言（至少一种）']
           : ['Object languages (at least one)', 'Working languages (at least one)']) {
-          const picker = form.getByRole('combobox', { name: role, exact: true });
-          const english = zh ? '英语' : 'English';
-          await picker.fill(english);
-          await form.getByRole('option', { name: english, exact: true }).click();
-          if (role.startsWith('Object') || role.startsWith('对象')) {
-            const japanese = zh ? '日语' : 'Japanese';
-            await picker.fill(japanese);
-            await form.getByRole('option', { name: japanese, exact: true }).click();
-          }
-          await form.locator('.creation-language-popover').getByRole('button').last().click();
+            const picker = form.getByRole('combobox', { name: role, exact: true });
+            const english = zh ? '英语' : 'English';
+            await picker.fill(english);
+            await form.getByRole('option', { name: english, exact: true }).click();
+            if (role.startsWith('Object') || role.startsWith('对象')) {
+              const japanese = zh ? '日语' : 'Japanese';
+              await picker.fill(japanese);
+              await form.getByRole('option', { name: japanese, exact: true }).click();
+            }
+            await form.locator('.creation-language-popover').getByRole('button').last().click();
         }
         await form
           .getByRole('button', { name: zh ? '创建项目' : 'Create project', exact: true })
@@ -132,48 +127,10 @@ if (dashboardEnabled && projectInfoLayout) {
             required: false,
           },
         );
-        const { id: personId } = await desktopCall<{ id: string }>(
-          page,
-          sessionId,
-          'speakers.create',
-          {
-            name: 'Nima',
-            operationId: randomUUID(),
-          },
-        );
-        const readOnly = !participantsEnabled;
-        if (readOnly) {
-          const { id: manuscriptId } = await desktopCall<{ id: string }>(
-            page,
-            sessionId,
-            'manuscripts.createText',
-            {
-              title: { und: 'Field notes' },
-              operationId: randomUUID(),
-            },
-          );
-          // Seed a material role in this disposable project. No role is assigned at project level.
-          const folder = path.join(
-            parent,
-            fs.readdirSync(parent, { withFileTypes: true }).find((entry) => entry.isDirectory())!
-              .name,
-          );
-          const db = new DatabaseSync(path.join(folder, 'project.sqlite'));
-          try {
-            db.exec(`BEGIN IMMEDIATE;
-              INSERT INTO participant_terms(id,kind,label,name_key,is_builtin) VALUES('translator','role','translator','TRANSLATOR',1) ON CONFLICT(id) DO NOTHING;`);
-            db.prepare('INSERT INTO manuscript_people(owner_id,person_id) VALUES(?,?)').run(
-              manuscriptId,
-              personId,
-            );
-            db.prepare(
-              "INSERT INTO manuscript_roles(owner_id,person_id,role) VALUES(?,?,'translator')",
-            ).run(manuscriptId, personId);
-            db.exec('COMMIT');
-          } finally {
-            db.close();
-          }
-        }
+        await desktopCall(page, sessionId, 'speakers.create', {
+          name: 'Nima',
+          operationId: randomUUID(),
+        });
         // Pixel assertions below use the 100% design size, independent of display scaling.
         await page.getByRole('button', { name: /^(Settings|设置)$/ }).click();
         await page
@@ -350,23 +307,16 @@ if (dashboardEnabled && projectInfoLayout) {
             await expect(remove).toHaveClass(/panel-button--danger-subtle/);
             await remove.click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();
-            if (readOnly) {
-              // The seeded manuscript references this language.
-              await expect(
-                workspace.locator('.directory-content .dialog-field-error[role=alert]'),
-              ).toBeFocused();
-            } else {
-              // No manuscript references it, but it is the last working language.
-              await expect(workspace.locator('.directory-content [role=status]')).toHaveText(
-                zh ? '未发现外部引用' : 'No external references',
-              );
-              await expect(
-                workspace.getByText(
-                  zh ? '请至少选择一种工作语言。' : 'Select at least one working language.',
-                ),
-              ).toBeVisible();
-              await expect(cancelRemoval).toBeFocused();
-            }
+            // No manuscript references it, but it is the last working language.
+            await expect(workspace.locator('.directory-content [role=status]')).toHaveText(
+              zh ? '未发现外部引用' : 'No external references',
+            );
+            await expect(
+              workspace.getByText(
+                zh ? '请至少选择一种工作语言。' : 'Select at least one working language.',
+              ),
+            ).toBeVisible();
+            await expect(cancelRemoval).toBeFocused();
             await expect(
               workspace.locator('.form-delete-actions button[type=submit]'),
             ).toBeDisabled();
@@ -448,38 +398,18 @@ if (dashboardEnabled && projectInfoLayout) {
           if (id === 'people') {
             const search = workspace.getByRole('searchbox');
             await search.fill('absent');
-            await expect(workspace.locator('.info-people h2 small')).toHaveText(
-              readOnly ? (zh ? '0 人' : '0 people') : '0 / ' + onePerson,
-            );
+            await expect(workspace.locator('.info-people h2 small')).toHaveText('0 / ' + onePerson);
             await expect(workspace.getByRole('heading', { name: 'Nima' })).toHaveCount(0);
             await search.clear();
             await expect
               .soft(workspace.locator('.info-people h2 small'))
               .toHaveText(onePerson, { timeout: 3000 });
-            if (readOnly) {
-              const only = zh ? '仅参与材料' : 'Materials only';
-              const materials = workspace
-                .locator('.info-people details')
-                .filter({ has: page.locator('summary').filter({ hasText: only }) });
-              await expect(materials.locator('.directory-choice')).toHaveText(['Nima']);
-              await expect(
-                workspace
-                  .locator('.info-people summary')
-                  .filter({ hasText: zh ? '未分配角色' : 'Unassigned' }),
-              ).toHaveCount(0);
-              await expect(workspace.locator('.info-title small')).toContainText(only);
-              await expect(workspace.locator('.info-title small')).toContainText(
-                zh ? '只读' : 'Read only',
-              );
-              await expect(workspace.locator('.info-people header button')).toHaveCount(0);
-            } else {
-              const create = workspace.getByRole('button', {
-                name: zh ? '新建参与者' : 'New participant',
-                exact: true,
-              });
-              await expect(create).toBeVisible();
-              await expect(create).toBeEnabled();
-            }
+            const create = workspace.getByRole('button', {
+              name: zh ? '新建参与者' : 'New participant',
+              exact: true,
+            });
+            await expect(create).toBeVisible();
+            await expect(create).toBeEnabled();
             await capturePanelThemes(workspace, 'info-workspace-people');
           }
           if (id === 'distribution' || id === 'usage') {
@@ -499,10 +429,7 @@ if (dashboardEnabled && projectInfoLayout) {
             const switcher = workspace.getByRole('button', {
               name: zh ? '切换地图' : 'Switch map',
             });
-            const online = !/^(false|0)$/.test(
-              process.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED ?? '',
-            );
-            if (online) {
+            {
               await expect(map).toBeVisible();
               expect(
                 (await tiles.jsonValue()).some((url) =>
@@ -724,9 +651,6 @@ if (dashboardEnabled && projectInfoLayout) {
               await expect(workspace.locator('.distribution-table')).not.toContainText(
                 'Manual override',
               );
-            } else {
-              await expect(switcher).toHaveCount(0);
-              expect(await tiles.jsonValue()).toHaveLength(0);
             }
             for (const station of ['Field station', 'Riverside']) {
               await workspace
@@ -756,34 +680,30 @@ if (dashboardEnabled && projectInfoLayout) {
                 for (const [index, part] of ['28', '12', '00.00', '101', '24', '00.00'].entries())
                   await fields.nth(index).fill(part);
                 await expect(workspace.locator('.place-axes')).not.toContainText('WGS');
-                if (online) {
-                  await switcher.click();
-                  await page.getByRole('menuitemradio', { name: 'tiles.example.test' }).click();
-                  await expect(switcher).toHaveText('tiles.example.test');
-                  await expect(fields.first()).toHaveValue('28');
-                  await switcher.click();
-                  await page.getByRole('menuitemradio', { name: 'OpenStreetMap' }).click();
-                  await expect(map).toBeVisible();
-                }
+                await switcher.click();
+                await page.getByRole('menuitemradio', { name: 'tiles.example.test' }).click();
+                await expect(switcher).toHaveText('tiles.example.test');
+                await expect(fields.first()).toHaveValue('28');
+                await switcher.click();
+                await page.getByRole('menuitemradio', { name: 'OpenStreetMap' }).click();
+                await expect(map).toBeVisible();
                 await capturePanelThemes(workspace, 'info-place-form');
               }
               await bar.locator('[data-form-command=submit]').click();
               await expect(workspace.locator('.distribution-table')).toContainText(station);
             }
             await expect(workspace.locator('.info-summary dd').last()).toHaveText('1');
-            if (online) {
-              await expect(workspace.locator('.distribution-map-index')).toHaveCount(0);
-              await expect(workspace.locator('.distribution-table thead')).not.toContainText(
-                zh ? '操作' : 'Actions',
-              );
-              await expect(workspace.locator('.distribution-table')).toContainText(
-                '28° 12′ 00.00″ N',
-              );
-              await expect(workspace.locator('.distribution-table')).toContainText(
-                '101° 24′ 00.00″ E',
-              );
-              await expect(map).toBeVisible();
-            }
+            await expect(workspace.locator('.distribution-map-index')).toHaveCount(0);
+            await expect(workspace.locator('.distribution-table thead')).not.toContainText(
+              zh ? '操作' : 'Actions',
+            );
+            await expect(workspace.locator('.distribution-table')).toContainText(
+              '28° 12′ 00.00″ N',
+            );
+            await expect(workspace.locator('.distribution-table')).toContainText(
+              '101° 24′ 00.00″ E',
+            );
+            await expect(map).toBeVisible();
             const stationRow = workspace
               .locator('.distribution-table tr')
               .filter({ hasText: 'Field station' });
@@ -809,7 +729,7 @@ if (dashboardEnabled && projectInfoLayout) {
                 .filter({ hasText: 'Riverside' })
                 .locator('[data-edit-place]'),
             ).toBeFocused();
-            if (online) {
+            {
               const tools = workspace.locator('.place-tools');
               await tools
                 .getByRole('button', { name: zh ? '搜索设置' : 'Search settings' })
@@ -1140,7 +1060,7 @@ if (dashboardEnabled && projectInfoLayout) {
               await editor.locator('[name=name]').fill(scheme);
               await editor.locator('[name=script]').fill('Latn');
               await editor.locator('[name=characters]').fill('a b c');
-              if (rules && scheme === 'Latin A')
+              if (scheme === 'Latin A')
                 await editor.locator('[name=font]').fill('Jieyu Missing Fixture Font');
               await bar.locator('[data-form-command=submit]').click();
               await expect(workspace.locator('.scheme-profile')).toBeVisible();
@@ -1227,10 +1147,9 @@ if (dashboardEnabled && projectInfoLayout) {
             await capturePanelThemes(workspace, 'info-workspace-orthographies');
             const inUse = workspace.locator('[data-remove-scheme]');
             await inUse.click();
-            if (rules)
-              await page
-                .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
-                .click();
+            await page
+              .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+              .click();
             const protection = workspace.locator('.form-delete-actions button');
             await expect(protection).toHaveCount(1);
             await expect(protection).toBeFocused();
@@ -1241,14 +1160,13 @@ if (dashboardEnabled && projectInfoLayout) {
             await expect(bar).toHaveCount(0);
             const remove = workspace.locator('[data-remove-scheme]');
             await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(
-              rules ? 1 : 0,
+              1,
             );
-            await expect(remove).toHaveClass(rules ? /panel-more/ : /panel-button--danger-subtle/);
+            await expect(remove).toHaveClass(/panel-more/);
             await remove.click();
-            if (rules)
-              await page
-                .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
-                .click();
+            await page
+              .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+              .click();
             const cancelRemoval = workspace.locator('.form-delete-actions button').first();
             await expect(cancelRemoval).toBeFocused();
             await cancelRemoval.click();
@@ -1283,109 +1201,105 @@ if (dashboardEnabled && projectInfoLayout) {
             await picker.selectOption({ label: 'Latin A · Latn' });
             await expect(workspace.locator('.scheme-preview')).toHaveText('a b c');
             await expect(schemeName).toHaveValue('Latin A');
-            if (rules) {
-              await expect(
-                workspace.getByText(
-                  zh
-                    ? '未找到所选字体，已使用备用字体。'
-                    : 'Selected font unavailable. Using a fallback.',
-                ),
-              ).toBeVisible();
-              await expect(workspace.locator('.scheme-preview')).toHaveCSS(
-                'font-family',
-                /Jieyu Missing Fixture Font/,
-              );
-              await capturePanelThemes(workspace, 'rule-schemes');
-            }
+            await expect(
+              workspace.getByText(
+                zh
+                  ? '未找到所选字体，已使用备用字体。'
+                  : 'Selected font unavailable. Using a fallback.',
+              ),
+            ).toBeVisible();
+            await expect(workspace.locator('.scheme-preview')).toHaveCSS(
+              'font-family',
+              /Jieyu Missing Fixture Font/,
+            );
+            await capturePanelThemes(workspace, 'rule-schemes');
             await picker.selectOption({ label: 'Latin B · Latn' });
             await expect(schemeName).toHaveValue('Latin B');
-            if (rules) {
-              await remove.click();
-              await page
-                .getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' })
-                .click();
-              const panel = workspace.locator('.rule-panel');
-              const act = (name: string) =>
-                panel.getByRole('button', { name, exact: true }).click();
-              await act(zh ? '新建规则' : 'New rule set');
-              const fields = panel.locator('.rule-pair input');
-              await fields.first().fill('sh');
-              await fields.first().press('Tab');
-              await expect(fields.nth(1)).toBeFocused();
-              await fields.nth(1).fill('X');
-              await fields.nth(1).press('Tab');
-              const actions = panel.locator('.rule-pair button[aria-haspopup=menu]');
-              await expect(actions).toBeFocused();
-              await actions.press('Enter');
-              await expect(page.getByRole('menu')).toBeVisible();
-              await page.keyboard.press('Escape');
-              await expect(actions).toBeFocused();
-              await panel.locator('.rule-try input').first().fill('sha');
-              await expect(panel.locator('.rule-try input').last()).toHaveValue('Xa');
-              await expect(panel.locator('.rule-try input').last()).toHaveCSS(
-                'font-family',
-                /Jieyu Missing Fixture Font/,
-              );
-              await act(zh ? '添加样例' : 'Add sample');
-              const samples = panel.locator('.rule-case input');
-              await expect(panel.locator('[data-failed]')).toHaveCount(0);
-              await samples.first().fill('sha');
-              await samples.nth(1).fill('X');
-              const activate = panel.getByRole('button', {
-                name: zh ? '保存并启用' : 'Save and activate',
-              });
-              await expect(panel.locator('[data-failed]')).toHaveCount(0);
-              await samples.nth(1).blur();
-              await expect(panel.locator('[data-failed=true]')).toBeVisible();
-              await expect(activate).toBeDisabled();
-              await samples.nth(1).fill('Xa');
-              await expect(activate).toBeEnabled();
-              await expect
-                .poll(() =>
-                  workspace
-                    .locator('.directory-content')
-                    .evaluate((el) => el.scrollWidth - el.clientWidth),
-                )
-                .toBeLessThanOrEqual(1);
-              const bounds = await panel
-                .locator('.rule-pair input,.rule-case input,.rule-try input')
-                .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
-              expect(bounds.slice(0, 2)).toEqual(bounds.slice(4, 6));
-              expect(bounds[2]).toBe(bounds[6]);
-              await capturePanelThemes(workspace, 'rule-editor');
-              await capture('rules-editor');
-              await activate.click();
-              await expect(panel.locator('tbody tr')).toHaveCount(1);
-              await capturePanelThemes(workspace, 'rule-list');
-              await act(zh ? '编辑' : 'Edit');
-              await expect(samples.last()).toHaveValue('Xa');
-              await act(zh ? '取消' : 'Cancel');
-              await act(zh ? '新建规则' : 'New rule set');
-              const conflict = page.getByText(
-                zh
-                  ? '该方向已有启用的规则，请先停用原规则。'
-                  : 'Another rule set is active for this direction. Deactivate it first.',
-                { exact: true },
-              );
-              await fields.first().fill('b');
-              await fields.nth(1).fill('B');
-              await act(zh ? '添加样例' : 'Add sample');
-              await samples.first().fill('b');
-              await samples.nth(1).fill('B');
-              await expect(conflict).toHaveCount(0);
-              await activate.click();
-              await expect(conflict).toBeVisible();
-              await expect(page.getByRole('alert').filter({ has: conflict })).toBeVisible();
-              await capture('rules-conflict');
-              await expect(samples.first()).toHaveValue('b');
-              await expect(fields.nth(1)).toHaveValue('B');
-              await act(zh ? '保存草稿' : 'Save draft');
-              await expect(panel.locator('tbody tr')).toHaveCount(2);
-              await expect(panel.locator('tbody')).toContainText(zh ? '已启用' : 'Active');
-              await expect(panel.locator('tbody')).toContainText(zh ? '草稿' : 'Draft');
-              await expect(conflict).toHaveCount(0);
-              await act(zh ? '返回正字法' : 'Back to orthographies');
-            }
+            await remove.click();
+            await page
+              .getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' })
+              .click();
+            const panel = workspace.locator('.rule-panel');
+            const act = (name: string) =>
+              panel.getByRole('button', { name, exact: true }).click();
+            await act(zh ? '新建规则' : 'New rule set');
+            const fields = panel.locator('.rule-pair input');
+            await fields.first().fill('sh');
+            await fields.first().press('Tab');
+            await expect(fields.nth(1)).toBeFocused();
+            await fields.nth(1).fill('X');
+            await fields.nth(1).press('Tab');
+            const actions = panel.locator('.rule-pair button[aria-haspopup=menu]');
+            await expect(actions).toBeFocused();
+            await actions.press('Enter');
+            await expect(page.getByRole('menu')).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(actions).toBeFocused();
+            await panel.locator('.rule-try input').first().fill('sha');
+            await expect(panel.locator('.rule-try input').last()).toHaveValue('Xa');
+            await expect(panel.locator('.rule-try input').last()).toHaveCSS(
+              'font-family',
+              /Jieyu Missing Fixture Font/,
+            );
+            await act(zh ? '添加样例' : 'Add sample');
+            const samples = panel.locator('.rule-case input');
+            await expect(panel.locator('[data-failed]')).toHaveCount(0);
+            await samples.first().fill('sha');
+            await samples.nth(1).fill('X');
+            const activate = panel.getByRole('button', {
+              name: zh ? '保存并启用' : 'Save and activate',
+            });
+            await expect(panel.locator('[data-failed]')).toHaveCount(0);
+            await samples.nth(1).blur();
+            await expect(panel.locator('[data-failed=true]')).toBeVisible();
+            await expect(activate).toBeDisabled();
+            await samples.nth(1).fill('Xa');
+            await expect(activate).toBeEnabled();
+            await expect
+              .poll(() =>
+                workspace
+                  .locator('.directory-content')
+                  .evaluate((el) => el.scrollWidth - el.clientWidth),
+              )
+              .toBeLessThanOrEqual(1);
+            const bounds = await panel
+              .locator('.rule-pair input,.rule-case input,.rule-try input')
+              .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+            expect(bounds.slice(0, 2)).toEqual(bounds.slice(4, 6));
+            expect(bounds[2]).toBe(bounds[6]);
+            await capturePanelThemes(workspace, 'rule-editor');
+            await capture('rules-editor');
+            await activate.click();
+            await expect(panel.locator('tbody tr')).toHaveCount(1);
+            await capturePanelThemes(workspace, 'rule-list');
+            await act(zh ? '编辑' : 'Edit');
+            await expect(samples.last()).toHaveValue('Xa');
+            await act(zh ? '取消' : 'Cancel');
+            await act(zh ? '新建规则' : 'New rule set');
+            const conflict = page.getByText(
+              zh
+                ? '该方向已有启用的规则，请先停用原规则。'
+                : 'Another rule set is active for this direction. Deactivate it first.',
+              { exact: true },
+            );
+            await fields.first().fill('b');
+            await fields.nth(1).fill('B');
+            await act(zh ? '添加样例' : 'Add sample');
+            await samples.first().fill('b');
+            await samples.nth(1).fill('B');
+            await expect(conflict).toHaveCount(0);
+            await activate.click();
+            await expect(conflict).toBeVisible();
+            await expect(page.getByRole('alert').filter({ has: conflict })).toBeVisible();
+            await capture('rules-conflict');
+            await expect(samples.first()).toHaveValue('b');
+            await expect(fields.nth(1)).toHaveValue('B');
+            await act(zh ? '保存草稿' : 'Save draft');
+            await expect(panel.locator('tbody tr')).toHaveCount(2);
+            await expect(panel.locator('tbody')).toContainText(zh ? '已启用' : 'Active');
+            await expect(panel.locator('tbody')).toContainText(zh ? '草稿' : 'Draft');
+            await expect(conflict).toHaveCount(0);
+            await act(zh ? '返回正字法' : 'Back to orthographies');
           }
           await capture(id);
         }
@@ -1513,41 +1427,38 @@ if (dashboardEnabled && projectInfoLayout) {
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         ).toBe(true);
         await capture('scheme-narrow-dark');
-        if (rules) {
-          await workspace.locator('.scheme-title select').selectOption({ label: 'Latin B · Latn' });
-          await workspace.locator('[data-remove-scheme]').click();
-          await page.getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' }).click();
-          const panel = workspace.locator('.rule-panel');
-          await panel
-            .getByRole('row')
-            .filter({
-              has: page.getByRole('cell', { name: zh ? '已启用' : 'Active', exact: true }),
-            })
-            .getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true })
-            .click();
-          await expect(panel.locator('.rule-case input').last()).toHaveValue('Xa');
-          await capture('rules-narrow-dark');
-          expect(
-            await workspace
-              .locator('.directory-content')
-              .evaluate((el) => el.scrollWidth <= el.clientWidth),
-          ).toBe(true);
-          await panel.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
-          await panel
-            .getByRole('button', { name: zh ? '返回正字法' : 'Back to orthographies' })
-            .click();
-        }
+        await workspace.locator('.scheme-title select').selectOption({ label: 'Latin B · Latn' });
+        await workspace.locator('[data-remove-scheme]').click();
+        await page.getByRole('menuitem', { name: zh ? '转换规则' : 'Conversion rules' }).click();
+        const panel = workspace.locator('.rule-panel');
+        await panel
+          .getByRole('row')
+          .filter({
+            has: page.getByRole('cell', { name: zh ? '已启用' : 'Active', exact: true }),
+          })
+          .getByRole('button', { name: zh ? '编辑' : 'Edit', exact: true })
+          .click();
+        await expect(panel.locator('.rule-case input').last()).toHaveValue('Xa');
+        await capture('rules-narrow-dark');
+        expect(
+          await workspace
+            .locator('.directory-content')
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+        ).toBe(true);
+        await panel.getByRole('button', { name: zh ? '取消' : 'Cancel', exact: true }).click();
+        await panel
+          .getByRole('button', { name: zh ? '返回正字法' : 'Back to orthographies' })
+          .click();
 
         const remove = workspace.locator('[data-remove-scheme]');
         await expect(workspace.locator('.scheme-catalog [aria-haspopup]')).toHaveCount(
-          rules ? 1 : 0,
+          1,
         );
-        await expect(remove).toHaveClass(rules ? /panel-more/ : /panel-button--danger-subtle/);
+        await expect(remove).toHaveClass(/panel-more/);
         await remove.press('Enter');
-        if (rules)
-          await page
-            .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
-            .click();
+        await page
+          .getByRole('menuitem', { name: zh ? '移除正字法' : 'Remove orthography' })
+          .click();
         const cancelRemoval = workspace.locator('.form-delete-actions button').first();
         await expect(cancelRemoval).toBeFocused();
         await cancelRemoval.click();

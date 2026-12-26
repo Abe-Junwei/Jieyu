@@ -810,7 +810,6 @@ export const enUSDictionary = {
   'app.directory.privacy':
     'The map provider receives the area in view. OpenStreetMap tiles may stay on this device after you quit. Enter sensitive locations manually below.',
   'app.directory.load': 'Load map',
-  'app.directory.basemap': 'Basemap source',
   'app.directory.osmPreset': 'OpenStreetMap',
   'app.directory.customXyz': 'Custom XYZ',
   'app.directory.xyzHelp':

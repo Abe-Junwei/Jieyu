@@ -7,7 +7,6 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import type { AssetCatalogItem, AssetTargetView } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
-import { featureFlags } from '../ai/config/featureFlags';
 import { t, useLocale } from '../i18n';
 import { assetDialogClasses, DesktopAssetPreview } from './DesktopAssetPreview';
 import { DesktopAssetAssociationEditor } from './DesktopAssetAssociationEditor';
@@ -28,7 +27,6 @@ export function DesktopObjectAssets({
 }) {
   const locale = useLocale();
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
-  if (!featureFlags.desktopProjectAssetsV1Enabled) return null;
   return (
     <>
       {compact ? (

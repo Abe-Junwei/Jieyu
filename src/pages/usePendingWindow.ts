@@ -1,6 +1,5 @@
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
 import { useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 
 export interface PendingPlacement {
@@ -19,7 +18,7 @@ export function usePendingWindow(
 ) {
   const list = useRef<HTMLOListElement>(null);
   const [focused, setFocused] = useState<string>();
-  const enabled = featureFlags.desktopPendingVirtualizationEnabled && units.length > 100;
+  const enabled = units.length > 100;
   const virtual = useVirtualizer<HTMLOListElement, HTMLLIElement>({
     enabled,
     count: enabled ? units.length : 0,

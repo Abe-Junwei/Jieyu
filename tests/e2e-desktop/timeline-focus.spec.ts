@@ -166,6 +166,11 @@ for (const theme of ['light', 'dark'] as const)
             })
             .toBeGreaterThan(0.14);
           await press('Enter');
+          // Seed clips are 0–400 ms then 400–800 ms. A slow poll can pause inside "two".
+          await audio.evaluate((el: HTMLMediaElement) => {
+            el.currentTime = 0.2;
+          });
+          await expect(page.getByText('00:00:00.200', { exact: true }).first()).toBeVisible();
           await go(first);
           await press('ControlOrMeta+Shift+s');
           await expect(cards).toHaveCount(3);

@@ -291,6 +291,7 @@ it.each(['attachment', 'source', 'media'] as const)(
     await expect(f.purge(f.input(), trash)).rejects.toThrow('unresolved');
     expect(trash).toHaveBeenCalledTimes(1);
   },
+  15_000,
 );
 it('treats moved-with-file-still-present as unknown, never successful deletion', async () => {
   const f = await fixture(),

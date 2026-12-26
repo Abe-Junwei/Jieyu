@@ -325,6 +325,35 @@ it('keeps a disabled reason readable and navigable without executing, then resto
   trigger.remove();
 });
 
+it('keeps a keyboard-opened submenu until the pointer actually moves', async () => {
+  render(
+    <ContextMenu
+      x={5}
+      y={5}
+      onClose={vi.fn()}
+      items={[
+        { label: 'Forms', children: [{ label: 'Form child' }] },
+        { label: 'People', children: [{ label: 'Person child' }] },
+      ]}
+    />,
+  );
+  const forms = screen.getByRole('menuitem', { name: 'Forms' });
+  forms.focus();
+  fireEvent.keyDown(forms, { key: 'ArrowRight' });
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Form child' })),
+  );
+  fireEvent.mouseEnter(screen.getByRole('menuitem', { name: 'People' }));
+  expect(screen.getByRole('menuitem', { name: 'Form child' })).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'Person child' })).toBeNull();
+  const people = screen.getByRole('menuitem', { name: 'People' });
+  const move = (movementX: number) => fireEvent.mouseMove(people, { movementX, movementY: 0 });
+  move(0);
+  expect(screen.getByRole('menuitem', { name: 'Form child' })).toBeTruthy();
+  move(4);
+  expect(screen.getByRole('menuitem', { name: 'Person child' })).toBeTruthy();
+});
+
 it('opens submenus with the keyboard and Escape returns to the parent before closing', async () => {
   const close = vi.fn();
   render(

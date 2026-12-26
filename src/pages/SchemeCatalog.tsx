@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { RulePanel, RuleActions } from './RulePanel';
 import { QingEmpty } from '../components/QingEmpty';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
@@ -25,8 +24,7 @@ export function SchemeCatalog({
   const schemes = model.schemes?.filter((s) => s.languageId === language.id);
 
   const source = schemes.find((s) => s.id === selected) ?? schemes[0];
-  const enabled =
-    featureFlags.desktopProjectInfoLayoutEnabled && featureFlags.desktopOrthographyRulesEnabled;
+  const enabled = true;
   if (enabled && source && context.editing.startsWith('rules'))
     return <RulePanel {...{ source, context, schemes }} />;
   const empty =

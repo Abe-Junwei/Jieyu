@@ -1,7 +1,6 @@
 import { createElement } from 'react';
 import { InterlocutorPicker } from './InterlocutorPicker';
 import type { AssignmentChange, AssignmentUnit } from '../desktop/speakerAssignmentBasis';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { ContextMenuItem } from '../components/ContextMenu';
 import { t, tf, type Locale } from '../i18n';
 
@@ -83,7 +82,7 @@ export function transcriptionSpeakerMenuItem(
   locale: Locale,
   speakers: TranscriptionSpeakerMenu,
 ): ContextMenuItem {
-  if (featureFlags.desktopInterlocutorsEnabled && speakers.recipients?.apply) {
+  if (speakers.recipients?.apply) {
     const section = (recipient: boolean): ContextMenuItem => {
       const label = t(
         locale,
@@ -140,52 +139,38 @@ export function transcriptionSpeakerMenuItem(
       : t(locale, 'app.desktopTranscription.menuNothingToClear'),
     onClick: speakers.onClear,
   };
-  if (featureFlags.desktopLayerRecordsEnabled) {
-    const { recipients } = speakers;
-    const assign = t(locale, 'app.desktopTranscription.assignInterlocutor');
-    return {
-      label: t(locale, 'app.desktopTranscription.interlocutor'),
-      disabled: !!speakers.disabledReason,
-      disabledReason: speakers.disabledReason,
-      separatorBefore: true,
-      children: [
-        {
-          label: t(locale, 'app.desktopTranscription.segmentSpeaker'),
-          children: [
-            { label: assign, disabled: assignments.length === 0, children: assignments },
-            clearSpeaker,
-          ],
-        },
-        {
-          label: t(locale, 'workspace.annotation.addressee'),
-          disabled: !recipients,
-          ...(recipients && {
-            children: [
-              {
-                label: assign,
-                children: recipientItems(locale, recipients, roster),
-              },
-              {
-                label: t(locale, 'app.desktopTranscription.speakerClear'),
-                disabled: !recipients.active,
-                onClick: () => recipients.scope(null),
-              },
-            ],
-          }),
-        },
-      ],
-    };
-  }
+  const { recipients } = speakers;
+  const assign = t(locale, 'app.desktopTranscription.assignInterlocutor');
   return {
-    label: t(
-      locale,
-      speakers.owningSegment
-        ? 'app.desktopTranscription.menuSegmentSpeakers'
-        : 'app.desktopTranscription.contextSpeakers',
-    ),
+    label: t(locale, 'app.desktopTranscription.interlocutor'),
     disabled: !!speakers.disabledReason,
     disabledReason: speakers.disabledReason,
-    children: [...assignments, clearSpeaker],
     separatorBefore: true,
+    children: [
+      {
+        label: t(locale, 'app.desktopTranscription.segmentSpeaker'),
+        children: [
+          { label: assign, disabled: assignments.length === 0, children: assignments },
+          clearSpeaker,
+        ],
+      },
+      {
+        label: t(locale, 'workspace.annotation.addressee'),
+        disabled: !recipients,
+        ...(recipients && {
+          children: [
+            {
+              label: assign,
+              children: recipientItems(locale, recipients, roster),
+            },
+            {
+              label: t(locale, 'app.desktopTranscription.speakerClear'),
+              disabled: !recipients.active,
+              onClick: () => recipients.scope(null),
+            },
+          ],
+        }),
+      },
+    ],
   };
 }

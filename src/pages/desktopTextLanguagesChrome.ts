@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { TextLanguageRange } from '../app/desktopProjectReadPageAccess';
 import type { ContextMenuItem } from '../components/ContextMenu';
 import type { DisplayLanguageRange } from '../components/TimelineSegmentLanguages';
@@ -28,7 +27,7 @@ export function paintTextLanguages(
         ? (shown.get(range.languageId) ?? paths.get(range.languageId)?.path ?? range.languageId)
         : t(locale, 'app.desktopTranscription.languageReview'),
     })) as DisplayLanguageRange[],
-    ...(textLayerId && (featureFlags.desktopTextLanguagesEnabled || ranges?.length)
+    ...(textLayerId
       ? {
           onOpenLanguages: () =>
             before(
@@ -63,7 +62,7 @@ export function textLanguageMenuItems(
   before: (go: () => void) => void,
 ): ContextMenuItem[] {
   const out: ContextMenuItem[] = [];
-  if (featureFlags.desktopTextLanguagesEnabled && !readOnly)
+  if (!readOnly)
     out.push({
       label: t(locale, 'app.desktopTranscription.languageMark'),
       disabled: !selection,

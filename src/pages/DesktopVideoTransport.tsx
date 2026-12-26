@@ -25,7 +25,7 @@ export function DesktopVideoTransport({
   canFullscreen: boolean;
 }) {
   const time = useTranscriptionPlaybackClock();
-  const looping = p.scopedControls ? p.rangeMode === 'loop' : p.loop;
+  const looping = p.rangeMode === 'loop';
   return (
     <div className="desktop-video-transport" data-testid="desktop-video-transport">
       <input
@@ -91,18 +91,11 @@ export function DesktopVideoTransport({
             disabled={disabled}
           />
           <IconTipButton
-            label={t(
-              locale,
-              p.scopedControls
-                ? 'transcription.video.loop'
-                : p.loop
-                  ? 'transcription.wave.toolbar.globalLoopOff'
-                  : 'transcription.wave.toolbar.globalLoopOn',
-            )}
+            label={t(locale, 'transcription.video.loop')}
             className={`desktop-tx-icon${looping ? ' is-on' : ''}`}
             aria-pressed={looping}
-            disabled={disabled || (p.scopedControls && !p.selectionRange)}
-            onClick={p.scopedControls ? p.toggleRangeLoop : () => p.setLoop(!p.loop)}
+            disabled={disabled || !p.selectionRange}
+            onClick={p.toggleRangeLoop}
           >
             <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_INLINE} />
           </IconTipButton>

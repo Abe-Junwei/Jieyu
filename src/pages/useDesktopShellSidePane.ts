@@ -12,7 +12,6 @@ import {
   type CSSProperties,
 } from 'react';
 import { useLocation } from 'react-router-dom';
-import { featureFlags } from '../ai/config/featureFlags';
 import { readOpenProjectSession, subscribeOpenProjectSession } from '../desktop/openProjectSession';
 import { usePanelAutoCollapse } from '~/hooks/panel/usePanelAutoCollapse';
 import { usePanelResize } from '~/hooks/panel/usePanelResize';
@@ -50,8 +49,7 @@ export function useDesktopShellSidePane() {
   // Packaged/dev entry is `/desktop-project`; `/` is the rail Home link. Both must hide the pane.
   const hideSidePane = isDesktopFolderHomePath(location.pathname) && !dashboardContextPane;
   const isTranscriptionRoute = isTranscriptionWorkspacePathname(location.pathname);
-  const desktopContextPane =
-    isTranscriptionRoute && featureFlags.desktopTranscriptionWorkspaceEnabled;
+  const desktopContextPane = isTranscriptionRoute;
   const shellBodyRef = useRef<HTMLDivElement | null>(null);
   const shellDragCleanupRef = useRef<(() => void) | null>(null);
   const [dockedCollapsed, setDockedCollapsed] = useState(
@@ -65,7 +63,7 @@ export function useDesktopShellSidePane() {
   const isSidePaneCollapsed = overlay ? overlayCollapsed : dockedCollapsed;
   const setIsSidePaneCollapsed = overlay ? setOverlayCollapsed : setDockedCollapsed;
   useLayoutEffect(() => {
-    if (desktopContextPane && featureFlags.desktopInterlocutorsEnabled) {
+    if (desktopContextPane) {
       const reveal = () => setIsSidePaneCollapsed(false);
       window.addEventListener('jieyu:show-conflicts', reveal);
       return () => window.removeEventListener('jieyu:show-conflicts', reveal);

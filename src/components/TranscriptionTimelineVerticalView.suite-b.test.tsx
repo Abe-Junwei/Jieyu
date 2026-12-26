@@ -833,7 +833,6 @@ describe('TranscriptionTimelineVerticalView', () => {
     expect(mockShowToast).toHaveBeenCalledWith(
       expect.stringContaining('没有可对齐的语段'),
       'error',
-      8000,
     );
     expect(saveSegmentContentForLayer).not.toHaveBeenCalled();
     expect(saveUnitLayerText).not.toHaveBeenCalled();

@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { expect, it } from 'vitest';
 import {
   filterSegments,
@@ -398,47 +397,38 @@ it('counts each addressed segment once and intersects the two roles', () => {
 });
 
 it('counts roots only for interlocutors and preserves the entire visible write scope', () => {
-  const before = featureFlags.desktopInterlocutorsEnabled;
-  try {
-    const root = unit({ id: 'a', text: 'root', speakerId: 'ada', recipientIds: ['b'] });
-    const units = [
-      { ...root, id: 'c', parentUnitId: 'b', text: 'child' },
-      { ...root, id: 'b', parentUnitId: 'a', text: 'child' },
-      root,
-      unit({ id: 'other', text: '' }),
-    ];
-    const criteria = {
-      layers: null,
-      query: '',
-      speakers: ['ada'],
-      recipients: ['b'],
-      certainty: null,
-      notes: null,
-    };
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
-    expect(speakerSegmentCounts({ layers, units }).get('ada')).toBe(1);
-    expect(recipientSegmentCounts({ layers, units }).get('b')).toBe(1);
-    const result = run({ units, criteria });
-    expect(result).toMatchObject({
-      hitCount: 1,
-      totalCount: 2,
-      titleCount: 1,
-      matchedUnitIds: ['a', 'b', 'c'],
-      shownUnitIds: ['a', 'b', 'c'],
-    });
-    expect(result.groups[0]?.count).toBe(1);
-    expect(run({ units, criteria: { ...criteria, query: 'child' } })).toMatchObject({
-      hitCount: 1,
-      shownUnitIds: ['b', 'c'],
-    });
-    expect(
-      run({ units, criteria: { ...criteria, speakers: null, recipients: null, query: 'child' } })
-        .hitCount,
-    ).toBe(2);
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: false });
-    expect(speakerSegmentCounts({ layers, units }).get('ada')).toBe(3);
-    expect(run({ units, criteria: { ...criteria, recipients: null } }).hitCount).toBe(3);
-  } finally {
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: before });
-  }
+  const root = unit({ id: 'a', text: 'root', speakerId: 'ada', recipientIds: ['b'] });
+  const units = [
+    { ...root, id: 'c', parentUnitId: 'b', text: 'child' },
+    { ...root, id: 'b', parentUnitId: 'a', text: 'child' },
+    root,
+    unit({ id: 'other', text: '' }),
+  ];
+  const criteria = {
+    layers: null,
+    query: '',
+    speakers: ['ada'],
+    recipients: ['b'],
+    certainty: null,
+    notes: null,
+  };
+  expect(speakerSegmentCounts({ layers, units }).get('ada')).toBe(1);
+  expect(recipientSegmentCounts({ layers, units }).get('b')).toBe(1);
+  const result = run({ units, criteria });
+  expect(result).toMatchObject({
+    hitCount: 1,
+    totalCount: 2,
+    titleCount: 1,
+    matchedUnitIds: ['a', 'b', 'c'],
+    shownUnitIds: ['a', 'b', 'c'],
+  });
+  expect(result.groups[0]?.count).toBe(1);
+  expect(run({ units, criteria: { ...criteria, query: 'child' } })).toMatchObject({
+    hitCount: 1,
+    shownUnitIds: ['b', 'c'],
+  });
+  expect(
+    run({ units, criteria: { ...criteria, speakers: null, recipients: null, query: 'child' } })
+      .hitCount,
+  ).toBe(2);
 });

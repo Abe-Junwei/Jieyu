@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { DesktopUnavailable } from '../components/DesktopRoute';
@@ -40,8 +39,7 @@ function DashboardHome({ host }: { host: DesktopReadHost }) {
     [navigate],
   );
   const sidebar = useDesktopProjectSidebarController(host, session, opened);
-  const info =
-    featureFlags.desktopProjectInfoTabsEnabled && sidebar.info && !!sidebar.overview.data;
+  const info = sidebar.info && !!sidebar.overview.data;
   return (
     <ProjectHistorySession
       host={host}

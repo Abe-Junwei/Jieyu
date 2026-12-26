@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { bindingChanges } from './languageDirectoryOptions';
 import { SchemeEditor, schemeCaption } from './SchemeEditor';
 import { CharacterList } from './OrthographyCharacterList';
@@ -6,8 +5,6 @@ import { FormGrid, FormDeleteConfirmation } from '../components/ui/FormLayout';
 import { FormDisclosure, FormDisclosureState } from '../components/ui/FormDisclosure';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { fieldLabel } from './LanguageProfileField';
-import { PanelButton } from '../components/ui/PanelButton';
-
 import { t, tf, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
 export function DesktopSchemes({
@@ -26,7 +23,6 @@ export function DesktopSchemes({
   saving,
 }: DirectoryContext & { selected: string; select: (id: string) => void }) {
   const locale = useLocale();
-  const modern = featureFlags.desktopProjectInfoLayoutEnabled;
   const snapshot = model.snapshot!;
   const bindings = bindingChanges(model, language.id);
   const schemes = model.schemes.filter((s) => s.languageId === language.id);
@@ -51,7 +47,7 @@ export function DesktopSchemes({
           inUse ? 'app.directory.schemeInUse' : 'app.directory.removeSchemeHint',
         )}
         confirm={t(locale, 'app.directory.removeScheme')}
-        blocked={inUse && modern ? 'referenced' : !!inUse}
+        blocked={inUse ? 'referenced' : false}
         onCancel={() => edit('', '[data-remove-scheme]')}
         onConfirm={() =>
           run(async (operationId) => {
@@ -74,7 +70,7 @@ export function DesktopSchemes({
   if (!scheme && editing !== 'new') return null;
   const editor = (
     <SchemeEditor
-      compact={modern && !!scheme}
+      compact={!!scheme}
       key={scheme?.id ?? 'new'}
       {...(scheme ? { onDirty: model.setRecordOpen } : {})}
       label={label}
@@ -106,36 +102,11 @@ export function DesktopSchemes({
           return { schemeId: scheme.id };
         });
       }}
-      removal={(dirty) =>
-        scheme &&
-        !modern && (
-          <div className="scheme-removal">
-            {inUse ? (
-              <p>{t(locale, 'app.directory.schemeInUse')}</p>
-            ) : (
-              <>
-                {dirty && <p>{t(locale, 'app.directory.schemeSaveBeforeRemove')}</p>}
-                <PanelButton
-                  variant="ghost"
-                  data-remove-scheme
-                  disabled={dirty}
-                  onClick={() => edit('removeScheme')}
-                >
-                  {t(locale, 'app.directory.delete')}
-                </PanelButton>
-              </>
-            )}
-          </div>
-        )
-      }
+      removal={() => null}
     />
   );
   if (!scheme)
-    return modern ? (
-      <FormDisclosureState.Provider value={null}>{editor}</FormDisclosureState.Provider>
-    ) : (
-      editor
-    );
+    return <FormDisclosureState.Provider value={null}>{editor}</FormDisclosureState.Provider>;
   const fields = scheme.fields ?? {};
   const property = (title: string, value: string) => (
     <dl key={title}>
@@ -146,18 +117,16 @@ export function DesktopSchemes({
   const show = (key: keyof typeof fields) =>
     fields[key]
       ? property(fieldLabel(locale, key), caption(key, fields[key]))
-      : modern
-        ? property(fieldLabel(locale, key), '—')
-        : null;
+      : property(fieldLabel(locale, key), '—');
   const example = fields.characters && (
-    <FormDisclosure title={t(locale, 'app.info.example')} initial={modern}>
+    <FormDisclosure title={t(locale, 'app.info.example')} initial>
       <div className="scheme-example">
         <CharacterList
           key={scheme.id}
           characters={fields.characters}
           order={fields.collation ?? ''}
           variants={fields.variantGroups ?? ''}
-          font={featureFlags.desktopOrthographyRulesEnabled ? (fields.font ?? '') : ''}
+          font={fields.font ?? ''}
         />
       </div>
     </FormDisclosure>
@@ -197,21 +166,9 @@ export function DesktopSchemes({
           {show('normalization')}
           {show('font')}
         </FormGrid>
-        {!modern && example}
       </div>
       {editor}
-      {modern && example}
-      {modern && !featureFlags.desktopOrthographyRulesEnabled && scheme && !editing && (
-        <PanelButton
-          className="detail-end-action"
-          variant="danger-subtle"
-          data-remove-scheme
-          disabled={model.recordOpen}
-          onClick={() => edit('removeScheme')}
-        >
-          {t(locale, 'app.directory.removeScheme')}
-        </PanelButton>
-      )}
+      {example}
     </>
   );
 }

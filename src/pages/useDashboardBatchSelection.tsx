@@ -1,6 +1,5 @@
 import { useToast } from '../contexts/ToastContext';
 import { useCallback, useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, tf, useLocale } from '../i18n';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -57,8 +56,6 @@ export function useDashboardBatchSelection({
   }, []);
   if (selected.scope !== scope) setSelected({ scope, ids: new Set() });
   if (draft && draft.sessionId !== sessionId) setDraft(null);
-  if (!featureFlags.desktopParticipantsEnabled || !featureFlags.desktopFieldworkPanelsEnabled)
-    return { selection: undefined, button: null, dialog: null, notice: null };
   const chosen = selected.ids.size === 0 ? [] : select(selected.ids);
   // Never turn a stale selection into an edit of just the surviving subset.
   const incomplete = selected.ids.size !== chosen.length;

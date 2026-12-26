@@ -291,6 +291,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         // Missing old bytes must not block alignment against a verified replacement.
         if (damaged === 'missing') rmSync(managed);
         else writeFileSync(managed, 'damaged again before alignment');
+        await expect(
+          page.getByRole('button', {
+            name: zh ? '关联新录音…' : 'Link new recording…',
+            exact: true,
+          }),
+        ).toBeVisible();
         await sourceAction();
         dialog = page.getByRole('dialog');
         await dialog.getByRole('radio', { name: /Noise-reduced version/ }).check();

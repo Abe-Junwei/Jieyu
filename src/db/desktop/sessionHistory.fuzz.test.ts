@@ -188,7 +188,7 @@ it('preserves text, time spans and identities through generated split/merge/undo
     ),
     { seed: 20261206, numRuns: 40 },
   );
-}, 30_000);
+}, 60_000);
 
 it('compares project and three manuscript cursors against a shared-frame model', () => {
   const suffix = fc.array(

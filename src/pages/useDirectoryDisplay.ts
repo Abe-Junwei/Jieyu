@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { languageDisplayFor, languageDisplayNames } from '../desktop/languageDisplay';
 import { t, useLocale } from '../i18n';
 import { dashboardTitle } from './desktopDashboardDisplay';
@@ -8,7 +7,6 @@ import type { DirectoryContext } from './projectDirectoryTypes';
 export function useDirectoryDisplay({ model, language }: DirectoryContext, registeredName: string) {
   const locale = useLocale();
   const [draft, setDraft] = useState<string>();
-  if (!featureFlags.desktopLanguageDisplayEnabled) return;
   const languageId = language.id;
   const nodes = model.nodes.map((node) => ({
     id: node.id,

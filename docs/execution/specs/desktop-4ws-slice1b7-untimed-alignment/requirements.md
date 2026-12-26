@@ -62,7 +62,7 @@ source_of_truth: desktop-4ws-slice1b7-untimed-alignment-spec
 
 ## 5. 风险与依赖
 
-沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。desktopTranscriptionUntimedEnabled 的默认值决定与清理条件见[完成门](tasks.md#完成门)。持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。[#584](https://github.com/Abe-Junwei/Jieyu/issues/584) 已关闭，开关退出后按 ADR-0051 清理规格。
+沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md)。无录音文稿已随默认构建开放。持久 payload／回执／exchange 先审计，需升版则同批 ADR／消费者／拒旧测试，不因列已存在而免审。[#584](https://github.com/Abe-Junwei/Jieyu/issues/584) 已关闭，规格退出按 ADR-0051。
 
 
 ### 手测补充：正文居中与元数据反馈（2026-12-01）

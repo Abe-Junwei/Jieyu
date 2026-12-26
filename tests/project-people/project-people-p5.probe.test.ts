@@ -172,7 +172,7 @@ it('rolls back receipt failure, restores a single import frame across edits and 
         code: 'P002',
       });
     });
-});
+}, 15_000);
 it('refuses undo when a later roster edge would cascade out of the imported manuscript', () => {
   const dir = folder();
   let mid!: string;

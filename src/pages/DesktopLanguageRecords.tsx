@@ -1,7 +1,6 @@
 import { updateSummary } from './projectInfoScroll';
 import { languageUsageSummary } from './languageUsageSummary';
 import { researchFields } from './LanguageProfileField';
-import { featureFlags } from '../ai/config/featureFlags';
 import { InfoSummary } from './ProjectInfoDetails';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
 import { ObservationEditor } from './ObservationEditor';
@@ -21,7 +20,6 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const { language, label, editing, edit, save } = context;
   const locale = useLocale();
   const records = language.profile?.observations ?? emptyRecords;
-  const inline = featureFlags.desktopProjectInfoLayoutEnabled;
   const prefix = useId();
   const [version, reset] = useState(0);
   const previous = useRef(editing);
@@ -38,19 +36,19 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
     const changed = previous.current;
     previous.current = editing;
     if (editing) {
-      if (inline && !changed && restore.current) {
+      if (!changed && restore.current) {
         const form = document.getElementById(prefix + restore.current.kind);
         form?.querySelector('input')?.focus({ preventScroll: true });
         form?.querySelector('.dialog-field')?.scrollIntoView?.({ block: 'nearest' });
       }
-      if (inline && !changed && researchOpen.current)
+      if (!changed && researchOpen.current)
         document
           .getElementById(prefix + 'research')
           ?.querySelector<HTMLElement>('textarea,select,input:not([type="hidden"])')
           ?.focus();
       return;
     }
-    if (inline && changed) reset((v) => v + 1);
+    if (changed) reset((v) => v + 1);
     if (researchOpen.current) {
       researchOpen.current = false;
       const button = document.getElementById('research-edit');
@@ -75,13 +73,13 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
       scroll.scrollTop = top;
       // Restore the sticky summary before scrollIntoView measures the row.
       // Waiting for the scroll event would measure against the expanded heading.
-      if (inline) updateSummary(scroll);
+      updateSummary(scroll);
     }
     const table = button?.closest('.metric-scroll');
     if (table) table.scrollLeft = left;
     button?.focus({ preventScroll: true });
     button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [editing, records, intent, inline, prefix]);
+  }, [editing, records, intent, prefix]);
 
   const record = records.find((r) => r.id === editing);
   const kind = record?.kind ?? (editing as Metric);
@@ -123,17 +121,6 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         <DirectoryFooter cancel={() => edit('')} title={t(locale, 'app.directory.delete')} />
       </form>
     );
-  if (!inline && editing === 'research')
-    return (
-      <>
-        <h2>{t(locale, 'app.directory.research')}</h2>
-        <ProfileFields context={context} research />
-      </>
-    );
-  if (editing && !inline) return <ObservationEditor {...{ context, kind, record, intent }} />;
-  const roles = (['objectLanguages', 'workingLanguages'] as const).filter((role) =>
-    context.model.snapshot?.[role].some((row) => row.languageId === language.id),
-  );
   const hasResearch = researchFields.some((key) => {
     const raw = language.profile?.fields[key];
     if (!raw?.trim()) return false;
@@ -143,18 +130,13 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
   const domains = JSON.parse(language.profile?.fields.domains_json ?? '[]') as string[];
   return (
     <>
-      <div className={inline ? 'info-title' : 'directory-title'}>
-        <h2>{inline ? label : t(locale, 'app.directory.usage')}</h2>
-        {inline ? (
-          <InfoSummary rows={languageUsageSummary(locale, records)} />
-        ) : (
-          <p>{[label, ...roles.map((role) => t(locale, `app.workspace.${role}`))].join(' · ')}</p>
-        )}
+      <div className="info-title">
+        <h2>{label}</h2>
+        <InfoSummary rows={languageUsageSummary(locale, records)} />
       </div>
       <div className="directory-groups">
         {(Object.keys(columns) as Metric[]).map((k) => {
           const rows = records.filter((r) => r.kind === k);
-          const years = new Set(rows.flatMap((r) => (r.year == null ? [] : [r.year]))).size;
           const count = tf(locale, 'app.info.records', { count: rows.length });
           return (
             <DirectoryDisclosure
@@ -163,13 +145,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
               title={t(locale, `app.directory.${k}`)}
               caption={rows.length ? count : ''}
             >
-              {!inline && rows.length > 0 && (
-                <span>
-                  {count}
-                  {years > 0 && ' · ' + tf(locale, 'app.info.years', { count: years })}
-                </span>
-              )}
-              {inline && kind === k ? (
+              {kind === k ? (
                 <ObservationEditor
                   key={version}
                   context={context}
@@ -203,7 +179,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           title={t(locale, 'app.directory.research')}
           caption={new Intl.ListFormat(locale, { style: 'narrow' }).format(domains)}
         >
-          {inline && (!hasResearch || editing === 'research') ? (
+          {!hasResearch || editing === 'research' ? (
             <fieldset className="directory-fields" disabled={!!editing && editing !== 'research'}>
               <ProfileFields
                 key={version}
@@ -231,7 +207,7 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
           )}
         </DirectoryDisclosure>
       </div>
-      {inline && !!editing && (
+      {!!editing && (
         <FormActionBar
           form={prefix + (record?.kind ?? editing)}
           disabled={context.saving}

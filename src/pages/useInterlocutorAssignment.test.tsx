@@ -1,24 +1,12 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { featureFlags } from '../ai/config/featureFlags';
+import { afterEach, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../contexts/ToastContext';
 import { useDesktopTranscriptionSpeakerController } from './useDesktopTranscriptionSpeakerController';
 import type { AssignmentChange } from '../desktop/speakerAssignmentBasis';
 
-const saved = {
-  desktopInterlocutorsEnabled: featureFlags.desktopInterlocutorsEnabled,
-  desktopTranscriptionBatchEditingEnabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
-};
-beforeEach(() => {
-  Object.assign(featureFlags, {
-    desktopInterlocutorsEnabled: true,
-    desktopTranscriptionBatchEditingEnabled: true,
-  });
-});
 afterEach(() => {
   cleanup();
-  Object.assign(featureFlags, saved);
 });
 type Args = Record<string, unknown>;
 function setup(

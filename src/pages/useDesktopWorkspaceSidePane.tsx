@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { SelectedInterlocutors } from './SelectedInterlocutors';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useRegisterAppSidePane } from '../contexts/AppSidePaneContext';
@@ -118,21 +117,15 @@ export function useDesktopWorkspaceSidePane(input: {
   const locating = Boolean(conflict);
   const selectedIds = selection.selectedUnitIds;
   // Only the batch controls need live assignment callbacks while a draft changes.
-  const batchChrome =
-    featureFlags.desktopInterlocutorsEnabled &&
-    featureFlags.desktopTranscriptionBatchEditingEnabled &&
-    selectedIds.length > 1
-      ? laneChrome
-      : null;
+  const batchChrome = selectedIds.length > 1 ? laneChrome : null;
   useEffect(() => {
     if (locating) window.dispatchEvent(new Event('jieyu:show-conflicts'));
   }, [locating]);
   const manuscriptList = useMemo(() => {
-    const filterSpeakers = [...(menu?.recent ?? []), ...(menu?.rest ?? [])].map((person) =>
-      featureFlags.desktopInterlocutorsEnabled
-        ? { ...person, name: nameOf(person.id) || person.name }
-        : person,
-    );
+    const filterSpeakers = [...(menu?.recent ?? []), ...(menu?.rest ?? [])].map((person) => ({
+      ...person,
+      name: nameOf(person.id) || person.name,
+    }));
     return (
       <DesktopTranscriptionSidePane
         locale={locale}

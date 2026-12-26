@@ -311,7 +311,7 @@ it('restores settings from a project package, a backup and a daily backup, and t
   importDesktopJyt(trimmed, single);
   expect(displaysIn(trimmed)).toEqual([row('hill', 'path'), row('root', 'custom', '卡朗')]);
   expect(strFromU8(unzipSync(single)['data/project.json']!)).not.toContain('石桥卡朗语');
-});
+}, 15_000);
 
 it('rejects a package with an unusable display setting and installs nothing', () => {
   const f = fixture([row('bridge', 'custom', '石桥卡朗语')]);

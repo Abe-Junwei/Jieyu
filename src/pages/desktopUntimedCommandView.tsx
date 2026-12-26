@@ -2,7 +2,6 @@ import { IconTipButton } from '../components/ui/IconTip';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { DesktopTranscriptionDocumentActions } from './DesktopTranscriptionDocumentActions';
-import { featureFlags } from '../ai/config/featureFlags';
 import { t, type Locale } from '../i18n';
 import { DesktopUntimedPasteDialog } from './DesktopUntimedPasteDialog';
 import type { UntimedCommandOffer } from './desktopUntimedCommandContext';
@@ -41,45 +40,44 @@ export function untimedCommandView({
   retryNext: () => void;
 }) {
   return {
-    controls:
-      featureFlags.desktopTranscriptionUntimedEnabled && input.model?.manuscriptId ? (
-        <div
-          className="desktop-tx-document-actions"
-          role="group"
-          aria-label={t(input.locale, 'app.desktopTranscription.manuscriptMenu')}
-        >
-          <DesktopTranscriptionDocumentActions
-            locale={input.locale}
-            disabled={busy || frozen}
-            onNew={() => void ask('new')}
-            {...(input.hasAudio === undefined ? {} : { hasAudio: input.hasAudio })}
-            {...(input.attachRecording ? { onAttach: input.attachRecording } : {})}
-            {...(input.detachRecording ? { onDetach: input.detachRecording } : {})}
-          />
-          {owns && input.textWorkflow !== false ? (
-            <>
+    controls: input.model?.manuscriptId ? (
+      <div
+        className="desktop-tx-document-actions"
+        role="group"
+        aria-label={t(input.locale, 'app.desktopTranscription.manuscriptMenu')}
+      >
+        <DesktopTranscriptionDocumentActions
+          locale={input.locale}
+          disabled={busy || frozen}
+          onNew={() => void ask('new')}
+          {...(input.hasAudio === undefined ? {} : { hasAudio: input.hasAudio })}
+          {...(input.attachRecording ? { onAttach: input.attachRecording } : {})}
+          {...(input.detachRecording ? { onDetach: input.detachRecording } : {})}
+        />
+        {owns && input.textWorkflow !== false ? (
+          <>
+            <IconTipButton
+              className="desktop-tx-icon"
+              label={t(input.locale, 'app.desktopTranscription.pasteText')}
+              disabled={busy || frozen}
+              onClick={() => void ask('paste')}
+            >
+              <JieyuIcon name="ClipboardPaste" className={JIEYU_ICON_INLINE} />
+            </IconTipButton>
+            {input.hasAudio && input.textWorkflow !== true ? null : (
               <IconTipButton
                 className="desktop-tx-icon"
-                label={t(input.locale, 'app.desktopTranscription.pasteText')}
+                label={t(input.locale, 'app.desktopTranscription.addUntimed')}
                 disabled={busy || frozen}
-                onClick={() => void ask('paste')}
+                onClick={() => void ask('add')}
               >
-                <JieyuIcon name="ClipboardPaste" className={JIEYU_ICON_INLINE} />
+                <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
               </IconTipButton>
-              {input.hasAudio && input.textWorkflow !== true ? null : (
-                <IconTipButton
-                  className="desktop-tx-icon"
-                  label={t(input.locale, 'app.desktopTranscription.addUntimed')}
-                  disabled={busy || frozen}
-                  onClick={() => void ask('add')}
-                >
-                  <JieyuIcon name="Plus" className={JIEYU_ICON_INLINE} />
-                </IconTipButton>
-              )}
-            </>
-          ) : null}
-        </div>
-      ) : null,
+            )}
+          </>
+        ) : null}
+      </div>
+    ) : null,
     notice: (
       <>
         {error && !currentOffer ? (

@@ -11,7 +11,6 @@ import {
   chosenSessionId,
   clipLayer,
 } from './project-flow.fixtures';
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`row polish typography, speaker capacity and editing readback ${locale}`, async () => {
@@ -205,9 +204,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(note).toBeHidden();
         await expect(card).toHaveAttribute(
           'aria-label',
-          batchInterlocutorsEnabled
-            ? `${locale === 'zh-CN' ? '说话人' : 'Speaker'} · Kala · P001\n${text}`
-            : `Kala\n${text}`,
+          `${locale === 'zh-CN' ? '说话人' : 'Speaker'} · Kala · P001\n${text}`,
         );
         await page.screenshot({
           path: test.info().outputPath(`row-${locale}-${palette}-${theme}-compact.png`),

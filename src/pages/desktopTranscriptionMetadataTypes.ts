@@ -59,7 +59,6 @@ export interface TranscriptionMetadataInput {
     }[];
   }[];
   refresh: () => Promise<unknown>;
-  enabled: boolean;
   roster?: readonly {
     id: string;
     name: string;

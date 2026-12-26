@@ -3,7 +3,7 @@ title: desktop-video-annotation design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-25
 source_of_truth: desktop-video-annotation-spec
 depends_on:
   - ./requirements.md
@@ -105,7 +105,7 @@ depends_on:
 
 ## 5. Feature flag
 
-无音轨建稿与逐帧分别默认开启，构建时可将 `VITE_DESKTOP_SILENT_VIDEO_ENABLED` 或 `VITE_DESKTOP_VIDEO_FRAMES_ENABLED` 设为 0 关闭。未指定分项时沿用显式的 `VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED`，该旧开关同时控制兼容副本和交换，未配置时这两项仍关闭。现有 `desktopVideoSyncV1Enabled` 继续控制有音轨视频同步界面。曾写入有效无音轨文稿的项目即使关掉新入口，仍须可打开并完整读回；不以开关回退磁盘格式。同摘要复用保留已绑定的无音轨资格，历史恢复验证文件摘要并沿用视频时长。稿件或待对齐来源引用期间禁止撤销为普通附件。
+无音轨建稿、逐帧和有音轨视频同步已随默认构建开放。`desktopVideoAnnotationEnabled` 仍默认关闭，控制兼容副本和交换。曾写入有效无音轨文稿的项目仍须可打开并完整读回。同摘要复用保留已绑定的无音轨资格，历史恢复验证文件摘要并沿用视频时长。稿件或待对齐来源引用期间禁止撤销为普通附件。
 
 ## 6. 失败模式与反馈
 

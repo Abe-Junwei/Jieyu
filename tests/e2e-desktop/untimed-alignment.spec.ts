@@ -17,7 +17,6 @@ import { openWaveformZoom,
   prepareManuscriptForm,
 } from './project-flow.fixtures';
 import { assetEmbeddedImportSubmit } from './asset-flags';
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
 import type { Unit } from '../../src/db/desktop/units';
 const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const transcription = /^(Transcription|转写)$/;
@@ -765,58 +764,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         label: 'retained point',
       });
       await page.screenshot({ path: test.info().outputPath(`1b7-retained-points-${locale}.png`) });
-    });
-  });
-}
-
-for (const locale of ['en-US', 'zh-CN'] as const) {
-  test(`1b7 flag false keeps timed editing playback and undo ${locale}`, async () => {
-    await fixture(locale, async ({ page, session }) => {
-      await page.evaluate(async (path) => {
-        const module = await import(path);
-        Reflect.set(module.featureFlags, 'desktopTranscriptionUntimedEnabled', false);
-      }, '/src/ai/config/featureFlags.ts');
-      await page.getByRole('link', { name: /^(Project|项目)$/ }).click();
-      const workspace = page.getByTestId('desktop-transcription-workspace');
-      await expect(workspace).toHaveCount(0);
-      await page.getByRole('link', { name: transcription }).click();
-      await expect(page.getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
-      // The context toggle and document menu share the Chinese label 转写稿.
-      await expect(
-        page.locator('.desktop-tx-context').getByRole('button', { name: /^(Transcripts|转写稿)$/ }),
-      ).toBeVisible();
-      await expect(workspace.locator('.desktop-tx-document-actions')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Paste text|粘贴文字)$/ })).toHaveCount(0);
-      const manuscripts = await desktopCall<{ id: string; title: Record<string, string> }[]>(
-        page,
-        session,
-        'manuscripts.list',
-        {},
-      );
-      const id = manuscripts.find((row) => row.title.und === 'Clip')!.id;
-      const layers = await desktopCall<{ id: string }[]>(page, session, 'layers.list', {
-        manuscriptId: id,
-      });
-      const layerId = layers[0]!.id,
-        before = await desktopCall<Unit[]>(page, session, 'units.list', { layerId });
-      const first = page.locator(`.timeline-annotation[data-unit-id="${before[0]!.id}"]`).first();
-      await first.click();
-      await first.click();
-      await first.locator('input').fill('flag-off edit');
-      const second = page.locator(`.timeline-annotation[data-unit-id="${before[1]!.id}"]`).first();
-      await second.click();
-      await expect
-        .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: before[0]!.id }))
-        .toMatchObject({
-          text: 'flag-off edit',
-          startMs: before[0]!.startMs,
-          endMs: before[0]!.endMs,
-        });
-      await second.focus();
-      await page.keyboard.press('ControlOrMeta+z');
-      await expect
-        .poll(() => desktopCall<Unit>(page, session, 'units.get', { id: before[0]!.id }))
-        .toMatchObject({ text: before[0]!.text });
     });
   });
 }
@@ -1894,48 +1841,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const card = page.locator(`.timeline-annotation[data-unit-id="${unit!.id}"]`).first();
       await card.click({ button: 'right' });
       await openInterlocutorAssignment(page, 'speaker');
-      if (batchInterlocutorsEnabled) {
-        await page.keyboard.press('Escape');
-        await desktopCall(page, session, 'speakers.createAndAssign', {
-          name: '掌声',
-          unitIds: [unit!.id],
-          operationId: crypto.randomUUID(),
-        });
-        await refresh();
-      } else {
-        await page.getByRole('menuitem', { name: /Create and assign|新建并指派/ }).click();
-        const dialog = page.getByRole('dialog');
-        const name = dialog.getByRole('textbox', { name: /Name|姓名/ });
-        await expect(name).toBeFocused();
-        await name.fill('掌声');
-        const geometry = await name.evaluate((n) => {
-          const c = getComputedStyle(n),
-            r = n.getBoundingClientRect(),
-            label = n.closest('label')!.getBoundingClientRect();
-          return {
-            outline: c.outlineStyle,
-            border: c.borderTopWidth,
-            shadow: c.boxShadow,
-            width: r.width,
-            labelWidth: label.width,
-            top: r.y - label.y,
-          };
-        });
-        expect(geometry.outline).toBe('none');
-        expect(geometry.border).toBe('1px');
-        expect(geometry.shadow).not.toBe('none');
-        expect(geometry.width).toBeCloseTo(geometry.labelWidth, 0);
-        expect(geometry.top).toBeGreaterThan(20);
-        await capturePanelThemes(dialog, 'create-and-assign-speaker');
-        await page.screenshot({ path: test.info().outputPath(`speaker-create-focus-${locale}.png`) });
-        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-        await page.screenshot({
-          path: test.info().outputPath(`speaker-create-focus-dark-${locale}.png`),
-        });
-        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
-        await dialog.getByRole('button', { name: /Create and assign|新建并指派/ }).click();
-        await expect(dialog).toHaveCount(0);
-      }
+      await page.keyboard.press('Escape');
+      await desktopCall(page, session, 'speakers.createAndAssign', {
+        name: '掌声',
+        unitIds: [unit!.id],
+        operationId: crypto.randomUUID(),
+      });
+      await refresh();
       await expect(card.getByTestId('speaker-name')).toHaveText('掌声');
       const speakers = await desktopCall<{ id: string; name: string }[]>(
         page,

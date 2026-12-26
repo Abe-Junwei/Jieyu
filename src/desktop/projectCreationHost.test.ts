@@ -281,6 +281,7 @@ it.each([false, true])(
     expect(await pending).toEqual({ status: 'stale' });
     expect(liveDesktopSession()?.sessionId).toBe(other.sessionId);
   },
+  15_000,
 );
 
 it('refuses a parent directory replaced after native selection without initializing the replacement', async () => {

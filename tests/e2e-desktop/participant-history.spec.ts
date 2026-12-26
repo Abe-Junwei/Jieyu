@@ -1,4 +1,4 @@
-import { participantsEnabled } from './fieldwork-flags';
+
 import { expect, test, type ElectronApplication, type Locator } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
@@ -62,7 +62,7 @@ function positions(panel: Locator) {
   });
 }
 
-if (historyUiEnabled && participantsEnabled)
+if (historyUiEnabled)
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant profiles operation history ${locale}`, async () => {
       const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

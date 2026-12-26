@@ -1,5 +1,4 @@
 import { PanelFeedback, PanelFeedbackStack } from '../components/ui/PanelFeedback';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ContextMenu } from '../components/ContextMenu';
@@ -104,11 +103,11 @@ export function DesktopDashboardProjects({
                   else void actions.open(entry);
                 })
               }
-              {...(featureFlags.desktopProjectCloseEnabled && {
+              {...{
                 menuOpen: !!menu?.openedTrigger && menu.entry.absolutePath === entry.absolutePath,
                 onMenu: (target: HTMLElement, x?: number, y?: number) =>
                   showMenu(entry, target, x, y, true),
-              })}
+              }}
               onRecover={() => leave(() => void actions.open(entry))}
             />
           ))}

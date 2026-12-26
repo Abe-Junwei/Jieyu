@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { featureFlags } from '../ai/config/featureFlags';
-import { beforeEach } from 'vitest';
 import { useState } from 'react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -9,16 +7,6 @@ import { MaterialFields } from './MaterialFields';
 import type { MaterialEdit, MaterialOptions } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 
-beforeEach(() => {
-  const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
-  Object.assign(featureFlags, {
-    desktopParticipantsEnabled: true,
-    desktopFieldworkPanelsEnabled: true,
-  });
-  return () => {
-    Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
-  };
-});
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(cleanup);
 const button = (name: string) => screen.getByRole('button', { name });
@@ -146,29 +134,6 @@ it('discards temporary people and terms without submitting a separate operation'
   expect(f.read()?.newPeople).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: /Remove.*Hills/ }));
   expect(f.read()).toBeUndefined();
-});
-
-it('keeps the roster closed without issuing reads when participant editing is disabled', () => {
-  Object.assign(featureFlags, { desktopParticipantsEnabled: false });
-  const host = {
-    desktopCall: () => {
-      throw Error('unexpected read');
-    },
-  } as unknown as DesktopReadHost;
-  render(
-    <MaterialFields
-      target={{ kind: 'asset', id: 'a' }}
-      sessionId="session"
-      revision={1}
-      generation={0}
-      host={host}
-      disabled={false}
-      initial={{ people: [], genres: [], keywords: [] }}
-      edit={undefined}
-      change={() => {}}
-    />,
-  );
-  expect(screen.queryByText('Participants')).toBeNull();
 });
 
 it('keeps manual editing available when the source roster cannot be read, then hides an empty source', async () => {

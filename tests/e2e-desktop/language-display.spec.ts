@@ -12,12 +12,8 @@ import {
   stubFolderDialog,
 } from './project-flow.fixtures';
 import type { ProjectOverview } from '../../src/db/desktop/projectOverview';
-import { languageDisplayEnabled } from './asset-flags';
-
-const enabled = languageDisplayEnabled;
 
 test('language display names persist after reopening', async () => {
-  test.skip(!enabled, 'Language display entry is off');
   test.setTimeout(120_000);
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(), 'jieyu-display-')));
   const output = path.resolve('tmp', `language-display-${randomUUID()}`);

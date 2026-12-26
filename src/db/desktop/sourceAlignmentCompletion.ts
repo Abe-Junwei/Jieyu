@@ -17,7 +17,6 @@ import { manuscriptAudioDuration } from './manuscriptMedia';
 import { planSourceAlignment } from './sourceAlignmentPlan';
 import { deleteUnitTree, insertRemovedUnit, readRemovedUnit } from './unitSpan';
 import {
-  assertInteractions,
   audioDurationMs,
   bumpLifecycle,
   projectFolder,
@@ -262,7 +261,6 @@ export function previewSourceAlignmentCompletion(
   },
   folder?: string,
 ): SourceAlignmentPreview {
-  assertInteractions();
   return readCompletionSnapshot(db, input, folder).preview;
 }
 
@@ -317,7 +315,6 @@ export function completeSourceAlignment(
   backup: SourceAlignmentBackupResult;
   undo: SourceAlignmentCompleteUndo;
 } {
-  assertInteractions();
   return db.transaction(() => {
     const { row, alignment, units, points, timeDrafts, preview } = readCompletionSnapshot(
       db,

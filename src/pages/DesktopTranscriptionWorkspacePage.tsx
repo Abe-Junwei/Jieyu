@@ -21,7 +21,6 @@ import { DesktopTranscriptionWaveBand } from './DesktopTranscriptionWaveBand';
 import { structureFilter } from './DesktopTranscriptionSegmentFilter';
 import { useDesktopSegmentFilterController } from './useDesktopSegmentFilterController';
 import { playbackUnits, transcriptionSelectionScope } from './desktopTranscriptionSpeakerFilter';
-import { featureFlags } from '../ai/config/featureFlags';
 import { speakerMenuProps } from './desktopSpeakerLanes';
 import { useTranscriptionHistory } from './useTranscriptionHistory';
 import { DesktopTranscriptionFeedback } from './DesktopTranscriptionFeedback';
@@ -86,10 +85,8 @@ function DesktopTranscriptionWorkspace() {
     [pairedStatusHost, setPairedStatusHost] = useState<HTMLDivElement | null>(null);
   const locale = useLocale();
   const navigate = useNavigate();
-  const associateAsset = featureFlags.desktopProjectAssetsV1Enabled
-    ? (unitId: string) =>
-        void navigate(`/?assetTarget=unit&assetTargetId=${encodeURIComponent(unitId)}`)
-    : undefined;
+  const associateAsset = (unitId: string) =>
+    void navigate(`/?assetTarget=unit&assetTargetId=${encodeURIComponent(unitId)}`);
   const filter = useDesktopSegmentFilterController(readDesktopProjectHost());
   const host = filter.host;
   const tierRef = useRef<HTMLDivElement | null>(null);
@@ -137,14 +134,14 @@ function DesktopTranscriptionWorkspace() {
     true;
   const audioTimeline = hasMedia && !videoOnly;
   const hasUntimed = audioTimeline && hasUntimedLayerUnit(viewModel?.layers);
-  const aligning = featureFlags.desktopTranscriptionUntimedEnabled && hasUntimed;
+  const aligning = hasUntimed;
   const { draft, outcome, openBody } = useDesktopWorkspaceTextDraft(
     read,
     oralGate,
     paired,
     locale,
     host,
-    featureFlags.desktopLocalDraftEnabled && audioTimeline && !paired && !hasUntimed,
+    audioTimeline && !paired && !hasUntimed,
   );
   const timing = useDesktopTranscriptionTiming(
     locale,
@@ -435,13 +432,11 @@ function DesktopTranscriptionWorkspace() {
     );
   return (
     <section
-      data-dense-axis={
-        (featureFlags.desktopDenseTimelineEnabled && hasMedia && !paired) || undefined
-      }
+      data-dense-axis={(hasMedia && !paired) || undefined}
       className={`desktop-tx-workspace${layerView.headerFolded ? ' is-header-folded' : ''}${layerView.compact ? ' is-compact' : ''}${hasMedia ? '' : ' is-no-audio'}${aligning ? ' is-aligning' : ''}`}
       data-testid="desktop-transcription-workspace"
     >
-      {featureFlags.desktopPairedReadingV1Enabled ? (
+      {
         <DesktopRailSubnav
           label={t(locale, 'transcription.subnav.group')}
           items={[
@@ -451,7 +446,7 @@ function DesktopTranscriptionWorkspace() {
           current={paired ? 'paired' : 'timeline'}
           onSelect={(id) => filter.leaveRef.current(() => setPaired(id === 'paired'))}
         />
-      ) : null}
+      }
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main" ref={layerView.setWorkspace}>
           {untimed.notice}
@@ -501,9 +496,7 @@ function DesktopTranscriptionWorkspace() {
                 scopeKey={viewScope}
               />
             ) : units.length === 0 && !read.model?.layerId ? (
-              featureFlags.desktopTranscriptionUntimedEnabled &&
-              read.model?.manuscriptId &&
-              read.model.layers.length === 0 ? (
+              read.model?.manuscriptId && read.model.layers.length === 0 ? (
                 <DesktopEmptyLayers
                   mode="text"
                   locale={locale}
@@ -519,12 +512,10 @@ function DesktopTranscriptionWorkspace() {
                     (read.sessionId !== null && !read.model),
                   )}
                   onImport={untimed.newRecording}
-                  {...(featureFlags.desktopTranscriptionUntimedEnabled
-                    ? {
-                        onNewText: () => void untimed.ask('new'),
-                        busy: untimed.busy,
-                      }
-                    : {})}
+                  {...{
+                    onNewText: () => void untimed.ask('new'),
+                    busy: untimed.busy,
+                  }}
                 />
               )
             ) : null}
@@ -545,11 +536,7 @@ function DesktopTranscriptionWorkspace() {
                   disabled: untimed.bodyDisabled,
                 }}
                 editRequest={untimed.editRequest}
-                onAdd={
-                  featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow
-                    ? untimed.addAfter
-                    : undefined
-                }
+                onAdd={textWorkflow ? untimed.addAfter : undefined}
                 addDisabled={untimed.addDisabled}
                 auditionRange={playback.auditionRange}
                 followHost={followHost}
@@ -636,9 +623,7 @@ function DesktopTranscriptionWorkspace() {
                 editRequest={untimed.editRequest}
                 finishBodyEditFor={finishBodyEditFor}
                 bodyDisabled={untimed.bodyDisabled}
-                {...(featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow
-                  ? { onAddUntimed: untimed.addAfter }
-                  : {})}
+                {...(textWorkflow ? { onAddUntimed: untimed.addAfter } : {})}
                 addDisabled={untimed.addDisabled}
                 {...(textWorkflow ? { onNextBody: nextBody } : {})}
                 onEditBody={draft.edit}
@@ -647,8 +632,7 @@ function DesktopTranscriptionWorkspace() {
                   // Merge already persisted the draft before taking its preview. Rewriting it on
                   // dialog focus changes updated_at and invalidates that same preview.
                   if (untimed.busy || merge.dialog !== null) return;
-                  if (featureFlags.desktopTranscriptionBatchEditingEnabled && waveMenu !== null)
-                    void draft.persistForStructure();
+                  if (waveMenu !== null) void draft.persistForStructure();
                   else void draft.commit();
                 }}
                 onPreserveBody={draft.persistForStructure}
@@ -682,9 +666,7 @@ function DesktopTranscriptionWorkspace() {
                 canMerge={merge.canMerge}
                 onMerge={(unitId) => void merge.ask(unitId)}
                 onAssignTime={timing.open}
-                {...(featureFlags.desktopTranscriptionUntimedEnabled && textWorkflow
-                  ? { onClearTime: timing.clear }
-                  : {})}
+                {...(textWorkflow ? { onClearTime: timing.clear } : {})}
                 waveStage={waveStage}
                 historyGate={history.gate}
                 onStack={history.step}
@@ -775,7 +757,7 @@ function DesktopTranscriptionWorkspace() {
         />
       )}
       {laneChrome.dialog}
-      {featureFlags.desktopInterlocutorsEnabled && read.sessionId && (
+      {read.sessionId && (
         <TranscriptionParticipants
           key={read.sessionId}
           {...{ host, read, filter, sessionId: read.sessionId, leave: filter.leaveRef.current }}

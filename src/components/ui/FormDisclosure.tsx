@@ -38,7 +38,7 @@ export function FormDisclosure({
   const store = useContext(FormDisclosureState);
   const locale = useLocale();
   const key = title;
-  const initialOpen = useRef(store?.get(key) ?? initial);
+  const [open, setOpen] = useState(() => store?.get(key) ?? initial);
   const body = useRef<HTMLDivElement>(null);
   const errors = useFormErrorCount(body);
   const summary = errors ? tf(locale, 'app.directory.errors', { count: errors }) : caption;
@@ -48,9 +48,11 @@ export function FormDisclosure({
       data-count={showCount || undefined}
       data-compact={compact}
       data-keep-caption={keepCaption || showCount || undefined}
-      open={initialOpen.current}
+      open={open}
       onToggle={(event) => {
-        store?.set(key, event.currentTarget.open);
+        const next = event.currentTarget.open;
+        setOpen(next);
+        store?.set(key, next);
       }}
     >
       <summary

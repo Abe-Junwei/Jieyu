@@ -18,10 +18,6 @@ import {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1c-4a paired reading and 1c-4b dual editing ${locale}`, async () => {
-    test.skip(
-      /^(?:0|false)$/i.test(process.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED?.trim() ?? ''),
-      'paired reading explicitly disabled',
-    );
     const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!folder) throw new Error('desktop flow fixture missing');
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-paired-reading-'));

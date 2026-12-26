@@ -9,7 +9,6 @@ import {
   checkFocusEdges,
   setFontScale,
 } from './participant-layout';
-import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantRow, ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -23,7 +22,7 @@ import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtu
 import { buildCreationTestApp } from './creation-test-app';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && participantsEnabled) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant profiles ${locale}`, async () => {
       const zh = locale === 'zh-CN';

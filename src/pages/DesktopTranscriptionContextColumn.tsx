@@ -8,7 +8,6 @@ import {
 } from './DesktopTranscriptionSegmentFilter';
 import { DesktopTranscriptionSegmentRows } from './DesktopTranscriptionSegmentRows';
 import { useEffect, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, type Locale } from '../i18n';
 import {
@@ -74,10 +73,7 @@ export function DesktopTranscriptionContextColumn(props: {
   }, [temporary, props.selectionCount]);
   const total = props.progress?.total ?? props.units.length;
   const timed = props.progress?.timed ?? props.units.filter((unit) => unit.timed !== false).length;
-  const aligning =
-    featureFlags.desktopTranscriptionUntimedEnabled &&
-    Boolean(props.durationLabel) &&
-    timed < total;
+  const aligning = Boolean(props.durationLabel) && timed < total;
   useEffect(() => {
     if (aligning) setOpen((state) => (state.layers ? state : { ...state, layers: true }));
   }, [aligning]);
@@ -155,9 +151,7 @@ export function DesktopTranscriptionContextColumn(props: {
             data-section={section.id}
           >
             <div className="desktop-tx-context__head">
-              {section.id === 'segments' && featureFlags.desktopInterlocutorsEnabled && (
-                <BackToParticipant />
-              )}
+              {section.id === 'segments' && <BackToParticipant />}
               <button
                 type="button"
                 className="desktop-tx-context__toggle"
@@ -280,7 +274,7 @@ export function DesktopTranscriptionContextColumn(props: {
           </section>
         );
       })}
-      {featureFlags.desktopTranscriptionUntimedEnabled && props.durationLabel && timed < total ? (
+      {props.durationLabel && timed < total ? (
         <section className="desktop-tx-alignment-progress">
           <h3>{t(props.locale, 'app.desktopTranscription.alignmentProgress')}</h3>
           <span>

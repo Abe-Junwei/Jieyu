@@ -1,4 +1,4 @@
-import { videoFrames, videoProxy } from './video-flags';
+import { videoProxy } from './video-flags';
 import { preferenceWindow } from './wave-scale-window';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -133,32 +133,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const panel = () => page.getByRole('region', { name: /^(Synchronized video|同步画面)$/ });
       const video = () => page.getByTestId('desktop-sync-video');
       const transport = () => page.getByTestId('desktop-video-transport');
-      const enabled = !/^(0|false)$/i.test(
-        process.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED?.trim() ?? '',
-      );
-      if (!enabled) {
-        await expect(video()).toHaveCount(0);
-        await expect(panel()).toHaveCount(0);
-        const play = page
-          .getByTestId('desktop-playback-bar')
-          .getByRole('button', { name: /^(Play|播放)$/ });
-        await expect(play).toBeEnabled();
-        await play.click();
-        await expect
-          .poll(() =>
-            page
-              .locator('audio')
-              .first()
-              .evaluate((v: HTMLAudioElement) => v.currentTime),
-          )
-          .toBeGreaterThan(0.2);
-        return;
-      }
       await expect(panel()).toBeVisible();
       await expect.poll(() => video().evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
       await expect(transport().getByRole('button', { name: /^(Play|播放)$/ })).toBeEnabled();
       await expect(page.getByTestId('desktop-video-frame-controls')).toHaveCount(
-        videoFrames ? 1 : 0,
+        1,
       );
       if (!videoProxy) await expect(page.getByTestId('desktop-video-proxy')).toHaveCount(0);
       await video().evaluate((v: HTMLVideoElement) => {
@@ -532,13 +511,11 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect
         .poll(() => video().evaluate((v: HTMLVideoElement) => v.currentTime))
         .toBeCloseTo(1.21, 2);
-      if (videoFrames) {
-        const controls = page.getByTestId('desktop-video-frame-controls');
-        const timestamp = controls.getByTestId('desktop-video-frame-time');
-        await expect(timestamp).toHaveText('00:00:01.200');
-        await expect(timestamp).toHaveCSS('white-space', 'nowrap');
-        expect(await controls.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
-      }
+      const controls = page.getByTestId('desktop-video-frame-controls');
+      const timestamp = controls.getByTestId('desktop-video-frame-time');
+      await expect(timestamp).toHaveText('00:00:01.200');
+      await expect(timestamp).toHaveCSS('white-space', 'nowrap');
+      expect(await controls.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(false);
       const zoomed = await capturePortrait();
       expect(zoomed.length).toBeGreaterThan(0);
       expect(zoomed === portrait).toBe(false);

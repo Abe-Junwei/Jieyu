@@ -1,6 +1,5 @@
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
-import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect } from '@playwright/test';
@@ -19,7 +18,7 @@ import {
 import { buildCreationTestApp } from './creation-test-app';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && participantsEnabled) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant local proof ${locale}`, async () => {
       const zh = locale === 'zh-CN';

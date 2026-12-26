@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { ContentNote, DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 
 /** Segment search and filtering. Match ranges are original-text offsets, never normalized indexes. */
@@ -425,7 +424,7 @@ function noteTexts(
 
 // Resolve before filtering so a descendant still counts toward its root when the parent is hidden.
 function countingIdentity(units: readonly CountUnit[], people: boolean) {
-  if (!people || !featureFlags.desktopInterlocutorsEnabled) return (id: string) => id;
+  if (!people || false) return (id: string) => id;
   const parents = new Map(units.map((unit) => [unit.id, unit.parentUnitId]));
   const roots = new Map<string, string>();
   return (id: string) => {

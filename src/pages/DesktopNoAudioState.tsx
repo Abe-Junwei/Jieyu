@@ -3,7 +3,6 @@ import { DesktopEmptyState } from './DesktopCollectionState';
 import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useDesktopHelpUpdatesController } from './useDesktopHelpUpdatesController';
-import { featureFlags } from '../ai/config/featureFlags';
 import { t, useLocale } from '../i18n';
 import { useDesktopHelpController } from './useDesktopHelpController';
 
@@ -16,7 +15,7 @@ export function DesktopNoAudioState(props: {
 }) {
   const locale = useLocale();
   const help = useDesktopHelpController(locale);
-  const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
+  const updates = useDesktopHelpUpdatesController();
   return (
     <div className="desktop-tx-no-audio" data-testid="desktop-no-audio">
       <DesktopEmptyState
@@ -46,7 +45,7 @@ export function DesktopNoAudioState(props: {
             {t(locale, 'app.desktopTranscription.newTextManuscript')}
           </PanelButton>
         ) : null}
-        {featureFlags.desktopHelpEnabled ? (
+        {
           <PanelButton
             type="button"
             disabled={help.opening}
@@ -57,7 +56,7 @@ export function DesktopNoAudioState(props: {
               <span className="desktop-help-new-label">{t(locale, 'app.help.new')}</span>
             ) : null}
           </PanelButton>
-        ) : null}
+        }
       </DesktopEmptyState>
       {help.error ? (
         <PanelFeedback level="error" role="alert">

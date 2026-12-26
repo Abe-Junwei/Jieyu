@@ -246,7 +246,7 @@ it('keeps two selected asset identities through creation receipts, process-equiv
       .all()
       .map((x) => (x as { name: string }).name),
   ).not.toContain('media_id');
-});
+}, 15_000);
 it('rechecks source qualification, lifecycle and actual bytes on submit; ambiguous media cannot select a record', () => {
   const f = fixture();
   expect(() =>

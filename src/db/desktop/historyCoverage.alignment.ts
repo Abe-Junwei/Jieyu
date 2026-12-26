@@ -1,4 +1,4 @@
-import { expect, vi, afterEach } from 'vitest';
+import { expect } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { replacement } from './historyCoverage.manuscripts';
 import { readEffect } from './historyCoverage.queries';
@@ -6,9 +6,7 @@ import { change } from './historyCoverage.layers';
 import type { VerifyCoverageEffect } from './historyCoverage.cases';
 import type { Unit } from './units';
 
-afterEach(() => vi.unstubAllEnvs());
 function setup() {
-  vi.stubEnv('VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED', '1');
   const f = fixture(),
     {
       params: { id: manuscriptId, assetId },

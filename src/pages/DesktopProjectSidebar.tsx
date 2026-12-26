@@ -3,7 +3,6 @@ import type { CloseEditor } from '../desktop/projectClose';
 import { DesktopProjectCloseDialog } from './DesktopProjectCloseDialog';
 import { DesktopProjectClose } from './DesktopProjectClose';
 import { useContext, useRef } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   DismissTemporaryPaneContext,
   useRegisterAppSidePane,
@@ -105,7 +104,7 @@ export function DesktopProjectSidebar({
       {model.info && sessionId && project && (
         <DesktopMetadataDialog
           closeEditor={closeEditor}
-          leaveRef={featureFlags.desktopProjectInfoTabsEnabled ? leaveRef : null}
+          leaveRef={leaveRef}
           key={sessionId}
           host={host}
           sessionId={sessionId}
@@ -128,9 +127,7 @@ export function DesktopProjectSidebar({
           onAction={() => void model.recent.retryRelease()}
         />
       )}
-      {featureFlags.desktopProjectCloseEnabled && (
-        <DesktopProjectClose {...{ host, sessionId, model, closeEditor }} />
-      )}
+      {<DesktopProjectClose {...{ host, sessionId, model, closeEditor }} />}
     </>
   );
 }

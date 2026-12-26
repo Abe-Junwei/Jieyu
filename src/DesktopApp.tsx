@@ -23,14 +23,13 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { featureFlags } from './ai/config/featureFlags';
 import { ToastProvider } from './contexts/ToastContext';
 import { AppGlobalToastHost } from './components/AppGlobalToastHost';
 import { AppOfflineStatusBanner } from './components/AppOfflineStatusBanner';
 import { WorkspaceReturnBanner } from './components/WorkspaceReturnBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevErrorAggregationPanel } from './components/DevErrorAggregationPanel';
-import { DesktopRoute, DesktopUnavailable } from './components/DesktopRoute';
+import { DesktopRoute } from './components/DesktopRoute';
 import { JieyuIcon } from './components/ui/JieyuIcon';
 import { IconTipTrigger } from './components/ui/IconTip';
 import { AiPanelProvider } from './contexts/AiPanelContext';
@@ -88,7 +87,7 @@ export function DesktopApp() {
   const layoutUnsaved = useSyncExternalStore(subscribeViewFailures, viewSaveFailed);
   const [railSubnavSlot, setRailSubnavSlot] = useState<HTMLDivElement | null>(null);
   const help = useDesktopHelpController(prefs.locale);
-  const updates = useDesktopHelpUpdatesController(featureFlags.desktopHelpEnabled);
+  const updates = useDesktopHelpUpdatesController();
   const pane = useDesktopShellSidePane();
   const navigate = useNavigate();
   const settingsTrigger = useRef<HTMLButtonElement>(null);
@@ -186,41 +185,39 @@ export function DesktopApp() {
                     className="app-left-rail-footer"
                     aria-label={t(prefs.locale, 'app.leftRail.aria.footer')}
                   >
-                    {featureFlags.desktopHelpEnabled ? (
-                      <IconTipTrigger
-                        label={t(
+                    <IconTipTrigger
+                      label={t(
+                        prefs.locale,
+                        updates.hasUpdates ? 'app.help.hasUpdates' : 'app.help.open',
+                      )}
+                      corner
+                    >
+                      <button
+                        type="button"
+                        className="left-rail-btn left-rail-btn-utility"
+                        aria-label={t(
                           prefs.locale,
-                          updates.hasUpdates ? 'app.help.hasUpdates' : 'app.help.open',
+                          help.opening
+                            ? 'app.help.opening'
+                            : updates.hasUpdates
+                              ? 'app.help.hasUpdates'
+                              : 'app.help.open',
                         )}
-                        corner
+                        disabled={help.opening}
+                        aria-pressed={help.active}
+                        data-help-toggle
+                        onClick={() =>
+                          help.active
+                            ? help.close()
+                            : void help.open(updates.hasUpdates ? 'updates' : 'home')
+                        }
                       >
-                        <button
-                          type="button"
-                          className="left-rail-btn left-rail-btn-utility"
-                          aria-label={t(
-                            prefs.locale,
-                            help.opening
-                              ? 'app.help.opening'
-                              : updates.hasUpdates
-                                ? 'app.help.hasUpdates'
-                                : 'app.help.open',
-                          )}
-                          disabled={help.opening}
-                          aria-pressed={help.active}
-                          data-help-toggle
-                          onClick={() =>
-                            help.active
-                              ? help.close()
-                              : void help.open(updates.hasUpdates ? 'updates' : 'home')
-                          }
-                        >
-                          <JieyuIcon name="CircleHelp" aria-hidden className={JIEYU_ICON_NAV} />
-                          {updates.hasUpdates ? (
-                            <i className="desktop-help-update-dot" aria-hidden="true" />
-                          ) : null}
-                        </button>
-                      </IconTipTrigger>
-                    ) : null}
+                        <JieyuIcon name="CircleHelp" aria-hidden className={JIEYU_ICON_NAV} />
+                        {updates.hasUpdates ? (
+                          <i className="desktop-help-update-dot" aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    </IconTipTrigger>
                     <IconTipTrigger
                       label={t(prefs.locale, 'transcription.voiceWidget.settings.button')}
                       corner
@@ -322,13 +319,7 @@ export function DesktopApp() {
                               path="/transcription"
                               element={
                                 <DesktopRoute
-                                  desktop={() =>
-                                    featureFlags.desktopTranscriptionWorkspaceEnabled ? (
-                                      <DesktopTranscriptionWorkspacePage />
-                                    ) : (
-                                      <DesktopUnavailable />
-                                    )
-                                  }
+                                  desktop={() => <DesktopTranscriptionWorkspacePage />}
                                 />
                               }
                             />

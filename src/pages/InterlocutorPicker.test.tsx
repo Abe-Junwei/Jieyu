@@ -6,12 +6,6 @@ import { recipientMenu } from './desktopRecipients';
 import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
 import { speakerMenuOrder } from './desktopSpeakerLanes';
 import { useSpeakerMenuSnapshot } from './useSpeakerMenuSnapshot';
-vi.mock('../ai/config/featureFlags', async (original) => ({
-  featureFlags: {
-    ...(await original<typeof import('../ai/config/featureFlags')>()).featureFlags,
-    desktopInterlocutorsEnabled: true,
-  },
-}));
 afterEach(cleanup);
 const people = ['Ada', 'Bee', 'Cy', 'Dee', 'Eve'].map((name, i) => ({
   id: name,

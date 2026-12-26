@@ -46,30 +46,21 @@ export function desktopPlaybackRegions(units: readonly DesktopPlaybackUnit[]) {
   );
 }
 
-export function useDesktopPlaybackRate(
-  scopedControls: boolean,
-  manuscriptId: string | undefined,
-  mediaUrl: string | null,
-) {
-  const [defaultRate, setDefaultRate] = useState(() =>
-    scopedControls ? readDefaultPlaybackRate() : 1,
-  );
+export function useDesktopPlaybackRate(manuscriptId: string | undefined, mediaUrl: string | null) {
+  const [defaultRate, setDefaultRate] = useState(readDefaultPlaybackRate);
   const [playbackRate, setPlaybackRate] = useState(defaultRate);
   useEffect(() => {
-    if (scopedControls) {
-      const rate = readDefaultPlaybackRate();
-      setDefaultRate(rate);
-      setPlaybackRate(rate);
-    }
-  }, [scopedControls, manuscriptId, mediaUrl]);
+    const rate = readDefaultPlaybackRate();
+    setDefaultRate(rate);
+    setPlaybackRate(rate);
+  }, [manuscriptId, mediaUrl]);
   useEffect(() => {
-    if (!scopedControls) return;
     return subscribeDefaultPlaybackRateChanged(() => {
       const rate = readDefaultPlaybackRate();
       setDefaultRate(rate);
       setPlaybackRate(rate);
     });
-  }, [scopedControls]);
+  }, []);
   const saveDefaultRate = () => {
     try {
       localStorage.setItem(DEFAULT_PLAYBACK_RATE_KEY, String(playbackRate));
@@ -109,7 +100,6 @@ export function desktopSelectionRange(
 }
 
 export function useDesktopRangeLoop({
-  scopedControls,
   rangeMode,
   setRangeMode,
   selectionRange,
@@ -119,7 +109,6 @@ export function useDesktopRangeLoop({
   mediaUrl,
   selectedUnitId,
 }: {
-  scopedControls: boolean;
   rangeMode: 'once' | 'loop' | null;
   setRangeMode: (mode: null) => void;
   selectionRange: ReturnType<typeof desktopSelectionRange>;
@@ -131,26 +120,23 @@ export function useDesktopRangeLoop({
 }) {
   // A different manuscript may reuse the same recording URL.
   useEffect(() => {
-    if (scopedControls) {
-      stop();
-      setRangeMode(null);
-    }
-  }, [scopedControls, manuscriptId, mediaUrl, stop, setRangeMode]);
+    stop();
+    setRangeMode(null);
+  }, [manuscriptId, mediaUrl, stop, setRangeMode]);
   const start = selectionRange?.start;
   const end = selectionRange?.end;
   useEffect(() => {
-    if (!scopedControls || rangeMode !== 'loop') return;
+    if (rangeMode !== 'loop') return;
     if (start === undefined || end === undefined) {
       stop();
       setRangeMode(null);
       return;
     }
     playRegion(start, end);
-  }, [scopedControls, rangeMode, start, end, selectedUnitId, stop, playRegion, setRangeMode]);
+  }, [rangeMode, start, end, selectedUnitId, stop, playRegion, setRangeMode]);
 }
 
 export function desktopRangeActions(input: {
-  scopedControls: boolean;
   selectionRange: ReturnType<typeof desktopSelectionRange>;
   rangeMode: 'once' | 'loop' | null;
   setRangeMode: (mode: 'once' | 'loop' | null) => void;
@@ -158,9 +144,8 @@ export function desktopRangeActions(input: {
   playRegion: (start: number, end: number) => void;
   isReady: boolean;
   toggle: () => void;
-  legacyPlay: () => void;
 }) {
-  const { scopedControls, selectionRange, rangeMode, setRangeMode, stop, playRegion } = input;
+  const { selectionRange, rangeMode, setRangeMode, stop, playRegion } = input;
   const endRange = () => {
     stop();
     setRangeMode(null);
@@ -178,7 +163,6 @@ export function desktopRangeActions(input: {
       input.toggle();
     },
     playSegment: () => {
-      if (!scopedControls) return input.legacyPlay();
       if (selectionRange) playRange(selectionRange.start, selectionRange.end);
     },
     toggleRangeLoop: () => {
@@ -189,13 +173,12 @@ export function desktopRangeActions(input: {
 }
 
 export function desktopReplayActions(
-  enabled: boolean,
   ready: boolean,
   seek: (delta: number) => void,
   exitRange: () => void,
   pause: () => void,
 ) {
-  if (!enabled || !ready) return undefined;
+  if (!ready) return undefined;
   return {
     replayBack: () => {
       exitRange();

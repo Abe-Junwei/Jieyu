@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { InfoSummary } from './ProjectInfoDetails';
 import { profileDisplayValue } from './LanguageProfileField';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
@@ -148,7 +147,7 @@ export function LanguageBindings({ context }: { context: DirectoryContext; addin
     <div ref={container} className="language-bindings">
       <FormDisclosure
         title={t(locale, 'app.directory.role')}
-        initial={!featureFlags.desktopProjectInfoLayoutEnabled}
+        initial={false}
         caption={active.map((role) => t(locale, `app.workspace.${role}Languages`)).join(' · ')}
       >
         <RoleChecks
@@ -174,10 +173,7 @@ export function LanguageBindings({ context }: { context: DirectoryContext; addin
         )}
       </FormDisclosure>
       <div data-language-scheme-overview="">
-        <FormDisclosure
-          title={t(locale, 'app.directory.defaultOrthography')}
-          initial={!featureFlags.desktopProjectInfoLayoutEnabled}
-        >
+        <FormDisclosure title={t(locale, 'app.directory.defaultOrthography')} initial={false}>
           {!choices.length ? (
             <p className="language-binding-hint">{t(locale, 'app.directory.emptySchemes')}</p>
           ) : active.length > 0 ? (
@@ -238,21 +234,13 @@ export function LanguageSummary({
     .map((key) => profileDisplayValue(locale, key, preview[key] ?? fields[key] ?? ''))
     .filter(Boolean);
   const count = model.schemes.filter((scheme) => scheme.languageId === language.id).length;
-  if (featureFlags.desktopProjectInfoLayoutEnabled)
-    return (
-      <InfoSummary
-        rows={[
-          [t(locale, 'app.directory.role'), roles.join(' · ')],
-          [t(locale, 'app.info.classification'), classification.join(' · ')],
-          [t(locale, 'app.directory.orthographies'), tf(locale, 'app.info.schemes', { count })],
-        ]}
-      />
-    );
   return (
-    <div className="directory-language-summary">
-      <span>{roles.join(' · ') || t(locale, 'app.directory.noRole')}</span>
-      {classification.length > 0 && <span>{classification.join(' / ')}</span>}
-      <span>{tf(locale, 'app.directory.schemeSummary', { count })}</span>
-    </div>
+    <InfoSummary
+      rows={[
+        [t(locale, 'app.directory.role'), roles.join(' · ')],
+        [t(locale, 'app.info.classification'), classification.join(' · ')],
+        [t(locale, 'app.directory.orthographies'), tf(locale, 'app.info.schemes', { count })],
+      ]}
+    />
   );
 }

@@ -5,7 +5,6 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
-import { participantsEnabled } from './fieldwork-flags';
 import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import { checkProofPlayback } from './participant-proof-playback';
 import {
@@ -30,7 +29,7 @@ async function openConsent(page: Page) {
   return { add, content };
 }
 
-if (participantsEnabled && dashboardEnabled)
+if (dashboardEnabled)
   for (const [locale, format] of [
     ['zh-CN', 'mp4'],
     ['en-US', 'mp4'],

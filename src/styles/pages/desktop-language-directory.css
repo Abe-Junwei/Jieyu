@@ -62,12 +62,6 @@
   font-size: calc(20px * var(--ui-font-scale, 1));
   line-height: 1.4;
 }
-.directory-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0;
-}
 .directory dt,
 .directory p {
   color: var(--text-secondary);
@@ -142,11 +136,6 @@
   }
   .directory .directory-narrow:not([hidden]) {
     display: block;
-  }
-}
-@container detail (width < 390px) {
-  .directory-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* Keep the canvas inset even when MapLibre loads its relative positioning last. */
@@ -232,14 +221,6 @@
 .directory[data-sidebar] .panel-button.panel-button--ghost:active:not(:disabled) {
   background: var(--timeline-selection-bg);
 }
-.directory-row > .directory-place {
-  flex: 1 1 10em;
-  overflow-wrap: anywhere;
-}
-.directory-place p {
-  margin-top: 4px;
-}
-
 .directory-content {
   align-self: stretch;
 }
@@ -262,9 +243,6 @@
   text-align: end;
   color: var(--text-secondary);
   font-size: var(--type-code-time-size);
-}
-.directory-title p {
-  margin-top: 8px;
 }
 .research-record {
   padding-inline-end: calc(
@@ -389,21 +367,6 @@
   }
 }
 
-.directory-locale {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  color: var(--text-secondary);
-}
-.directory .directory-locale h3 {
-  font: inherit;
-  overflow-wrap: anywhere;
-}
-.directory > .directory-content > form > .directory-grid > :last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
 .observation-actions {
   display: flex;
   flex-wrap: wrap;
@@ -456,30 +419,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.directory-place-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(7em, auto) auto;
-  align-items: start;
-}
-.directory-place-coordinates {
-  font-variant-numeric: tabular-nums;
-}
-.directory-place-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@container detail (width < 460px) {
-  .directory-place-row {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .directory-place-coordinates,
-  .directory-place-actions {
-    grid-column: 2;
-  }
 }
 
 .directory-tree-row {
@@ -862,8 +801,7 @@
 .scheme-profile dt {
   font-weight: 500;
 }
-.scheme-profile dt,
-.scheme-removal p {
+.scheme-profile dt {
   font-size: var(--type-meta-tool-size);
   line-height: var(--type-meta-tool-line);
 }
@@ -874,14 +812,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
-}
-.scheme-removal {
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 12px;
 }
 .scheme-editor .form-action-bar {
   margin-top: auto;

@@ -16,7 +16,6 @@ import { IconTipButton } from '../components/ui/IconTip';
 import { bindAlignmentStage, type AlignmentBegin } from './desktopAlignmentDrag';
 import { DesktopTranscriptionCreatePreview } from './DesktopTranscriptionCreatePreview';
 import { useEffect, useRef, useCallback, useMemo, type CSSProperties, type RefObject } from 'react';
-import { RegionActionOverlay } from '../components/transcription/RegionActionOverlay';
 import { t, type Locale } from '../i18n';
 import { getWaveformDisplayHeights } from '../utils/waveformDisplayMode';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
@@ -274,32 +273,6 @@ export function DesktopTranscriptionWaveBand({
                 }}
               />
             ) : null}
-            {!playback.scopedControls &&
-            playback.waveformDisplayMode !== 'spectrogram' &&
-            selectedUnit?.timed !== false &&
-            selectedUnit &&
-            playback.isReady &&
-            playback.duration > 0 &&
-            playback.zoomPxPerSec > 0 ? (
-              <RegionActionOverlay
-                unitStartTime={selectedUnit.startTime}
-                unitEndTime={selectedUnit.endTime}
-                viewportFrame={{
-                  pxPerDocSec: playback.zoomPxPerSec,
-                  scrollLeftPx: playback.scrollLeftPx,
-                }}
-                waveAreaWidth={playback.waveWidth}
-                isPlaying={playback.isPlaying}
-                segmentPlaybackRate={playback.playbackRate}
-                segmentLoopPlayback={playback.loop}
-                skipProcessing={selectedUnit.skipProcessing === true}
-                onPlaybackRateChange={playback.setPlaybackRate}
-                onToggleLoop={() => playback.setLoop(!playback.loop)}
-                onTogglePlay={() =>
-                  playback.isPlaying ? playback.togglePlayback() : playback.playSegment()
-                }
-              />
-            ) : null}
           </div>
           <div ref={playback.spectrogramRef} className="desktop-tx-spectrogram">
             {!videoOnly &&
@@ -327,7 +300,7 @@ export function DesktopTranscriptionWaveBand({
               )}
             </div>
           )}
-          {playback.scopedControls && playback.isReady && selectedUnit && (
+          {playback.isReady && selectedUnit && (
             <DesktopRangeControls locale={locale} playback={playback} />
           )}
           <DesktopWaveformScrollReturn

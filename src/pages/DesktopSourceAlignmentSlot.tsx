@@ -4,7 +4,6 @@ import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, type Locale } from '../i18n';
 import { DesktopSourceAlignmentBar } from './DesktopSourceAlignmentBar';
 import { DesktopSourceAlignmentCompleteDialog } from './DesktopSourceAlignmentCompleteDialog';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   projectSourceRead,
   projectUnitTimes,
@@ -120,10 +119,9 @@ export function DesktopSourceAlignmentSlot({
         unsaved={sourceAlign.unsaved}
         saveFailed={sourceAlign.saveFailed}
         actionError={sourceAlign.actionError}
-        recoveryOnly={sourceAlign.recoveryOnly}
         undoBlocked={sourceAlign.undoBlocked}
         canUndo={sourceAlign.canUndo}
-        canComplete={diagnosis?.confirmable === true && !sourceAlign.recoveryOnly}
+        canComplete={diagnosis?.confirmable === true}
         onUndo={() => void sourceAlign.undo()}
         onRetry={sourceAlign.retry}
         onPlaySentence={() => {
@@ -175,7 +173,6 @@ export function useProjectedSourceAlignment(input: {
 }) {
   const { host, read, formalModel } = input;
   const sourceAlign = useDesktopSourceAlignment({
-    enabled: featureFlags.desktopSourceAlignmentV1Enabled,
     sessionId: read.sessionId,
     manuscriptId: formalModel?.manuscriptId ?? null,
     host,

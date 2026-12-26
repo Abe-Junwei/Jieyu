@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
 import type { CreateTarget } from './desktopTranscriptionEdgeActions';
 import type { TimedEdgeUnit } from './desktopTranscriptionEdge';
@@ -292,16 +291,14 @@ export function speakerMenuOrder(
   }[],
 ): { recent: { id: string; name: string }[]; rest: { id: string; name: string }[] } {
   const latest = new Map<string, string>();
-  if (featureFlags.desktopInterlocutorsEnabled)
-    for (const row of speakers) {
-      if (row.manuscriptLastUsed !== undefined) latest.set(row.id, row.manuscriptLastUsed);
-    }
+  for (const row of speakers) {
+    if (row.manuscriptLastUsed !== undefined) latest.set(row.id, row.manuscriptLastUsed);
+  }
   for (const unit of units) {
-    if (featureFlags.desktopInterlocutorsEnabled)
-      for (const id of unit.recipientIds ?? []) {
-        if (!latest.has(id) || (latest.get(id) ?? '') < unit.updatedAt)
-          latest.set(id, unit.updatedAt);
-      }
+    for (const id of unit.recipientIds ?? []) {
+      if (!latest.has(id) || (latest.get(id) ?? '') < unit.updatedAt)
+        latest.set(id, unit.updatedAt);
+    }
     if (unit.speakerId === null) continue;
     const prev = latest.get(unit.speakerId);
     if (prev === undefined || unit.updatedAt > prev) latest.set(unit.speakerId, unit.updatedAt);
@@ -314,7 +311,6 @@ export function speakerMenuOrder(
   }));
   const recentIds = [...latest.entries()]
     .sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]))
-    .slice(0, featureFlags.desktopInterlocutorsEnabled ? undefined : 3)
     .map(([id]) => id);
   const byId = new Map(named.map((row) => [row.id, row]));
   const current = new Set(recentIds);
@@ -369,11 +365,7 @@ export function speakerMenuProps(
   if (chrome === undefined || menu === null) return {};
   const unitId = menu.unitId;
   const recordLayer = menu.layerId ?? textLayerId ?? undefined;
-  const targets =
-    featureFlags.desktopInterlocutorsEnabled &&
-    !featureFlags.desktopTranscriptionBatchEditingEnabled
-      ? [unitId]
-      : contextTargetIds(unitId, menu.unitIds ?? []);
+  const targets = contextTargetIds(unitId, menu.unitIds ?? []);
   return {
     metadataItems: chrome.metadata?.items(
       unitId,

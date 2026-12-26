@@ -1,5 +1,4 @@
 import { capturePanelThemes } from './panel-theme-capture';
-import { videoFrames } from './video-flags';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +19,7 @@ import {
 
 test('video frame stepping uses actual VFR timestamps and saves both segment boundaries', async ({}, info) => {
   test.skip(
-    !videoFrames || !dashboardEnabled,
+    !dashboardEnabled,
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -151,6 +150,7 @@ test('video frame stepping uses actual VFR timestamps and saves both segment bou
     await expect(time).toHaveText('00:00:00.250');
     await expect(start).toBeEnabled();
     await capturePanelThemes(controls, 'video-frame-edges');
+    await capturePanelThemes(page.getByTestId('desktop-video-transport'), 'video-transport');
     await start.press('Enter');
     const list = (session: string) =>
       desktopCall<{ id: string; startMs: number; endMs: number; text: string }[]>(

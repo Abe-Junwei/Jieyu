@@ -10,7 +10,6 @@ import { routeHistoryKeys } from './projectHistoryShortcut';
 import { mediaRangeStream, mediaSignal } from './projectMedia';
 import { distributionService } from './distributionService';
 import { basemapPreferences, placeSearchPreferences } from './distributionPreferences';
-import { featureFlags } from '../src/ai/config/featureFlags';
 import { openDesktopManuscriptPackage } from '../src/db/desktop/projectExchange';
 import { emergencyVideoProxyUrl } from './videoProxyPlayback';
 import { registerVideoProxyIpc } from './videoProxyIpc';
@@ -491,12 +490,9 @@ function registerIpc(ffmpeg: string | null): void {
   );
   const trustedHelpSender = (event: IpcMainEvent | IpcMainInvokeEvent): boolean =>
     helpOwners.has(event.sender.id) && event.senderFrame === event.sender.mainFrame;
-  if (featureFlags.desktopFieldworkPanelsEnabled && featureFlags.desktopDistributionOnlineEnabled) {
+  {
     const placePreferences = placeSearchPreferences(app.getPath('userData'));
-    const tilePreferences = basemapPreferences(
-      app.getPath('userData'),
-      featureFlags.desktopProjectInfoLayoutEnabled,
-    );
+    const tilePreferences = basemapPreferences(app.getPath('userData'), true);
     const maps = distributionService(
       (url, options) => session.fromPartition('distribution-search').fetch(String(url), options),
       (url, options) =>
