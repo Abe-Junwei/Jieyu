@@ -23,6 +23,9 @@ env:
   npm_config_onnxruntime_node_install: skip
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml
+
   docs-governance:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -39,6 +42,7 @@ jobs:
         run: npm run report:docs-link-debt
 
   quality-checks:
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -62,34 +66,42 @@ jobs:
           fi
           npm run check:panel-controls -- "$PANEL_BASE"
       - name: Type check
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run typecheck
       - name: Desktop history coverage
+        if: needs.scope.outputs.mode != 'docs'
         env:
           HISTORY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           npm run check:desktop-history-coverage -- --base "${HISTORY_BASE:-origin/main}"
           npx vitest run --reporter=verbose src/db/desktop/historyCoverage.test.ts scripts/check-desktop-history-coverage.test.ts
       - name: ESLint (strict, warnings fail)
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run lint:ci
       # Every knip.json exception needs a reason in docs/execution/governance/knip-exception-ledger-2026-05-08.md.
       - name: Knip cleanup gate
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run check:knip:ci
       - name: Acceptance-1 (AI structural rollback smoke)
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run check:acceptance-1
       - name: Structural / contract / a11y / i18n checks
         run: npm run check:all
       - name: Project-files script tests (node:sqlite, synthetic data)
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run test:project-files-scripts
       - name: Architecture hotspot report
+        if: needs.scope.outputs.mode != 'docs'
         run: npm run report:architecture-hotspots
 
   vitest:
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.scope.outputs.mode == 'docs' && '["docs"]' || '[1,2,3]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -99,21 +111,29 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
-      - run: npm run test:vitest -- --shard=${{ matrix.shard }}/3
+      - if: matrix.shard == 'docs'
+        run: >-
+          npm run test:vitest -- scripts/check-docs-governance.test.ts
+          scripts/check-ui-design-draft.test.ts scripts/check-design-registry.test.ts
+          scripts/check-pixso-panel.test.ts scripts/build-od-design-tokens.test.ts
+      - if: matrix.shard != 'docs'
+        run: npm run test:vitest -- --shard=${{ matrix.shard }}/3
 
   # Keep the required check present even when an upstream job fails or is skipped.
   quality:
     if: always()
-    needs: [quality-checks, vitest]
+    needs: [scope, quality-checks, vitest]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require all checks and every Vitest shard
         env:
+          SCOPE: ${{ needs.scope.result }}
           CHECKS: ${{ needs.quality-checks.result }}
           VITEST: ${{ needs.vitest.result }}
         run: |
           echo "checks=$CHECKS vitest=$VITEST"
+          test "$SCOPE" = success
           test "$CHECKS" = success && test "$VITEST" = success
 
   agent-evals-smoke:

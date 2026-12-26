@@ -17,7 +17,12 @@ env:
   npm_config_onnxruntime_node_install: skip
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml
+
   smoke:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
     strategy:
       fail-fast: false
       matrix:
@@ -57,6 +62,8 @@ jobs:
           if-no-files-found: ignore
 
   desktop-flow-shard:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
     name: desktop-flow (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -128,17 +135,25 @@ jobs:
           if-no-files-found: ignore
 
   desktop-flow:
-    needs: desktop-flow-shard
+    needs: [scope, desktop-flow-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every default-build shard
         run: |
+          test "${{ needs.scope.result }}" = success
+          if [[ "${{ needs.scope.outputs.mode }}" == docs ]]; then
+            echo "Documentation only, desktop tests not requested"
+            test "${{ needs.desktop-flow-shard.result }}" = skipped
+            exit 0
+          fi
           echo "desktop-flow shards: ${{ needs.desktop-flow-shard.result }}"
           test "${{ needs.desktop-flow-shard.result }}" = success
 
   desktop-flag-rollback:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -197,7 +212,8 @@ jobs:
       - uses: ./.github/actions/windows-ffmpeg
 
   windows-installer:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
