@@ -82,6 +82,7 @@ export const ContextMenu = memo(function ContextMenu({
   }, []);
   const submenuRefs = useRef<Array<HTMLDivElement | null>>([]);
   const submenuToFocus = useRef<number | null>(null);
+  const keyboardNav = useRef(false);
   useEffect(() => {
     const previous = document.activeElement;
     const menu = ref.current;
@@ -367,6 +368,10 @@ export const ContextMenu = memo(function ContextMenu({
         );
       }
 
+      const hover = (target: HTMLButtonElement) => {
+        if (item.disabled || item.disabledReason) scheduleSubmenuClose(depth);
+        else openSubmenuForItem(itemPath, target, depth);
+      };
       return (
         <IconTipTrigger
           key={item.id ?? `${item.label}-${index}`}
@@ -414,8 +419,14 @@ export const ContextMenu = memo(function ContextMenu({
                 : undefined
             }
             onMouseEnter={(e) => {
-              if (item.disabled || item.disabledReason) scheduleSubmenuClose(depth);
-              else openSubmenuForItem(itemPath, e.currentTarget, depth);
+              if (!keyboardNav.current) hover(e.currentTarget);
+            }}
+            onMouseMove={(e) => {
+              // Layout can synthesize an enter under a stationary pointer. Resume on the
+              // first real move, even if it lands inside the same row.
+              if (!keyboardNav.current || (!e.movementX && !e.movementY)) return;
+              keyboardNav.current = false;
+              hover(e.currentTarget);
             }}
             onClick={(e) => {
               if (item.disabled || item.disabledReason) return;
@@ -491,6 +502,8 @@ export const ContextMenu = memo(function ContextMenu({
     ];
     const index = entries.indexOf(document.activeElement as HTMLButtonElement);
     const key = event.key;
+    keyboardNav.current = true;
+    cancelSubmenuClose();
     if (key === 'Tab') {
       onClose();
       return;

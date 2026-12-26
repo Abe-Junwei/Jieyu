@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useManuscriptName } from './useManuscriptName';
 
-const flags = vi.hoisted(() => ({ desktopAssetNamingEnabled: true }));
-vi.mock('../ai/config/featureFlags', () => ({ featureFlags: flags }));
 beforeAll(() => preloadLocaleDictionary('en-US'));
 afterEach(() => {
   cleanup();
-  flags.desktopAssetNamingEnabled = true;
 });
 
 function mount(protectedSource = false) {
@@ -58,21 +55,39 @@ it('discards late source suggestions and keeps edits through a failed lookup and
     intent: { mode: 'manual', sourceName: 'New.wav' },
   });
 });
-it('never seeds the legacy form from a protected recording', () => {
-  flags.desktopAssetNamingEnabled = false;
+it('never seeds the form from a protected recording before preview returns', async () => {
   const { result, pending } = mount(true);
   expect(result.current.name).toBe('');
   expect(result.current.sourceName).not.toContain('first');
-  expect(pending).toHaveLength(0);
+  await waitFor(() => expect(pending).toHaveLength(1));
+  await act(async () => pending[0]!.resolve({ name: '', sourceName: null }));
+  expect(result.current).toMatchObject({
+    name: '',
+    intent: { mode: 'suggested', sourceName: null },
+  });
+  expect(result.current.sourceName ?? '').not.toContain('first');
 });
-it('clears an old prefilled label when the transaction reports changed visibility', () => {
-  flags.desktopAssetNamingEnabled = false;
-  const { result } = mount();
+it('clears an old prefilled label when the transaction reports changed visibility', async () => {
+  const { result, pending } = mount();
+  await waitFor(() => expect(pending).toHaveLength(1));
+  await act(async () => pending[0]!.resolve({ name: 'first', sourceName: 'first.wav' }));
   expect(result.current).toMatchObject({
     name: 'first',
-    intent: { mode: 'prefilled', sourceName: 'first.wav' },
+    intent: { mode: 'suggested', sourceName: 'first.wav' },
   });
   act(() => result.current.refresh(true));
-  expect(result.current).toMatchObject({ name: '', intent: undefined, changed: true });
-  expect(result.current.sourceName).not.toContain('first');
+  expect(result.current).toMatchObject({
+    name: '',
+    intent: undefined,
+    changed: false,
+    pending: true,
+  });
+  await waitFor(() => expect(pending).toHaveLength(2));
+  await act(async () => pending[1]!.resolve({ name: '', sourceName: null }));
+  expect(result.current).toMatchObject({
+    name: '',
+    intent: { mode: 'suggested', sourceName: null },
+    changed: true,
+  });
+  expect(result.current.sourceName ?? '').not.toContain('first');
 });

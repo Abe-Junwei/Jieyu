@@ -1,7 +1,6 @@
 import { useImportNaming } from './useImportNaming';
 import { useMaterialDraft } from './useMaterialDraft';
 import { captureDraft } from './desktopCaptureDraft';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../contexts/ToastContext';
 import { t, useLocale } from '../i18n';
@@ -45,11 +44,8 @@ export function useDesktopAssetFormController(
   const link = source.kind === 'import' ? source.association : null;
   const [association, setAssociation] = useState(link ?? null);
   const [languages, setLanguages] = useState<NonNullable<AssetDetails['languages']>>([]);
-  const importFields =
-    source.kind === 'import' &&
-    (featureFlags.desktopAssetImportFieldsEnabled || source.namingSession !== undefined);
-  const captureEnabled =
-    (featureFlags.desktopFieldworkPanelsEnabled && source.kind === 'edit') || importFields;
+  const importFields = source.kind === 'import';
+  const captureEnabled = source.kind === 'edit' || importFields;
   const [capture, setCapture] = useState(() => captureDraft(null));
   const [baseline, setBaseline] = useState(fields);
   const [snapshot, setSnapshot] = useState<AssetDetails | null>(null);

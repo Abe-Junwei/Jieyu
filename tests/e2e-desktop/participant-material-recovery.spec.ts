@@ -9,11 +9,10 @@ import { createParticipantProject } from './participant-project';
 import { desktopCall, launch, restoreStartupSession } from './project-flow.fixtures';
 import { setFontScale } from './participant-layout';
 import { capturePanelThemes } from './panel-theme-capture';
-import { participantsEnabled } from './fieldwork-flags';
 import type { IpcHost } from './fieldwork-interrupt';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && participantsEnabled) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const) {
     test(`participant profiles material recovery ${locale}`, async () => {
       const zh = locale === 'zh-CN';

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useToast } from '../contexts/ToastContext';
@@ -193,7 +192,7 @@ export function useTranscriptionHistory({
     step(action);
   };
   const toolbar =
-    featureFlags.desktopOperationHistoryV1Enabled && sessionId && manuscriptId && host ? (
+    sessionId && manuscriptId && host ? (
       <DesktopHistoryEntry
         key={sessionId}
         host={host}

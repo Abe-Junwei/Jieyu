@@ -1,7 +1,6 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { LanguageRemoval } from '../app/desktopProjectReadPageAccess';
 import { FormInlineRow, FormSectionHeading } from '../components/ui/FormLayout';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -47,11 +46,7 @@ function ReferenceRow({
   ]
     .filter(Boolean)
     .join(' / ');
-  const canOpen =
-    open &&
-    entry.manuscriptId &&
-    reason !== 'trash' &&
-    (!entry.layerId || featureFlags.desktopLayerRecordsEnabled);
+  const canOpen = open && entry.manuscriptId && reason !== 'trash';
   return (
     <FormInlineRow
       title={title}
@@ -70,16 +65,7 @@ function ReferenceRow({
       }
     >
       {location}
-      {reason && (
-        <p>
-          {t(
-            locale,
-            reason === 'required' && kind === 'layer' && !featureFlags.desktopTextLanguagesEnabled
-              ? 'app.directory.layerRequired'
-              : (`app.directory.use.${reason}` as const),
-          )}
-        </p>
-      )}
+      {reason && <p>{t(locale, `app.directory.use.${reason}` as const)}</p>}
       {replacement && <p>{tf(locale, 'app.directory.replaceDefault', { name: replacement })}</p>}
     </FormInlineRow>
   );

@@ -1,7 +1,6 @@
 import { ProjectHistoryContext, blocksHistory } from './ProjectHistorySession';
 import { useContext } from 'react';
 import { ProfileOrigin, ProfileNavigation } from './ParticipantSegmentLink';
-import { featureFlags } from '../ai/config/featureFlags';
 import { participantMemory } from './participantMemory';
 import { ParticipantWorkspace } from './ParticipantWorkspace';
 import { useProjectInfoSummary } from './useProjectInfoSummary';
@@ -18,7 +17,7 @@ import { DirectoryDisclosureState } from './DirectoryDisclosure';
 import { DesktopLanguageDirectory, type DirectoryContext } from './DesktopLanguageDirectory';
 import { revealGrowingField, updateSummary } from './projectInfoScroll';
 import { ProjectInfoDetails } from './ProjectInfoDetails';
-import { participantCount, ProjectParticipants } from './ProjectParticipants';
+import { participantCount } from './ProjectParticipants';
 import '../styles/pages/project-info-workspace.css';
 
 const keys = {
@@ -80,7 +79,7 @@ export function ProjectInfoWorkspace({
   const origin = useContext(ProfileOrigin);
   const [participantState] = useState(() => origin ?? participantMemory());
   const scroll = useRef(new Map<string, number>());
-  const { people, directory, profiles, retry } = useProjectInfoSummary(
+  const { directory, profiles, retry } = useProjectInfoSummary(
     host,
     sessionId,
     model.nodes,
@@ -92,7 +91,7 @@ export function ProjectInfoWorkspace({
   const known = counts.length === model.nodes.length;
   const total = (kind: 'places' | 'observations') =>
     counts.reduce((n, l) => n + (l.profile?.[kind]?.length ?? 0), 0);
-  const roster = featureFlags.desktopParticipantsEnabled ? directory : people;
+  const roster = directory;
   const summaries = {
     basic: '',
     languages: tf(locale, 'app.info.roleCounts', {
@@ -243,28 +242,24 @@ export function ProjectInfoWorkspace({
                     tab={active}
                   />
                 ) : active === 'people' ? (
-                  featureFlags.desktopParticipantsEnabled ? (
-                    <ProfileNavigation.Provider
-                      value={{
-                        sessionId,
-                        memory: participantState,
-                        leave: (go) =>
-                          leave.guard(() => {
-                            navigate('close');
-                            requestAnimationFrame(go);
-                          }),
-                      }}
-                    >
-                      <ParticipantWorkspace
-                        editing={editingParticipant}
-                        key={sessionId}
-                        {...{ host, sessionId, leave, retry, directory, onParticipantEdit }}
-                        memory={participantState}
-                      />
-                    </ProfileNavigation.Provider>
-                  ) : (
-                    <ProjectParticipants {...{ people, retry }} />
-                  )
+                  <ProfileNavigation.Provider
+                    value={{
+                      sessionId,
+                      memory: participantState,
+                      leave: (go) =>
+                        leave.guard(() => {
+                          navigate('close');
+                          requestAnimationFrame(go);
+                        }),
+                    }}
+                  >
+                    <ParticipantWorkspace
+                      editing={editingParticipant}
+                      key={sessionId}
+                      {...{ host, sessionId, leave, retry, directory, onParticipantEdit }}
+                      memory={participantState}
+                    />
+                  </ProfileNavigation.Provider>
                 ) : (
                   <DesktopLanguageDirectory
                     key={active}

@@ -2,7 +2,6 @@ import type { PendingPlacement } from './usePendingWindow';
 import { PanelButton } from '../components/ui/PanelButton';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 
-import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineSegmentPeople } from '../components/TimelineSegmentRecordMarks';
 
 import { readCardFormSelection } from '../utils/desktopFormTextSelection';
@@ -205,7 +204,7 @@ export const PendingRow = memo(function PendingRow({
     >
       <div className="desktop-tx-alignment-row">
         <span className="desktop-tx-alignment-index">{String(position).padStart(2, '0')}</span>
-        {featureFlags.desktopLayerRecordsEnabled && (
+        {
           <TimelineSegmentPeople
             locale={props.locale}
             speaker={speaker}
@@ -215,7 +214,7 @@ export const PendingRow = memo(function PendingRow({
               form?.onOpenRecord ? (anchor) => latestForm()?.onOpenRecord?.(anchor) : undefined
             }
           />
-        )}
+        }
         <div className="desktop-tx-alignment-body">
           {renderLanguageReview(form)}
           {editing ? (

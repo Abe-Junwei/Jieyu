@@ -180,5 +180,5 @@ it('rejects inconsistent owner summaries on export and read-only reopen without 
   const file = join(source, 'project.sqlite');
   const before = readFileSync(file);
   expect(() => openProject(source)).toThrow();
-  expect(readFileSync(file)).toEqual(before);
+  expect(readFileSync(file).equals(before)).toBe(true);
 });

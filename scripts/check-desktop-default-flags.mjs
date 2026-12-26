@@ -54,22 +54,8 @@ export function checkDesktopDefaultFlags(root = process.cwd()) {
     failures.push(`electron-smoke.yml is missing ${ROLLBACK_JOB}`);
   } else {
     const body = jobs.get(ROLLBACK_JOB).join('\n');
-    const requiredOff = [
-      'VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED',
-      'VITE_DESKTOP_INTERLOCUTORS_ENABLED',
-      'VITE_DESKTOP_TEXT_LANGUAGES_ENABLED',
-      'VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED',
-      'VITE_DESKTOP_FIELDWORK_PANELS_ENABLED',
-      'VITE_DESKTOP_PARTICIPANTS_ENABLED',
-      'VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED',
-      'VITE_DESKTOP_ASSET_NAMING_ENABLED',
-      'VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED',
-      'VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED',
-    ];
-    for (const flag of requiredOff) {
-      if (!new RegExp(`${flag}:\\s*['"]?(?:0|false)['"]?`).test(body)) {
-        failures.push(`${ROLLBACK_JOB} must roll back ${flag} with 0 or false`);
-      }
+    if (!/VITE_DESKTOP_MODEL_CANDIDATES_ENABLED:\s*['"]?true['"]?/.test(body)) {
+      failures.push(`${ROLLBACK_JOB} must cover default-off VITE_DESKTOP_MODEL_CANDIDATES_ENABLED`);
     }
   }
 

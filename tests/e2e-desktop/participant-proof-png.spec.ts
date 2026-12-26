@@ -1,5 +1,4 @@
 import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
-import { participantsEnabled } from './fieldwork-flags';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -16,7 +15,7 @@ import { buildCreationTestApp } from './creation-test-app';
 import { assetImportNameField, assetImportSubmit } from './asset-flags';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && participantsEnabled) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`participant project PNG ${locale}`, async () => {
       const zh = locale === 'zh-CN';

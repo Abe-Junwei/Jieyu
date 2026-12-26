@@ -18,7 +18,6 @@ import {
   rememberChosenSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
 
 const formName = /^(Form comparison|形式对照)$/;
 const noteText = 'Same manuscript note';
@@ -68,12 +67,6 @@ async function openForm(anchor: Locator, counterpart: string) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`shared segment badges across views ${locale}`, async () => {
-    test.skip(
-      ['false', '0'].includes(
-        (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
-      ) || process.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED === 'false',
-      'requires layer records and paired reading',
-    );
     const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!folder) throw new Error('desktop flow fixture is missing');
     const project = mkdtempSync(join(tmpdir(), 'jieyu-segment-badges-'));
@@ -232,9 +225,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(interlocutorPerson(page, 'Ada')).toBeChecked();
       await interlocutorPerson(page, 'Long speaker name').press('Enter');
       const conflict = page.getByRole('dialog', {
-        name: batchInterlocutorsEnabled
-          ? /^(Make Long speaker name an addressee\?|将Long speaker name改为受话人？)$/
-          : /^(Interlocutor|会话人)$/,
+        name: /^(Make Long speaker name an addressee\?|将Long speaker name改为受话人？)$/,
       });
       await expect(conflict).toBeVisible();
       expect(await identities()).toMatchObject({
@@ -243,9 +234,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await conflict
         .getByRole('button', {
-          name: batchInterlocutorsEnabled
-            ? /^(Confirm reassignment|确认改派)$/
-            : /^(Reassign|改派)$/,
+          name: /^(Confirm reassignment|确认改派)$/,
         })
         .click();
       // Park the pointer outside the next keyboard menu after dismissing the dialog.
@@ -253,9 +242,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const both = [speaker.id, listener.id].sort();
       await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
-        batchInterlocutorsEnabled
-          ? /^.+ \+1$/
-          : both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+        /^.+ \+1$/,
       );
       await card.press('Shift+F10');
       await openInterlocutorRole(page, 'addressee');
@@ -271,9 +258,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.keyboard.press(undo);
       await expect.poll(identities).toMatchObject({ speakerId: null, recipientIds: both });
       await expect(card.locator('.timeline-annotation-addressee')).toHaveText(
-        batchInterlocutorsEnabled
-          ? /^.+ \+1$/
-          : both.map((person) => (person === speaker.id ? 'Long speaker name' : 'Ada')).join(', '),
+        /^.+ \+1$/,
       );
       await page.keyboard.press(undo);
       await expect

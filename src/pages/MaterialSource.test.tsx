@@ -9,7 +9,6 @@ import { callDesktopSession } from '../db/desktop/desktopCall';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import { DesktopMetadataDialog } from './DesktopMetadataDialog';
 import { ToastProvider } from '../contexts/ToastContext';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   rememberOpenProjectSession,
   forgetOpenProjectSession,
@@ -46,82 +45,70 @@ it('preserves the accepted source and manual roles through an independent source
       },
     ),
   )().after.people[0]!;
-  const flags = {
-    desktopParticipantsEnabled: featureFlags.desktopParticipantsEnabled,
-    desktopFieldworkPanelsEnabled: featureFlags.desktopFieldworkPanelsEnabled,
+  const host: DesktopReadHost = {
+    projectReadEnabled: true,
+    chooseDesktopFolder: async () => ({ cancelled: true }),
+    desktopMediaUrl: async () => ({ url: '' }),
+    desktopCall: async (s, m, a) => callDesktopSession(s, m, a),
   };
-  Object.assign(featureFlags, {
-    desktopParticipantsEnabled: true,
-    desktopFieldworkPanelsEnabled: true,
+  rememberOpenProjectSession(f.sessionId);
+  const close = vi.fn();
+  render(
+    <RouterProvider
+      router={createMemoryRouter([
+        {
+          path: '/',
+          element: (
+            <LocaleProvider locale="en-US">
+              <ToastProvider>
+                <DesktopMetadataDialog
+                  host={host}
+                  sessionId={f.sessionId}
+                  id={id}
+                  kind="manuscript"
+                  onClose={close}
+                />
+              </ToastProvider>
+            </LocaleProvider>
+          ),
+        },
+      ])}
+    />,
+  );
+  expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'From source' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: /River/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
+  const role = await screen.findByRole('combobox', { name: /Material role/ });
+  fireEvent.change(role, { target: { value: 'translator' } });
+  fireEvent.keyDown(role, { key: 'Enter' });
+  const replacement = registerProjectAsset(f.db, { kind: 'media', id: f.media.id }, 'Source B');
+  f.db
+    .prepare("UPDATE project_assets SET media_qualification_status='ready' WHERE id=?")
+    .run(replacement);
+  const input = { id, assetId: replacement, intent: 'sameRecordingVersion' };
+  const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', input);
+  f.call('manuscripts.attachMedia', {
+    ...input,
+    baseline,
+    confirmed: true,
+    operationId: 'external-swap',
   });
-  try {
-    const host: DesktopReadHost = {
-      projectReadEnabled: true,
-      chooseDesktopFolder: async () => ({ cancelled: true }),
-      desktopMediaUrl: async () => ({ url: '' }),
-      desktopCall: async (s, m, a) => callDesktopSession(s, m, a),
-    };
-    rememberOpenProjectSession(f.sessionId);
-    const close = vi.fn();
-    render(
-      <RouterProvider
-        router={createMemoryRouter([
-          {
-            path: '/',
-            element: (
-              <LocaleProvider locale="en-US">
-                <ToastProvider>
-                  <DesktopMetadataDialog
-                    host={host}
-                    sessionId={f.sessionId}
-                    id={id}
-                    kind="manuscript"
-                    onClose={close}
-                  />
-                </ToastProvider>
-              </LocaleProvider>
-            ),
-          },
-        ])}
-      />,
-    );
-    expect((await screen.findByText('Participants')).closest('details')?.open).toBe(true);
-    fireEvent.click(await screen.findByRole('button', { name: 'From source' }));
-    fireEvent.click(await screen.findByRole('checkbox', { name: /River/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
-    const role = await screen.findByRole('combobox', { name: /Material role/ });
-    fireEvent.change(role, { target: { value: 'translator' } });
-    fireEvent.keyDown(role, { key: 'Enter' });
-    const replacement = registerProjectAsset(f.db, { kind: 'media', id: f.media.id }, 'Source B');
-    f.db
-      .prepare("UPDATE project_assets SET media_qualification_status='ready' WHERE id=?")
-      .run(replacement);
-    const input = { id, assetId: replacement, intent: 'sameRecordingVersion' };
-    const { baseline } = f.call<{ baseline: string }>('manuscripts.attachMediaPreview', input);
-    f.call('manuscripts.attachMedia', {
-      ...input,
-      baseline,
-      confirmed: true,
-      operationId: 'external-swap',
-    });
-    const latest = read();
-    expect(isSourceReplacement(initial, latest)).toBe(true);
-    expect(isSourceReplacement(initial, { ...latest, revision: latest.revision + 1 })).toBe(false);
-    expect(isSourceReplacement(initial, { ...latest, description: 'conflict' })).toBe(false);
-    expect(
-      isSourceReplacement(initial, {
-        ...latest,
-        lifecycleGeneration: latest.lifecycleGeneration! + 1,
-      }),
-    ).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(close).toHaveBeenCalledOnce());
-    f.reopen();
-    expect(read().source?.assetId).toBe(replacement);
-    expect(read().relations?.people).toEqual([
-      { personId: person.personId, roles: ['speaker', 'translator'] },
-    ]);
-  } finally {
-    Object.assign(featureFlags, flags);
-  }
+  const latest = read();
+  expect(isSourceReplacement(initial, latest)).toBe(true);
+  expect(isSourceReplacement(initial, { ...latest, revision: latest.revision + 1 })).toBe(false);
+  expect(isSourceReplacement(initial, { ...latest, description: 'conflict' })).toBe(false);
+  expect(
+    isSourceReplacement(initial, {
+      ...latest,
+      lifecycleGeneration: latest.lifecycleGeneration! + 1,
+    }),
+  ).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  f.reopen();
+  expect(read().source?.assetId).toBe(replacement);
+  expect(read().relations?.people).toEqual([
+    { personId: person.personId, roles: ['speaker', 'translator'] },
+  ]);
 });

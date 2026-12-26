@@ -1,4 +1,4 @@
-import { tabbed } from './fieldwork-flags';
+
 import { capturePanelThemes } from './panel-theme-capture';
 import { test, expect, type Page, type ElectronApplication } from '@playwright/test';
 import {
@@ -103,24 +103,20 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
       name: 'Current project actions Center B',
       exact: true,
     });
-    if (/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '')) {
-      await expect(actions).toHaveCount(0);
-    } else {
-      await expect(actions).toBeVisible();
-      await actions.click();
-      await expect(
-        page.getByRole('menuitem', { name: 'Close project', exact: true }),
-      ).toBeEnabled();
-      await page.keyboard.press('Escape');
-      await expect(actions).toBeFocused();
-    }
+    await expect(actions).toBeVisible();
+    await actions.click();
+    await expect(
+      page.getByRole('menuitem', { name: 'Close project', exact: true }),
+    ).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeFocused();
     await page
       .locator('.dashboard-current-project')
       .getByRole('button', { name: 'Center A', exact: true })
       .click();
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Project details', exact: true }).click();
-    const projectInfo = page.getByRole(tabbed ? 'region' : 'dialog', {
+    const projectInfo = page.getByRole('region', {
       name: 'Project details',
       exact: true,
     });
@@ -129,7 +125,7 @@ test('1d-1 global project centers restore B while A stays open and preserve regi
     );
     await expect(page.getByRole('heading', { name: 'Center A', exact: true })).toBeVisible();
     await projectInfo
-      .getByRole('button', { name: tabbed ? 'Close' : 'Cancel', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
       .click();
     await page
       .locator('.dashboard-current-project')

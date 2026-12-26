@@ -1,4 +1,4 @@
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
+
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -31,8 +31,7 @@ async function network(page: Page, offline: boolean) {
 }
 
 if (
-  dashboardEnabled &&
-  batchInterlocutorsEnabled
+  dashboardEnabled
 )
   for (const locale of ['en-US', 'zh-CN'] as const)
     test(`desktop offline local reads ${locale}`, async () => {

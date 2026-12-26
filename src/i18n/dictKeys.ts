@@ -732,7 +732,6 @@ export const DICT_KEYS = [
   'app.directory.attribution',
   'app.directory.privacy',
   'app.directory.load',
-  'app.directory.basemap',
   'app.directory.osmPreset',
   'app.directory.customXyz',
   'app.directory.xyzHelp',

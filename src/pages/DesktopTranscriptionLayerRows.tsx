@@ -12,7 +12,6 @@ import { DesktopUntimedPendingGroups } from './DesktopUntimedPendingGroups';
 import type { ComponentProps } from 'react';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   Fragment,
   type CSSProperties,
@@ -261,7 +260,7 @@ export function DesktopTranscriptionLayerRows(props: {
       props.zoomPxPerSec,
       props.hasAudio ?? true,
       layer.tierType,
-      featureFlags.desktopTranscriptionUntimedEnabled,
+      true,
     );
     const density = densityProjection(
       units,
@@ -353,12 +352,7 @@ export function DesktopTranscriptionLayerRows(props: {
       );
     }
     const pointLane = layer.contentType === 'point';
-    if (
-      pointLane &&
-      props.hasAudio === false &&
-      props.pointsApi &&
-      featureFlags.desktopTranscriptionUntimedEnabled
-    )
+    if (pointLane && props.hasAudio === false && props.pointsApi)
       return (
         <section key={layer.id} data-layer-id={layer.id} className="desktop-tx-pending-group">
           <h3>{label}</h3>
@@ -514,8 +508,7 @@ export function DesktopTranscriptionLayerRows(props: {
                           props.onPick(
                             card,
                             unit,
-                            featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                              (event.metaKey || event.ctrlKey || event.shiftKey)
+                            event.metaKey || event.ctrlKey || event.shiftKey
                               ? {
                                   metaKey: event.metaKey,
                                   ctrlKey: event.ctrlKey,
@@ -660,7 +653,6 @@ export function restoreBody(
   next?: () => void,
 ) {
   if (
-    featureFlags.desktopTranscriptionUntimedEnabled &&
     unit.timed === false &&
     next &&
     event.key === 'Enter' &&

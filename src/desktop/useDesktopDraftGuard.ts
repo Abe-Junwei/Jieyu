@@ -53,9 +53,9 @@ export function useDesktopDraftGuard(
   const held = (current: DesktopTextDraft | null) => isSameTextDraft(heldDraft.current, current);
 
   const recovery = useRef(new DesktopDraftRecovery()).current;
-  const reset = (unitId: string | null) => {
+  const reset = (unitId: string | null, endComposition = false) => {
     recovery.reverting = null;
-    composing.current = false;
+    if (endComposition) composing.current = false;
     operationId.current = null;
     sent.current = null;
     used.current = null;
@@ -169,7 +169,7 @@ export function useDesktopDraftGuard(
         { persist: (row) => recovery.persist(storeRef.current, row) },
       );
     },
-    structureCommitted: () => reset(null),
+    structureCommitted: () => reset(null, true),
     prompt: leaving.prompt,
     unknown: unresolved.current !== null,
     edit: (unitId: string, text: string, savedText: string, native?: NativeTextEdit) => {
@@ -287,7 +287,7 @@ export function useDesktopDraftGuard(
         leaving.fail();
         return false;
       }
-      reset(current?.unitId ?? null);
+      reset(current?.unitId ?? null, true);
       leaving.finish(true);
       return true;
     },

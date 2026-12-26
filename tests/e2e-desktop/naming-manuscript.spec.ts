@@ -14,7 +14,6 @@ import {
   desktopCall,
 } from './project-flow.fixtures';
 import { capturePanelThemes } from './panel-theme-capture';
-import { assetNamingEnabled } from './asset-flags';
 
 async function capture(panel: Locator) {
   const root = panel.page().locator('html');
@@ -50,7 +49,7 @@ async function capture(panel: Locator) {
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d6b same-source transcript names survive rename, conflict and reopen ${locale}`, async () => {
     const label = (en: string, zh: string) => (locale === 'zh-CN' ? zh : en);
-    test.skip(!assetNamingEnabled, 'Requires naming');
+
     const root = mkdtempSync(join(tmpdir(), 'jieyu-import-naming-'));
     const folder = join(root, 'project'),
       source = join(root, 'Story.wav'),

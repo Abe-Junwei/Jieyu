@@ -104,8 +104,8 @@ export function transcriptionAssetAvailable(item: AssetCatalogItem): boolean {
     item.asset.media_id !== null &&
     isQualifiedMedia(item.asset.media_qualification_status) &&
     (item.asset.media_qualification_status !== 'ready-video-only' ||
-      (featureFlags.desktopSilentVideoEnabled &&
-        (!needsProxy || featureFlags.desktopVideoAnnotationEnabled))) &&
+      !needsProxy ||
+      featureFlags.desktopVideoAnnotationEnabled) &&
     item.content.status === 'present'
   );
 }

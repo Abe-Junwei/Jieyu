@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import { readUnitTextBody, resolveUnitTextContext } from './unitTextLayers';
 
 type SqliteDatabase = InstanceType<typeof Database>;
@@ -63,7 +62,6 @@ export function prepareUnitTextEdit(
   textLayerId?: string,
 ): UnitTextBasis {
   return db.transaction(() => {
-    rejectDisabledUnitEdit(db, unitId);
     const context = resolveUnitTextContext(db, unitId, textLayerId);
     db.prepare(
       `INSERT INTO unit_texts(id,unit_id,layer_id,role,body,updated_at)

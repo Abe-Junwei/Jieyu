@@ -189,7 +189,7 @@ depends_on:
 | embedded-offline-guide | 功能改进：使用说明留在主界面里 | d4e4c2e8；内嵌/离线/关闭返回与草稿保持回归。 | home#read-help；正文已补齐，web/desktop 构建与锚点校验已通过。 |
 | protected-workspace-switch | 重要修复：切换工作区前，先确认未保存正文 | 7a6f0be4；保存失败、放弃、结果未知三条侧栏导航与重开读回。 | save-recovery#switch-workspace（现有） |
 
-用户确认仅标记一个重要入口 `quick-start-guide`：无录音空状态中的「查看快速开始」，受 desktopHelpEnabled 与原入口可达性约束；成功显示 getting-started#import 后确认已打开。主侧栏帮助入口只用更新小点，不再叠加“新”。查看摘要不清除此功能标记；不把教程通知误称为新增录音功能。
+用户确认仅标记一个重要入口 `quick-start-guide`：无录音空状态中的「查看快速开始」，受原入口可达性约束；成功显示 getting-started#import 后确认已打开。主侧栏帮助入口只用更新小点，不再叠加“新”。查看摘要不清除此功能标记；不把教程通知误称为新增录音功能。
 
 Pixso 文件 va44BZLBUSYRQ7KoiO3PJw，PAGE「精稿」19:6184 → 分区 140:579「09 帮助 · 文档与情境入口」。从既有 137:8745 克隆布局，在独立新画板中设计，未改旧稿：
 

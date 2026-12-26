@@ -30,7 +30,7 @@ depends_on:
 | 规格 | `spec/<目录名>`。归并 requirements、design、tasks，排除 _template | 读取两侧 requirements 状态；draft 只提醒，active、accepted 及其删除或降级要求分类。未知状态报待核 |
 
 **开关键先行**。即使注册表无差异，也从 B、H 两端分别解析注册表与直接导入的本仓库默认值模块，按导入绑定关联消费键。将模块本身的差异纳入触发，不能先按注册表路径过滤。
-- 当前对应关系为 `src/desktop/sourceAlignmentFlag.ts` → `desktopSourceAlignmentV1Enabled`、`src/desktop/skeleton/sqliteStoragePortFlag.ts` → `sqliteStoragePortEnabled`。仅改模块也要命中。共享模块无法区分时按关联键报待核，删除、改名或解析失败保留旧侧线索。首轮不递归分析传递依赖。
+- 当前对应关系为 `src/desktop/skeleton/sqliteStoragePortFlag.ts` → `sqliteStoragePortEnabled`。仅改模块也要命中。共享模块无法区分时按关联键报待核，删除、改名或解析失败保留旧侧线索。首轮不递归分析传递依赖。
 - 构建环境变量覆盖不在检测范围内。仅改 CI 或打包配置中的 `VITE_*` 由作者按实际构建核对，源码默认值不能证明用户可见。
 -在 `guide.json` 的场景中按需添加 `flagKeys` 数组，校验重复和不存在的键。移除 HELP_SHELL 对注册表的整文件匹配，并将场景中注册表的 sourcePaths 逐项迁至具体键。比较基线和目标两侧映射的并集，删除或改名不丢旧命中。未映射键单列，不扩大到全书。映射自身变化只提示复核。
 - 保留原有路径、字典、CSS 和未映射产品文件提醒。只对表中可枚举对象检查分类，新增 UI 入口、未映射的业务语义不承诺自动识别。决议与规格同一提交出现时分别列出，不按关键词猜测替代关系。

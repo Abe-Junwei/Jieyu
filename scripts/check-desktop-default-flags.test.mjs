@@ -34,16 +34,7 @@ jobs:
   desktop-flag-rollback:
     steps:
       - env:
-          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: '0'
-          VITE_DESKTOP_INTERLOCUTORS_ENABLED: '0'
-          VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '0'
-          VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: 'false'
-          VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '0'
-          VITE_DESKTOP_PARTICIPANTS_ENABLED: '0'
-          VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '0'
-          VITE_DESKTOP_ASSET_NAMING_ENABLED: '0'
-          VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED: '0'
-          VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: '0'
+          VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true'
         run: npm test
   windows-installer:
     steps:
@@ -63,7 +54,7 @@ test('rejects a main job that forces a desktop flag', () => {
   const root = fixture(
     clean.replace(
       '  desktop-flow-shard:\n    steps:\n      - run: npm test',
-      "  desktop-flow-shard:\n    steps:\n      - env:\n          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: '0'\n        run: npm test",
+      "  desktop-flow-shard:\n    steps:\n      - env:\n          VITE_DESKTOP_MODEL_CANDIDATES_ENABLED: 'true'\n        run: npm test",
     ),
   );
   try {

@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as windowing from './desktopTimeWindow';
-import { featureFlags } from '../ai/config/featureFlags';
 import { LocaleProvider } from '../i18n';
 import { DesktopPageRouter, resetDesktopPageRouters } from '../test/desktopPageRouter';
 import {
@@ -224,9 +223,6 @@ describe('DesktopTranscriptionWorkspacePage playback bar', () => {
 
 describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
   it('offers the in-place plus for text-origin manuscripts, including after linking a recording', () => {
-    const flags = featureFlags as { desktopTranscriptionUntimedEnabled: boolean };
-    const flag = flags.desktopTranscriptionUntimedEnabled;
-    flags.desktopTranscriptionUntimedEnabled = true;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -263,7 +259,6 @@ describe('DesktopTranscriptionWorkspacePage segment add-after plus', () => {
       renderWorkspace();
       expect(screen.getAllByRole('button', addAfter)).toHaveLength(2);
     } finally {
-      flags.desktopTranscriptionUntimedEnabled = flag;
       vi.unstubAllGlobals();
     }
   });
@@ -452,6 +447,19 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     );
   });
 
+  it('keeps the replace-recording control when a linked media file is missing', () => {
+    const model = readState.base();
+    const linked = { ...model.manuscripts[0]!, mediaId: 'media-1', assetId: 'asset-1' };
+    readState.model = {
+      ...model,
+      audioUrl: null,
+      manuscripts: [linked],
+      layers: model.layers.map((layer) => ({ ...layer, units: model.units })),
+    };
+    renderWorkspace();
+    expect(screen.getByRole('button', { name: '关联新录音…' })).toBeTruthy();
+  });
+
   it('replaces a deep-linked unit when another unit is clicked', () => {
     renderWorkspace('/transcription?manuscriptId=ms-1&layerId=layer-1&unitId=u-b');
     expect(annotation('beta')?.classList.contains('timeline-annotation-selected')).toBe(true);
@@ -463,8 +471,6 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
   it.each([true, false])(
     'waits for a pending time draft before showing history (saved: %s)',
     async (success) => {
-      const old = featureFlags.desktopOperationHistoryV1Enabled;
-      Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: true });
       const sent: string[] = [];
       let release = () => {};
       const saved = new Promise<void>((resolve) => {
@@ -505,7 +511,6 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
         await waitFor(() => expect(sent).toEqual(['move', 'saved', 'read']));
       } finally {
         release();
-        Object.assign(featureFlags, { desktopOperationHistoryV1Enabled: old });
       }
     },
   );
@@ -586,47 +591,37 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     });
   });
 
-  it.each([false, true])(
-    'saves on IME confirmation and guards leave (local draft %s)',
-    async (local) => {
-      const flags = featureFlags as { desktopLocalDraftEnabled: boolean };
-      const prior = flags.desktopLocalDraftEnabled;
-      flags.desktopLocalDraftEnabled = local;
-      try {
-        renderWorkspace();
-        fireEvent.click(screen.getByText('alpha'));
-        fireEvent.click(screen.getByText('alpha'));
-        const input = await waitFor(bodyInput);
-        fireEvent.compositionStart(input);
-        fireEvent.change(input, { target: { value: 'n' }, isComposing: true });
-        expect(bodyInput()).toBe(input);
-        expect(input.value).toBe('n');
-        fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
-        expect(bodyInput()).toBe(input);
-        expect(input.value).toBe('ni');
-        fireEvent.click(screen.getByText('beta'));
-        expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
-        expect(saveText).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
-        await waitFor(() => expect(document.activeElement).toBe(input));
-        fireEvent.change(input, { target: { value: '你' }, isComposing: true });
-        fireEvent.compositionEnd(input);
-        await waitFor(() => {
-          expect(saveText).toHaveBeenCalledWith(
-            'u-a',
-            '你',
-            expect.any(String),
-            'layer-1',
-            undefined,
-            true,
-            expect.objectContaining({ groupId: expect.any(String) }),
-          );
-        });
-      } finally {
-        flags.desktopLocalDraftEnabled = prior;
-      }
-    },
-  );
+  it('saves on IME confirmation and guards leave', async () => {
+    renderWorkspace();
+    fireEvent.click(screen.getByText('alpha'));
+    fireEvent.click(screen.getByText('alpha'));
+    const input = await waitFor(bodyInput);
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: 'n' }, isComposing: true });
+    expect(bodyInput()).toBe(input);
+    expect(input.value).toBe('n');
+    fireEvent.change(input, { target: { value: 'ni' }, isComposing: true });
+    expect(bodyInput()).toBe(input);
+    expect(input.value).toBe('ni');
+    fireEvent.click(screen.getByText('beta'));
+    expect(await screen.findByRole('dialog', { name: '正文还没保存' })).toBeTruthy();
+    expect(saveText).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '留在这里' }));
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    fireEvent.change(input, { target: { value: '你' }, isComposing: true });
+    fireEvent.compositionEnd(input);
+    await waitFor(() => {
+      expect(saveText).toHaveBeenCalledWith(
+        'u-a',
+        '你',
+        expect.any(String),
+        'layer-1',
+        undefined,
+        true,
+        expect.objectContaining({ groupId: expect.any(String) }),
+      );
+    });
+  });
 
   it('edits a linked layer row’s own text and guards switching away from it', async () => {
     readState.model = {
@@ -1260,12 +1255,9 @@ it('keeps one host queue when the generated spelling becomes the main layer', as
 });
 
 it('mounts distant pending targets before moving focus and keeps the composing node', async () => {
-  const flags = featureFlags as { desktopPendingVirtualizationEnabled: boolean };
-  const old = flags.desktopPendingVirtualizationEnabled;
   const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(280);
   const rowHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(52);
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  flags.desktopPendingVirtualizationEnabled = true;
   try {
     const base = readState.base();
     const pending = Array.from({ length: 300 }, (_, i) => ({
@@ -1316,17 +1308,13 @@ it('mounts distant pending targets before moving focus and keeps the composing n
     fireEvent.keyDown(editor, { key: 'Escape' });
     await waitFor(() => expect(document.activeElement).toBe(within(row).getByText('sentence 299')));
   } finally {
-    flags.desktopPendingVirtualizationEnabled = old;
     height.mockRestore();
     rowHeight.mockRestore();
   }
 });
 
 it('selects and mounts an offscreen timed card before focus, edit and return', async () => {
-  const flags = featureFlags as { desktopDenseTimelineEnabled: boolean };
-  const old = flags.desktopDenseTimelineEnabled;
   const window = vi.spyOn(windowing, 'timeWindow').mockReturnValue({ start: 0, end: 3 });
-  flags.desktopDenseTimelineEnabled = true;
   try {
     const base = readState.base();
     const units = Array.from({ length: 120 }, (_, i) => ({
@@ -1354,6 +1342,5 @@ it('selects and mounts an offscreen timed card before focus, edit and return', a
     expect(annotation('timed 119')).toBeNull();
   } finally {
     window.mockRestore();
-    flags.desktopDenseTimelineEnabled = old;
   }
 });

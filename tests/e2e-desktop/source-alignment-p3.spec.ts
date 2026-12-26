@@ -1,7 +1,6 @@
-import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test, expect, type Page } from '@playwright/test';
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
@@ -28,9 +27,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment P3: backup complete undo restore ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) {
-      return;
-    }
     const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-p3-'));
     const folder = join(root, 'project');
     cpSync(seed, folder, { recursive: true });
@@ -182,10 +178,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment P3: backup failure waiver and range review ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) {
-      return;
-    }
-    const root = mkdtempSync(join(tmpdir(), 'jieyu-alignment-p3-fail-'));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-alignment-p3-fail-')));
     const folder = join(root, 'project');
     cpSync(seed, folder, { recursive: true });
     rmSync(join(folder, '.jieyu.lock'), { recursive: true, force: true });
@@ -194,7 +187,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
     const backupDir = join(
       profile,
       'backups',
-      createHash('sha256').update(resolve(folder)).digest('hex'),
+      createHash('sha256').update(realpathSync(folder)).digest('hex'),
     );
     try {
       const page: Page = await app.firstWindow();

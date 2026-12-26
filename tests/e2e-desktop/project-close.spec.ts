@@ -13,16 +13,11 @@ import { join } from 'node:path';
 import { createParticipantProject } from './participant-project';
 import { setFontScale } from './participant-layout';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
-import { participantsEnabled, projectInfoLayout } from './fieldwork-flags';
 import { capturePanelThemes } from './panel-theme-capture';
 import { launch, restoreStartupSession, desktopCall } from './project-flow.fixtures';
 import { dashboardEnabled } from './desktop-flags';
 
-if (
-  dashboardEnabled &&
-  !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
-  projectInfoLayout
-)
+if (dashboardEnabled)
   for (const locale of ['en-US', 'zh-CN'] as const)
     test(`project close workflow ${locale}`, async ({}, info) => {
       const zh = locale === 'zh-CN';
@@ -175,22 +170,20 @@ if (
         await edit();
         await usage.click();
         await expect(table).toContainText('200');
-        if (participantsEnabled) {
-          const people = page.locator('#project-info-people-tab');
-          await people.click();
-          const alias = page
-            .locator('.participant-content')
-            .getByLabel(zh ? '化名' : 'Pseudonym', { exact: true });
-          await alias.fill('River');
-          await close();
-          await expect(panel).toContainText(zh ? '人物档案' : 'Person profile');
-          await action(zh ? '保存并关闭' : 'Save and close').click();
-          await expect(page.locator('.desktop-recent-projects')).toBeVisible();
-          await recent.filter({ hasText: 'Saved fieldwork' }).click();
-          await edit();
-          await people.click();
-          await expect(alias).toHaveValue('River');
-        }
+        const people = page.locator('#project-info-people-tab');
+        await people.click();
+        const alias = page
+          .locator('.participant-content')
+          .getByLabel(zh ? '化名' : 'Pseudonym', { exact: true });
+        await alias.fill('River');
+        await close();
+        await expect(panel).toContainText(zh ? '人物档案' : 'Person profile');
+        await action(zh ? '保存并关闭' : 'Save and close').click();
+        await expect(page.locator('.desktop-recent-projects')).toBeVisible();
+        await recent.filter({ hasText: 'Saved fieldwork' }).click();
+        await edit();
+        await people.click();
+        await expect(alias).toHaveValue('River');
         await page.context().setOffline(false);
         await expect(page.getByTestId('app-offline-status')).toBeHidden();
         await page.locator('#project-info-basic-tab').click();
@@ -281,11 +274,7 @@ if (
       }
     });
 
-if (
-  !/^(0|false)$/i.test(process.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED?.trim() ?? '') &&
-  dashboardEnabled &&
-  projectInfoLayout
-)
+if (dashboardEnabled)
   test('project close workflow retries after window recreation', async () => {
     const root = mkdtempSync(join(tmpdir(), 'jieyu-release-'));
     const parent = join(root, 'projects');

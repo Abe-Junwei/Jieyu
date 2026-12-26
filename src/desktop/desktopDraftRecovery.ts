@@ -1,31 +1,35 @@
 import type { DesktopTextDraft, DraftStore, StoredTextDraft } from './desktopTextDraft';
 
-/** Serialize recovery writes with deletes, without waiting for formal text saves. */
+/** Dispatch keystrokes immediately, but keep writes on either side of a delete separate. */
 export class DesktopDraftRecovery {
   reverting: DesktopTextDraft | null = null;
-  private tail: Promise<unknown> | null = null;
+  private readonly pending = new Set<Promise<unknown>>();
+  private deleting: Promise<unknown> | null = null;
   private removal?: { draft: DesktopTextDraft; result: Promise<boolean> };
 
-  private enqueue(work: () => Promise<unknown>) {
-    const next = this.afterWrites(work);
-    this.tail = next;
+  afterWrites<T>(write: () => Promise<T>): Promise<T> {
+    return this.pending.size ? Promise.allSettled(this.pending).then(write) : write();
+  }
+
+  private track(next: Promise<unknown>) {
+    this.pending.add(next);
     const done = () => {
-      if (this.tail === next) this.tail = null;
+      this.pending.delete(next);
+      if (this.deleting === next) this.deleting = null;
     };
     void next.then(done, done);
     return next;
   }
 
-  afterWrites<T>(write: () => Promise<T>): Promise<T> {
-    return this.tail ? this.tail.then(write, write) : write();
-  }
-
   persist(store: DraftStore | undefined, row: StoredTextDraft) {
-    return store ? this.enqueue(async () => store.persist(row)) : Promise.resolve();
+    if (!store) return Promise.resolve();
+    const write = () => store.persist(row);
+    return this.track(this.deleting ? this.deleting.then(write, write) : write());
   }
 
   discard(store: DraftStore | undefined, unitId: string) {
-    return this.enqueue(async () => store?.discard(unitId));
+    this.deleting = this.afterWrites(async () => store?.discard(unitId));
+    return this.track(this.deleting);
   }
 
   revert(store: DraftStore | undefined, draft: DesktopTextDraft, finish: (ok: boolean) => void) {

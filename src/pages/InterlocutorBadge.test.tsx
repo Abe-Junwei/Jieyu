@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { featureFlags } from '../ai/config/featureFlags';
 import { TimelineSegmentPeople } from '../components/TimelineSegmentRecordMarks';
 import { ToastProvider } from '../contexts/ToastContext';
 import { segmentPeoplePaint } from './desktopSegmentPeople';
@@ -12,21 +11,10 @@ vi.mock('../i18n', async (o) => ({
   ...(await o<typeof import('../i18n')>()),
   useLocale: () => 'zh-CN',
 }));
-const saved = {
-  desktopInterlocutorsEnabled: featureFlags.desktopInterlocutorsEnabled,
-  desktopLayerRecordsEnabled: featureFlags.desktopLayerRecordsEnabled,
-  desktopTranscriptionBatchEditingEnabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
-};
 afterEach(() => {
   cleanup();
-  Object.assign(featureFlags, saved);
 });
-function setup(enabled = true, stale = false) {
-  Object.assign(featureFlags, {
-    desktopInterlocutorsEnabled: enabled,
-    desktopLayerRecordsEnabled: true,
-    desktopTranscriptionBatchEditingEnabled: true,
-  });
+function setup(stale = false) {
   const people = ['Ada', 'Beth', 'Cindy'].map((id, i) => ({
     id,
     code: 'P00' + (i + 1),
@@ -128,13 +116,8 @@ it('opens the shared picker from the badge, clears an active range, keeps multip
   expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('Ada');
   expect(writes).toHaveLength(4);
 });
-it('keeps the old badge dialog when the feature is disabled', async () => {
-  setup(false);
-  expect(await screen.findByRole('dialog')).toBeTruthy();
-  expect(screen.queryByRole('searchbox')).toBeNull();
-});
 it('reloads the external change and only submits on explicit reselection with a fresh basis', async () => {
-  const writes = setup(true, true);
+  const writes = setup(true);
   await waitFor(() => expect(check(/Cindy/).getAttribute('aria-disabled')).toBe('false'));
   fireEvent.click(check(/Cindy/));
   const badge = await screen.findByRole('button', { name: /受话人.*Beth/ });
@@ -149,7 +132,6 @@ it('reloads the external change and only submits on explicit reselection with a 
 });
 
 it('projects only display names and codes, preserving order and punctuation in the list', async () => {
-  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
   const roster = [
     { id: 'a', name: 'River', code: 'P001', searchName: 'Private source' },
     { id: 'b', name: 'Sky, East', code: 'P002', searchName: 'Hidden source' },
@@ -179,7 +161,6 @@ it('projects only display names and codes, preserving order and punctuation in t
 });
 
 it('shows a duplicate display name with its code exactly once in the narrow preview', () => {
-  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
   const roster = ['P001', 'P002'].map((code) => ({
     id: code,
     name: 'Lake · ' + code,

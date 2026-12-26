@@ -1,7 +1,6 @@
 import { codeKey } from '../desktop/personCodeKey';
 import { FormListRow } from '../components/ui/FormLayout';
 import { useState, useEffect } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useMaterialOptions } from './useMaterialOptions';
 import {
   createDesktopClient,
@@ -40,12 +39,7 @@ type Props = {
   refreshSource?: () => Promise<unknown>;
 };
 export function MaterialFields(props: Props) {
-  if (
-    !featureFlags.desktopParticipantsEnabled ||
-    !featureFlags.desktopFieldworkPanelsEnabled ||
-    !props.initial
-  )
-    return null;
+  if (!props.initial) return null;
   const key = JSON.stringify([props.sessionId, props.target.id, props.revision, props.generation]);
   return <Editor key={key} {...props} initial={props.initial} />;
 }

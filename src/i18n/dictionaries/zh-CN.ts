@@ -747,7 +747,6 @@ export const zhCNDictionary = {
   'app.directory.privacy':
     '底图服务会收到当前查看的区域。OpenStreetMap 瓦片可能在退出后仍留在此设备。敏感地点请使用下方列表手填。',
   'app.directory.load': '加载地图',
-  'app.directory.basemap': '底图来源',
   'app.directory.osmPreset': 'OpenStreetMap',
   'app.directory.customXyz': '自定义 XYZ',
   'app.directory.xyzHelp':

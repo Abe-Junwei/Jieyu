@@ -4,7 +4,7 @@ import { ToastProvider } from '../contexts/ToastContext';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { beforeAll, afterEach, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DesktopAssetForm } from './DesktopAssetForm';
@@ -26,14 +26,6 @@ import {
 } from '../desktop/openProjectSession';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import type { AssetSnapshot } from '../app/desktopProjectReadPageAccess';
-
-vi.mock('../ai/config/featureFlags', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../ai/config/featureFlags')>();
-  return {
-    ...actual,
-    featureFlags: { ...actual.featureFlags, desktopAssetImportFieldsEnabled: true },
-  };
-});
 
 const roots: string[] = [];
 beforeAll(() => preloadLocaleDictionary('en-US'));

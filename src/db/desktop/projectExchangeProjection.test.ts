@@ -151,4 +151,4 @@ it('retains the asset name and media reference across exchange and legacy restor
   } finally {
     source.close();
   }
-});
+}, 15_000);

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { desktopPlaybackRegions, type DesktopPlaybackUnit } from './desktopPlaybackPreferences';
 import { waveRegionWindow } from './desktopTimeWindow';
 
@@ -15,10 +14,7 @@ export function useDesktopWaveRegions(
 ) {
   const regions = useMemo(() => desktopPlaybackRegions(input.units), [input.units]);
   const windowRegions = useMemo(
-    () =>
-      featureFlags.desktopDenseTimelineEnabled && regions.length > 100
-        ? waveRegionWindow(regions, waveWidth, requestedZoom)
-        : undefined,
+    () => (regions.length > 100 ? waveRegionWindow(regions, waveWidth, requestedZoom) : undefined),
     [regions, waveWidth, requestedZoom],
   );
   const activeRegionIds = useMemo(

@@ -1,5 +1,4 @@
 import { capturePanelThemes } from './panel-theme-capture';
-import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { realpathSync, chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -33,7 +32,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`source alignment UI: confirm and backup failure dialogs ${locale}`, async () => {
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('Desktop seed required');
-    if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) return;
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-alignment-ui-')));
     const folder = join(root, 'project');
     cpSync(seed, folder, { recursive: true });

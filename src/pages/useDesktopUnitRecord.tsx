@@ -7,7 +7,6 @@ import {
   type UnitRecordUpdate,
 } from '../app/desktopProjectReadPageAccess';
 import type { FormTextSelection } from '../utils/desktopFormTextSelection';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useRef, useState } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useToast } from '../contexts/ToastContext';
@@ -205,8 +204,7 @@ export function useDesktopUnitRecord(input: Input) {
       layer: { id: string; contentType?: string; modality?: string } | undefined,
       guard: (ids: readonly string[], action: () => void) => void,
     ) {
-      if (!featureFlags.desktopLayerRecordsEnabled || !unit || !layer || !isTextMenuLayer(layer))
-        return {};
+      if (!unit || !layer || !isTextMenuLayer(layer)) return {};
       return {
         ...segmentPeoplePaint(input, unit, guard),
         ...(unit.grammarMark ? { grammarMark: unit.grammarMark } : {}),
@@ -229,7 +227,6 @@ export function useDesktopUnitRecord(input: Input) {
       selection?: FormTextSelection,
       formMenuAnchor?: HTMLElement,
     ) {
-      if (!featureFlags.desktopLayerRecordsEnabled) return [];
       const entries =
         selection && grammar
           ? (['actual', 'target'] as const).map((side) => ({

@@ -42,7 +42,7 @@ depends_on:
 - 完整消费者清单及测试见实施计划 §4「消费者影响清单」；listUnits 同层按 sort_order，跨层分组；corpusQuery 排序与游标统一为文稿／层／sort_order／id，不能只改 ORDER BY。关联层沿宿主顺序，音频范围与播放仍只取 timed；不将 null 变成 0。
 - 结构锚点是同一完整层序列中最近的前／后 timed unit（含各说话人），不是按 end_ms 重排；无前／后锚点用首／尾边界身份。显示可用宽度取前结束到后开始，零或负空隙收组，不改锚点或制造时间。
 - 赋时分别验证全层 start_ms 随 sort_order 非递减（允许相等）、同说话人不重叠（含均未指派）、不同说话人可合法重叠、父子／媒体范围；不能用显示空隙否决合法重叠。领域层给可读原因，DB 触发器兜底；说话人变更后重算合法性，泳道锁按既有布局合同保留，不将锁当时间顺序或自动改锁。
-- 细分段 null/null 创建是有意扩展领域能力，flag=false 不封锁合法 API；旧 timed 调用与非法父／层拒绝保持。批量排序不盲用固定 1000000 偏移，先审计共享 shift／park，动态暂存区、整数与唯一性边界和失败零写入须测。
+- 细分段 null/null 创建是有意扩展领域能力；旧 timed 调用与非法父／层拒绝保持。批量排序不盲用固定 1000000 偏移，先审计共享 shift／park，动态暂存区、整数与唯一性边界和失败零写入须测。
 - 反馈按 [ADR-0116](../../../adr/0116-page-notices-as-toasts-with-durable-carriers.md) 及实施计划 §4 表：输入／范围错误就近内联，结果用短提示条，未知提交以常驻状态承接；确认／阻断用既有对话框，不加页顶横幅或重复弹。Pixso 现有预览／拒绝稿承接位置，反馈状态在实施前按现有提示条组件补稿并评审，未据此声称精稿全部覆盖。
 
 ## 文字布局修订 — 2026-12-01 交互与七稿已确认，实施验证中
@@ -157,9 +157,9 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`，页面 `19:6184`，分组 `161:1`“16 �
 - 研究依据：沿用 [ELAN Text Viewer](https://www.mpi.nl/tools/elan/docs/manual/Sec_The_Text_Viewer.html) 的文字与时间视图分离；关联详情展开遵循 [WAI Disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) 的显式控件与键盘操作。复用现有导航、播放栏、Button 组件与图标；无新增依赖。语料为合成示例。
 - MCP 已读回节点尺寸并导出检查。本轮按批准稿实施；用户项目仅用于继续手测，自动化只使用合成项目副本。验证记录见[完成门](tasks.md#完成门)。
 
-落位：`DesktopRecordingAttachDialog.tsx` 承载选择与导入展示，`useDesktopRecordingAttach.tsx` 保留既有生命周期；`DesktopUntimedPendingGroups.tsx` 每个宿主一份队列，`desktopUntimedGroups.ts` 将有录音的全部未赋时段送入队列；MainCards／LayerRows 接入正文、关联内容及原层菜单；WaveBand 统一承载紧凑波形与时间尺；ContextColumn 与底栏显示真实赋时进度。沿用 1b7 flag，无新存储、依赖或开关。层菜单在队列标题保留；选中已赋时宿主仍可查看、编辑关联正文。已赋时卡的宽度与波形区间只读存储时间。
+落位：`DesktopRecordingAttachDialog.tsx` 承载选择与导入展示，`useDesktopRecordingAttach.tsx` 保留既有生命周期；`DesktopUntimedPendingGroups.tsx` 每个宿主一份队列，`desktopUntimedGroups.ts` 将有录音的全部未赋时段送入队列；MainCards／LayerRows 接入正文、关联内容及原层菜单；WaveBand 统一承载紧凑波形与时间尺；ContextColumn 与底栏显示真实赋时进度。无新存储、依赖或开关。层菜单在队列标题保留；选中已赋时宿主仍可查看、编辑关联正文。已赋时卡的宽度与波形区间只读存储时间。
 
-验证：typecheck、相关 Vitest、严格 lint、check:changed、architecture／workflow guard、smoke evals；定向 Electron 中英覆盖关联弹窗宽度／禁用／越界、全待对齐与混合队列、关联正文保存读回、独立滚动、逐段赋时、撤销重做与项目重开，以及 flag=false 的旧时间轴行为。实际截图不进 git。
+验证：typecheck、相关 Vitest、严格 lint、check:changed、architecture／workflow guard、smoke evals；定向 Electron 中英覆盖关联弹窗宽度／禁用／越界、全待对齐与混合队列、关联正文保存读回、独立滚动、逐段赋时、撤销重做与项目重开，实际截图不进 git。
 
 ### 原已确认稿
 
@@ -210,7 +210,7 @@ nullable 列存在不等于新操作免费兼容。实施前审计 UnitCreate/�
 
 ## 5. 决定、flag 与验证
 
-沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md) 及父规格的拆合／notes／recordings 合同；新增不可逆数据语义另写 ADR，不改旧结论。desktopTranscriptionUntimedEnabled 已默认开启，退出前仍须回归显式关闭路径，见[完成门](tasks.md#完成门)。
+沿用 [ADR-0122](../../../adr/0122-integer-milliseconds-and-optional-media.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md)、[ADR-0149](../../../adr/0149-text-edits-preserve-transcriber-certainty.md) 及父规格的拆合／notes／recordings 合同；新增不可逆数据语义另写 ADR，不改旧结论。无录音文稿已随默认构建开放。
 验证按实施计划矩阵，实际入口→事务→重查；会话内 undo/redo 单独验证，最终提交状态正常关闭→重开后读回（不期待 redo 历史恢复）；全部不变量及整次拒绝后状态不变都需断言。首轮即包含完整多选、子孙、关联层和失败路径，不把“以后补 E2E”当完成。本轮已执行领域、组件、Electron 与用户项目只读副本验证；逐项结果见 tasks，不以静态设计替代运行证据。
 
 ### 2026-11-30 完整实施续接的 UI 精稿对照
@@ -236,7 +236,7 @@ UI 精稿对照续核（`148:1430` 多行起草）：用户手测发现编辑整
 
 ### 无录音起步空态续核
 
-依据用户本轮明确要求，空态同时提供导入录音与新建文字稿，沿用 `148:4` 的建稿后零层状态、既有标题确认及按钮样式。新建不是打开文件夹：无会话时先确认标题，再在默认 Documents/解语 目录分配不覆盖已有目录的新项目；已有会话直接新增文稿。原生启动接口按 operationId 冻结会话与标题，丢回包重试复用同一项目；文稿仍走已有 createText 注册事务和持久回执。取消标题不落盘，不造媒体／层／语段。成功后采用新会话并选稿，迟到结果不覆盖新 scope；显式关闭时仍保留原导入空态。
+依据用户本轮明确要求，空态同时提供导入录音与新建文字稿，沿用 `148:4` 的建稿后零层状态、既有标题确认及按钮样式。新建不是打开文件夹：无会话时先确认标题，再在默认 Documents/解语 目录分配不覆盖已有目录的新项目；已有会话直接新增文稿。原生启动接口按 operationId 冻结会话与标题，丢回包重试复用同一项目；文稿仍走已有 createText 注册事务和持久回执。取消标题不落盘，不造媒体／层／语段。成功后采用新会话并选稿，迟到结果不覆盖新 scope。
 
 UI 精稿对照续核（148:4）：建层完成但零语段的文稿沿用「还没有语段」语义，入口为添加第一段／粘贴多段文字，调用既有 add／paste 命令。仅尚未建层显示建层按钮；尚无文稿才显示导入／新建文字稿起步状态。本轮用户截图复现误回起步空态，修正仅改变空态分支与字典，无新增存储操作。
 

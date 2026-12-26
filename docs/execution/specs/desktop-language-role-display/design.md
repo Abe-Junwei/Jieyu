@@ -65,7 +65,7 @@ depends_on:
 ## 5. Feature flag
 
 - 角色规则不设开关。
-- 展示名称入口 `VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED` 属第 3B 片。设置 `0` 或 `false` 关闭。
+- 展示名称入口已随默认构建开放。
 
 ## 6. 失败模式 / 兼容性
 

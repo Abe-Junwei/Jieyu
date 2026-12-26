@@ -1,8 +1,5 @@
 import { groupUntimedUnits } from './desktopUntimedGroups';
-vi.mock('../ai/config/featureFlags', () => ({
-  featureFlags: { desktopTranscriptionUntimedEnabled: true },
-}));
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { layerPlaybackUnits } from './desktopTranscriptionSpeakerFilter';
 import { characterSlices, placeSegments } from './desktopUntimedPlacement';
 

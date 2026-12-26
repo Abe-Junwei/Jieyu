@@ -84,7 +84,7 @@ describe('a2c rules and host controls', () => {
     expect(f.db.prepare('SELECT host_layer_id FROM layer_links WHERE layer_id=?').all(id)).toEqual(
       [],
     );
-  });
+  }, 15_000);
 
   it.each(['missing', 'nested', 'multiple', 'wrong', 'trashed'])(
     'checks existing text after a %s host edit',

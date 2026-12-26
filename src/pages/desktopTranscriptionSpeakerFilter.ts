@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 import { placeSegments } from './desktopUntimedPlacement';
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
@@ -43,7 +42,7 @@ export function playbackUnits(
     | undefined,
   placement?: { hasAudio: boolean; playbackSeconds: number },
 ): readonly DesktopPlaybackUnit[] {
-  if (placement !== undefined && featureFlags.desktopTranscriptionUntimedEnabled) {
+  if (placement !== undefined) {
     return displayPlaybackUnits(
       (units ?? []).map((unit, index) => ({ ...unit, sortOrder: unit.sortOrder ?? index })),
       mediaDurationMs(placement.hasAudio, placement.playbackSeconds, units),

@@ -8,7 +8,6 @@ import {
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useDesktopTranscriptionMetadataController } from './useDesktopTranscriptionMetadataController';
 import type { UnitSelfCertainty } from '../utils/unitSelfCertainty';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionSpeakerController } from './useDesktopTranscriptionSpeakerController';
 import { createElement, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useDesktopSpeakerLaneView } from './useDesktopSpeakerLaneView';
@@ -86,11 +85,7 @@ export function useDesktopTranscriptionLaneController(input: {
     let cancelled = false;
     void Promise.all([
       call(sessionId, 'layers.listLaneLocks', { manuscriptId }) as Promise<LaneLockRow[]>,
-      call(
-        sessionId,
-        'speakers.list',
-        featureFlags.desktopInterlocutorsEnabled ? { manuscriptId } : {},
-      ) as Promise<typeof speakers>,
+      call(sessionId, 'speakers.list', { manuscriptId }) as Promise<typeof speakers>,
     ])
       .then(([rows, listed]) => {
         if (cancelled) return;
@@ -140,10 +135,7 @@ export function useDesktopTranscriptionLaneController(input: {
     layers: input.layers ?? [],
     selectedUnitIds: input.selectedUnitIds ?? [],
     roster: speakers,
-    showRolePicker: featureFlags.desktopInterlocutorsEnabled
-      ? resume.openRole
-      : speaker.showRecipients,
-    enabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
+    showRolePicker: resume.openRole,
   });
   const laneView = useDesktopSpeakerLaneView({ ...input, locks });
   const { layouts, modes } = laneView;
@@ -267,13 +259,11 @@ export function useDesktopTranscriptionLaneController(input: {
         if (speakerIds.length === 0) return;
         void run('layers.clearLaneLocks', { layerId, speakerIds }).catch(fail);
       },
-      recipients: featureFlags.desktopInterlocutorsEnabled ? resume.recipients : speaker.recipients,
+      recipients: resume.recipients,
       conflictPanel: speaker.conflictPanel,
       assign: speaker.assign,
       clear: speaker.clear,
-      ...(featureFlags.desktopTranscriptionBatchEditingEnabled
-        ? { newSpeaker: speaker.newSpeaker }
-        : {}),
+      newSpeaker: speaker.newSpeaker,
       metadata: metadata.metadata,
       dialog: createElement(Fragment, null, speaker.dialog, metadata.dialog, resume.menu),
     };

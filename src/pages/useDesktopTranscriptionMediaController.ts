@@ -18,7 +18,6 @@ import { usePlaybackHotkeys } from '../desktop/usePlaybackHotkeys';
 import type { AcousticOverlayMode } from '../utils/acousticOverlayTypes';
 import type { WaveformDisplayMode } from '../utils/waveformDisplayMode';
 import type { WaveformVisualStyle } from '../utils/waveformVisualStyle';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   type DesktopPlaybackUnit,
   desktopRangeActions,
@@ -50,9 +49,7 @@ export function useDesktopTranscriptionMediaController(input: {
   clampToMedia?: boolean;
 }) {
   const { gain } = useDesktopWavePreferences();
-  const scopedControls = featureFlags.desktopPlaybackControlsV1Enabled;
   const { defaultRate, playbackRate, setPlaybackRate, saveDefaultRate } = useDesktopPlaybackRate(
-    scopedControls,
     input.manuscriptId,
     input.playbackSourceIdentity ?? input.mediaUrl,
   );
@@ -71,7 +68,6 @@ export function useDesktopTranscriptionMediaController(input: {
     [input.selectedUnitId, input.selectedUnitIds, input.units],
   );
   const [volume, setVolume] = useState(1);
-  const [loop, setLoop] = useState(false);
   const [requestedZoom, setZoomPercent] = useState(100);
   const [zoomMode, setZoomMode] = useState<'fit-all' | 'fit-selection' | 'custom'>('fit-all');
   const [scrollLeftPx, setScrollLeftPx] = useState(0);
@@ -93,13 +89,11 @@ export function useDesktopTranscriptionMediaController(input: {
     playbackScope: input.playbackScope,
     playbackSourceIdentity: input.playbackSourceIdentity,
     ...waveRegions,
-    ...(featureFlags.desktopWaveformPlaybackScrollV1Enabled
-      ? { autoScrollDuringPlayback: false }
-      : {}),
-    syncPlaybackClock: featureFlags.desktopWaveformPlaybackScrollV1Enabled || !!input.mediaElement,
-    globalLoop: !scopedControls && loop,
-    segmentLoop: scopedControls && rangeMode === 'loop',
-    stopAtSegmentEnd: scopedControls,
+    autoScrollDuringPlayback: false,
+    syncPlaybackClock: true,
+    globalLoop: false,
+    segmentLoop: rangeMode === 'loop',
+    stopAtSegmentEnd: true,
     onSegmentEnd: () => setRangeMode(null),
     waveformHeight: input.waveformHeight ?? 224,
     cursorWidth: 2,
@@ -129,7 +123,7 @@ export function useDesktopTranscriptionMediaController(input: {
   );
   if (zoomPxPerSec > 0) waveformOptions.zoomLevel = zoomPxPerSec;
   const viewport = useTimelineViewport({
-    playbackScrollEnabled: featureFlags.desktopWaveformPlaybackScrollV1Enabled,
+    playbackScrollEnabled: true,
     playbackScrollScope: `${input.manuscriptId ?? ''}:${input.mediaUrl ?? ''}`,
     waveCanvasRef: viewportRef,
     ...(input.waveformWheelCaptureRootRef
@@ -168,7 +162,6 @@ export function useDesktopTranscriptionMediaController(input: {
   });
   const { playSegment, playRange, endRange, togglePlayback, toggleRangeLoop } = desktopRangeActions(
     {
-      scopedControls,
       selectionRange,
       rangeMode,
       setRangeMode,
@@ -176,14 +169,9 @@ export function useDesktopTranscriptionMediaController(input: {
       playRegion: guardedPlay,
       isReady: player.isReady,
       toggle: player.togglePlayback,
-      legacyPlay: () => {
-        const selected = unitsRef.current.find((unit) => unit.id === selectedRef.current);
-        if (selected) guardedPlay(selected.startTime, selected.endTime, true);
-      },
     },
   );
   useDesktopRangeLoop({
-    scopedControls,
     rangeMode,
     setRangeMode,
     selectionRange,
@@ -194,7 +182,6 @@ export function useDesktopTranscriptionMediaController(input: {
     selectedUnitId: input.selectedUnitId,
   });
   const replay = desktopReplayActions(
-    scopedControls && featureFlags.desktopReplayHotkeysV1Enabled,
     player.isReady,
     player.seekWholeRecording,
     () => setRangeMode(null),
@@ -227,11 +214,10 @@ export function useDesktopTranscriptionMediaController(input: {
     duration: player.duration,
     documentSpanSec: spanSec,
     waveWidth,
-    timeWindow:
-      featureFlags.desktopDenseTimelineEnabled && !textAxis
-        ? (timeWindow(waveWidth, scrollLeftPx, zoomPxPerSec) ??
-          loadingWindow(player, input.units.length))
-        : undefined,
+    timeWindow: !textAxis
+      ? (timeWindow(waveWidth, scrollLeftPx, zoomPxPerSec) ??
+        loadingWindow(player, input.units.length))
+      : undefined,
     zoomPercent,
     fitPxPerSec,
     maxZoomPercent,
@@ -259,18 +245,15 @@ export function useDesktopTranscriptionMediaController(input: {
     },
     playbackRate,
     volume,
-    loop,
     waveformDisplayMode,
     waveformVisualStyle,
     acousticOverlayMode,
     setPlaybackRate,
     setVolume,
-    setLoop,
     setWaveformDisplayMode,
     setWaveformVisualStyle,
     setAcousticOverlayMode,
     togglePlayback,
-    scopedControls,
     defaultRate,
     selectionRange,
     rangeMode,

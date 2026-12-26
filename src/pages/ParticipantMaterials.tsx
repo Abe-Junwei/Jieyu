@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { ProfileNavigation, ParticipantSegmentLink } from './ParticipantSegmentLink';
 import { useContext, useRef, useState } from 'react';
 import type { ParticipantDetail } from '../app/desktopProjectReadPageAccess';
@@ -134,10 +133,7 @@ export function ParticipantMaterials({
                         <td>{row.collectedOn || '—'}</td>
                         {(['spoken', 'addressed'] as const).map((role) => (
                           <td key={role}>
-                            {featureFlags.desktopInterlocutorsEnabled &&
-                            row[role] > 0 &&
-                            detail.id &&
-                            row.kind === 'manuscript' ? (
+                            {row[role] > 0 && detail.id && row.kind === 'manuscript' ? (
                               <ParticipantSegmentLink
                                 type={type}
                                 name={row.label}

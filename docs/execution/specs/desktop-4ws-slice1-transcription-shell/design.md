@@ -29,8 +29,7 @@ depends_on:
 
 | 文件 | 职责 |
 | --- | --- |
-| `featureFlags.ts` | `desktopTranscriptionWorkspaceEnabled` 现行默认开 |
-| `App.tsx` | flag 开时 `/transcription` → 新页 |
+| `DesktopApp.tsx` | `/transcription` 挂独立转写页 |
 | `DesktopTranscriptionWorkspacePage.tsx` | 壳：上下文条 + ReadView 主区 + 检查器栏 |
 | `desktop-transcription-workspace.css` | 最多两层边框的壳布局 |
 | `DesktopTranscriptionWorkspacePage.test.tsx` | 有 host 时渲染壳；文案分区 |
@@ -42,7 +41,7 @@ depends_on:
 
 ## 5. Flag
 
-- 名：`desktopTranscriptionWorkspaceEnabled`；env `VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED`。现行默认开，见 `featureFlags.ts`；显式 `false` 仍回工程读页。
+- 转写工作区已随默认构建开放。
 
 ## 6. 2026-11-02 准入核对与组件映射
 

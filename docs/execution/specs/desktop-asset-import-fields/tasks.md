@@ -21,7 +21,7 @@ depends_on:
 - [x] 导入事务写入采集，并按提交时唯一对象语言自动关联 → 验证：同上，含撤销重做与重开
 - [x] 抽出 `desktopAssetImportDraft.ts`，controller 低于 280 行 → 验证：`npm run check:architecture-guard`
 - [x] 成稿后改导入表单：重复优先、三组折叠、采集可填、复用隐藏新建字段 → 验证：桌面 `--grep "1d2 asset library UI import"`
-- [x] 注册 `VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED`。现行默认开，见 `featureFlags.ts`；显式 `0`/`false` 仍走关闭路径 → 验证：开关关闭仍走新合同
+- [x] 导入字段已随默认构建开放，开关已清理 → 验证：默认构建导入用例
 - [x] 同步 `desktop-fieldwork-metadata-panels` 中「采集不进导入向导」条款 → 验证：`npm run check:docs-governance`
 - [x] 更新 `user-guide/src/project-assets.md`：手册按当前默认构建写导入步骤；复用句补上采集和语言 → 验证：手册构建
 - [x] 独立持久化审查，写入后关库重开读回 → 验证：审查结论与读回记录
@@ -34,10 +34,10 @@ depends_on:
 - [x] `npm run check:architecture-guard`
 - [x] 不适用：未触及 `src/ai/**`
 - [x] `npm run check:docs-governance`
-- [x] Feature flag 已注册；现行默认开，见 `featureFlags.ts`
+- [x] 导入字段开关已清理
 
 ## Post-merge
 
 - [x] 开发完成并入 `main` 后默认开放（ADR-0207）
-- [ ] 稳定 1 cycle 后清理 flag
+- [x] 稳定 1 cycle 后清理 flag
 - [ ] 删除 `docs/execution/specs/desktop-asset-import-fields/`

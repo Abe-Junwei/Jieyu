@@ -134,12 +134,7 @@ describe('useDesktopTranscriptionSpeakerController', () => {
   });
 });
 
-it('legacy speaker menu counts physical conflicts, then locates the selected segment without retrying', async () => {
-  const { featureFlags } = await import('../ai/config/featureFlags');
-  const previous = {
-    desktopInterlocutorsEnabled: featureFlags.desktopInterlocutorsEnabled,
-    desktopTranscriptionBatchEditingEnabled: featureFlags.desktopTranscriptionBatchEditingEnabled,
-  };
+it('counts physical conflicts, then locates the selected segment without retrying', async () => {
   const selectUnit = vi.fn();
   const desktopCall = vi.fn(async (_session: string, method: string) => {
     if (method === 'units.inspectEdit') return { status: 'not-submitted' };
@@ -162,40 +157,34 @@ it('legacy speaker menu counts physical conflicts, then locates the selected seg
       selectUnit,
       selectedUnitIds: ['a', 'b', 'c'],
       layers: [{ id: 'l', units }],
-      speakers: [{ id: 'ada', updatedAt: 't', profileRevision: 0, revisions: {} }],
+      speakers: [{ id: 'ada', name: 'Ada', updatedAt: 't', profileRevision: 0, revisions: {} }],
       refresh: async () => undefined,
     });
     return (
       <>
         {controller.dialog}
+        {controller.conflictPanel}
         <button type="button" onClick={() => controller.assign('a', 'ada')}>
           batch
         </button>
       </>
     );
   }
-  try {
-    Object.assign(featureFlags, {
-      desktopTranscriptionBatchEditingEnabled: true,
-      desktopInterlocutorsEnabled: false,
-    });
-    render(
-      <ToastProvider>
-        <Batch />
-      </ToastProvider>,
-    );
-    fireEvent.click(screen.getByText('batch'));
-    expect(await screen.findByText(/2 段存在身份冲突/)).toBeTruthy();
-    expect(
-      desktopCall.mock.calls.filter(([, method]) => method === 'speakers.assign'),
-    ).toHaveLength(1);
-    const count = desktopCall.mock.calls.length;
-    fireEvent.click(screen.getByText('定位冲突语段 3'));
-    expect(selectUnit).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'c', startTime: 2, endTime: 2.5 }),
-    );
-    expect(desktopCall).toHaveBeenCalledTimes(count);
-  } finally {
-    Object.assign(featureFlags, previous);
-  }
+  render(
+    <ToastProvider>
+      <Batch />
+    </ToastProvider>,
+  );
+  fireEvent.click(screen.getByText('batch'));
+  expect(await screen.findByText(/Ada在所选 3 段中有 2 段是受话人/)).toBeTruthy();
+  expect(desktopCall.mock.calls.filter(([, method]) => method === 'speakers.assign')).toHaveLength(
+    1,
+  );
+  const count = desktopCall.mock.calls.length;
+  fireEvent.click(screen.getByText('定位冲突语段'));
+  fireEvent.click(await screen.findByText('第 3 段'));
+  expect(selectUnit).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'c', startTime: 2, endTime: 2.5 }),
+  );
+  expect(desktopCall).toHaveBeenCalledTimes(count);
 });

@@ -2,7 +2,6 @@ import type { DashboardSelection } from './useDashboardBatchSelection';
 import { DesktopDashboardEntry } from './DesktopDashboardEntry';
 import { Link } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useState } from 'react';
 import { DesktopDashboardDeleteDialog } from './DesktopDashboardDeleteDialog';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -154,18 +153,16 @@ export function DesktopDashboardContent({
           items={[
             { label: t(locale, 'app.workspace.open'), onClick: () => onOpen(menuItem) },
             { label: t(locale, 'app.workspace.manuscriptInfo'), onClick: () => onInfo(menuItem) },
-            ...(featureFlags.desktopProjectAssetsV1Enabled
-              ? [
-                  {
-                    label: t(locale, 'app.attachments.menu'),
-                    onClick: () => {
-                      const next = new URLSearchParams(search);
-                      next.set('attachments', menuItem.id);
-                      setSearch(next);
-                    },
-                  },
-                ]
-              : []),
+            ...[
+              {
+                label: t(locale, 'app.attachments.menu'),
+                onClick: () => {
+                  const next = new URLSearchParams(search);
+                  next.set('attachments', menuItem.id);
+                  setSearch(next);
+                },
+              },
+            ],
             {
               label: t(locale, 'app.workspace.recycle'),
               separatorBefore: true,

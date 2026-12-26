@@ -45,7 +45,8 @@ depends_on:
 - [x] 验收记录：macOS真实Electron，中英文flag开态8/8（约1.8分钟）；关态2/2（约7秒）；两速度／多倍率／三视图、5秒暂挂、循环与回跳、应用重开读回；播放连续30帧游标最大差<0.8px，缩窗后≤2px。同spec另覆盖选区适配与尺拖动。
 - [x] 定向vitest 11文件88项（含快捷键与JYB偏好备份回归）；architecture／selectors／workflow／docs通过，UI截图在git外实看后更新CSS指纹。full evals 21/21；最终命令日志在本机waveform-scroll-acceptance目录，不入git。
 
-- [ ] 稳定一个 cycle 后清 flag；所有任务退出后按 ADR-0051 删除本规格目录。
+- [x] 播放滚屏开关已清理。
+- [ ] 所有任务退出后按 ADR-0051 删除本规格目录。
 
 ## R2 外观落地（2026-12-03）
 

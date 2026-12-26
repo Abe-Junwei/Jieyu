@@ -4,7 +4,6 @@ import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import type { TextLanguageControllerInput as Input } from './desktopTranscriptionMetadataTypes';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   createDesktopClient,
   type LayerLanguageMember,
@@ -209,7 +208,6 @@ export function useDesktopTextLanguages(input: Input) {
       start,
       end,
       languageId,
-      ...(!featureFlags.desktopTextLanguagesEnabled ? { pendingOnly: true } : {}),
       operationId: crypto.randomUUID(),
     };
     try {
@@ -276,13 +274,9 @@ export function useDesktopTextLanguages(input: Input) {
           {...(request.selection ? { selection: request.selection } : {})}
           {...(request.anchor ? { returnFocus: request.anchor } : {})}
           members={request.members}
-          pendingOnly={!featureFlags.desktopTextLanguagesEnabled}
+          pendingOnly={false}
           review={request.review}
-          readOnly={
-            input.readOnly === true ||
-            (!request.review && !request.selection) ||
-            (!featureFlags.desktopTextLanguagesEnabled && !request.review)
-          }
+          readOnly={input.readOnly === true || (!request.review && !request.selection)}
           busy={busy}
           unknown={unknown}
           error={error}

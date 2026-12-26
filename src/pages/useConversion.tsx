@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useToast } from '../contexts/ToastContext';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -83,7 +82,7 @@ export function useConversion(latest: RefObject<Context>) {
       else toast.showToast(tf(locale, 'app.conversion.success', { name }), 'success');
     };
     return {
-      open: featureFlags.desktopOrthographyConversionEnabled ? open : undefined,
+      open: open,
       dialog:
         request &&
         desktopCall &&

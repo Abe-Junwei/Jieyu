@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { waitFor, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { featureFlags } from '../ai/config/featureFlags';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { DesktopDashboardEntry } from './DesktopDashboardEntry';
@@ -33,16 +32,6 @@ const refresh = vi.fn(async () => null);
 const open = vi.fn(),
   menu = vi.fn();
 beforeAll(() => preloadLocaleDictionary('en-US'));
-beforeEach(() => {
-  const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
-  Object.assign(featureFlags, {
-    desktopParticipantsEnabled: true,
-    desktopFieldworkPanelsEnabled: true,
-  });
-  return () => {
-    Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
-  };
-});
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -141,16 +130,6 @@ it('does not carry filtered or cross-session selections', () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.queryByText(/Batch edit/)).toBeNull();
 });
-it.each(['desktopParticipantsEnabled', 'desktopFieldworkPanelsEnabled'])(
-  'hides batch actions with %s disabled',
-  (flag) => {
-    Object.assign(featureFlags, { [flag]: false });
-    render(view());
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.queryByText(/Batch edit/)).toBeNull();
-  },
-);
-
 it('clears a stale selection together and tells the user to select again', () => {
   const ui = render(view());
   fireEvent.click(select('A'));

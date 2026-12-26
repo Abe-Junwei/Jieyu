@@ -5,7 +5,6 @@ import { PanelButton } from '../components/ui/PanelButton';
 import { useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { DesktopTranscriptionStatusHost } from '../components/transcription/DesktopTranscriptionStatusBar';
-import { featureFlags } from '../ai/config/featureFlags';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
 import {
   transcriptionSpeakerMenuItem,
@@ -310,7 +309,7 @@ function edgeMenuItems(
   const { menu, locale } = props;
   if (!menu) return [];
   const count = menu.targetCount ?? 1;
-  const batch = featureFlags.desktopTranscriptionBatchEditingEnabled && count > 1;
+  const batch = count > 1;
   const items: ContextMenuItem[] = [];
   const invalid = menu.invalidTargets === true;
   const scopeReason = invalid ? t(locale, 'app.desktopTranscription.menuMixedScope') : undefined;

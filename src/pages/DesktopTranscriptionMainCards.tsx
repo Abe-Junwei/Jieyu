@@ -8,7 +8,6 @@ import { DesktopTranscriptionSegmentAdd } from './DesktopTranscriptionSegmentAdd
 import type { DesktopPlaybackUnit } from './useDesktopTranscriptionMediaController';
 import { useRef, type ComponentProps } from 'react';
 import { tf, type Locale } from '../i18n';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopDraftCard } from './DesktopDraftCard';
 import type { DesktopTranscriptionLane } from './DesktopTranscriptionLane';
 import {
@@ -193,10 +192,7 @@ export function DesktopTranscriptionMainCards({
                     event.target.closest('input, textarea, [contenteditable="true"]')
                   )
                     return;
-                  if (
-                    featureFlags.desktopTranscriptionBatchEditingEnabled &&
-                    (event.metaKey || event.ctrlKey || event.shiftKey)
-                  ) {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey) {
                     props.onSelectUnit(unit, event);
                     return;
                   }

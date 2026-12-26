@@ -2,9 +2,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { restoreBody } from './DesktopTranscriptionLayerRows';
-vi.mock('../ai/config/featureFlags', () => ({
-  featureFlags: { desktopTranscriptionUntimedEnabled: true },
-}));
 afterEach(cleanup);
 it('1b7 Enter is limited to untimed owning rows; Shift+Enter and IME preserve native editing, Escape restores all lines', () => {
   const next = vi.fn(),

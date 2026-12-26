@@ -1,6 +1,5 @@
 import { textKey } from './desktopTranscriptionTextKey';
 import { useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient, type UnitNextInput } from '../app/desktopProjectReadPageAccess';
 import { t } from '../i18n';
 import { viewFailure } from './desktopTranscriptionViewHost';
@@ -41,7 +40,6 @@ export function useDesktopUntimedNext(
   async function next(layerId: string, unitId: string, text: string, baseBody: string) {
     const seen = live.current;
     if (
-      !featureFlags.desktopTranscriptionUntimedEnabled ||
       (seen.textWorkflow === false && !pendingNext.current) ||
       flight.current ||
       (input.blocked && !pendingNext.current) ||

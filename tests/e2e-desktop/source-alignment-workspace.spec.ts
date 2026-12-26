@@ -1,4 +1,3 @@
-import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { expect, test } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,10 +17,6 @@ import type { Unit } from '../../src/db/desktop/units';
 import { dashboardEnabled } from './desktop-flags';
 
 test('P2 workspace links a different recording, saves each key, reopens and finishes at the shown offset', async () => {
-  test.skip(
-    !sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED),
-    'requires alignment flag',
-  );
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-p2-workspace-'));
   const project = join(folder, 'project');
   const profile = join(folder, 'profile');

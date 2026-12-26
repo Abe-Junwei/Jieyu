@@ -59,10 +59,7 @@ test('desktop motion keeps focus, tab identity and reversible folds', async ({},
       .getByRole('button', { name: /^(Open project…|Open folder)$/ })
       .click();
     const dashboard = dashboardEnabled;
-    if (
-      dashboard &&
-      !['false', '0'].includes(process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED ?? '')
-    ) {
+    if (dashboard) {
       const assets = page.locator('#dashboard-assets-tab');
       await expect(assets).toBeVisible();
       await capturePanelThemes(page.locator('.desktop-dashboard'), 'motion-transcripts');

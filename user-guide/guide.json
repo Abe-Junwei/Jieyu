@@ -596,7 +596,7 @@
       "id": "operation-history",
       "testFile": "tests/e2e-desktop/session-history.spec.ts",
       "testTitle": "1d-5 writer IPC jumps both directions and retains history after a message",
-      "flagKeys": ["desktopOperationHistoryV1Enabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopHistoryEntry.tsx",
         "src/pages/DesktopOperationHistoryPanel.tsx",
@@ -608,9 +608,7 @@
       "id": "playback-scroll",
       "testFile": "tests/e2e-desktop/waveform-playback-scroll.spec.ts",
       "testTitle": "waveform playback scroll modes, manual suspension and readback ${locale}",
-      "flagKeys": [
-        "desktopWaveformPlaybackScrollV1Enabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMediaController.ts"
       ]
@@ -619,9 +617,7 @@
       "id": "paired-reading",
       "testFile": "tests/e2e-desktop/paired-reading.spec.ts",
       "testTitle": "1c-4a paired reading and 1c-4b dual editing ${locale}",
-      "flagKeys": [
-        "desktopPairedReadingV1Enabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopPairedReading.tsx"
       ]
@@ -630,10 +626,7 @@
       "id": "replay-controls",
       "testFile": "tests/e2e-desktop/playback-views.spec.ts",
       "testTitle": "1c-2 JKL leaves the audition range and seeks the real audio ${locale}",
-      "flagKeys": [
-        "desktopPlaybackControlsV1Enabled",
-        "desktopReplayHotkeysV1Enabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMediaController.ts"
       ]
@@ -642,7 +635,7 @@
       "id": "vad-desktop",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "VAD auto segment desktop write undo redo and reopen",
-      "flagKeys": ["desktopTranscriptionAutoSegmentEnabled", "desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionAutoSegmentController.ts",
         "src/pages/DesktopTranscriptionWorkspaceControls.tsx",
@@ -704,7 +697,7 @@
       "id": "dense-timeline",
       "testFile": "tests/e2e-desktop/dense-timeline.spec.ts",
       "testTitle": "dense timeline candidates and pending keyboard return",
-      "flagKeys": ["desktopDenseTimelineEnabled", "desktopPendingVirtualizationEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopDensityBands.tsx",
         "src/pages/desktopDensity.ts",
@@ -715,7 +708,7 @@
       "id": "transcription-inline-save-reopen",
       "testFile": "tests/e2e-desktop/manual-flow.spec.ts",
       "testTitle": "manual: transcription inline editing saves and reads back in the real workspace",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLocalDraftEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionWorkspacePage.tsx",
         "src/pages/DesktopTranscriptionLane.tsx",
@@ -806,7 +799,7 @@
       "id": "guide-updates-baseline",
       "testFile": "tests/e2e-desktop/manual-updates.spec.ts",
       "testTitle": "manual: updates first launch establishes a quiet baseline and history stays available",
-      "flagKeys": ["desktopHelpEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/desktop/helpUpdateState.ts",
         "src/desktop/helpUpdateReceipt.ts",
@@ -833,7 +826,7 @@
       "id": "guide-updates-context",
       "testFile": "tests/e2e-desktop/manual-updates.spec.ts",
       "testTitle": "manual: updates contextual quick start clears its feature cue without consuming the summary",
-      "flagKeys": ["desktopHelpEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/desktop/helpUpdateState.ts",
         "src/desktop/helpUpdateReceipt.ts",
@@ -848,7 +841,7 @@
       "id": "transcription-layer-orthography",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "正字法转写：添加、合并取消和按层清空保留宿主",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/desktopTranscriptionLayerCommands.ts",
         "src/pages/useDesktopTranscriptionLayerController.ts",
@@ -860,7 +853,7 @@
       "id": "transcription-points",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "point layer create edit move delete undo redo and reopen",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopTranscriptionPointTrack.tsx",
         "src/pages/useDesktopTranscriptionPointController.ts",
@@ -872,7 +865,7 @@
       "id": "transcription-metadata",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription complete batch flow: merge certainty notes undo redo reopen",
-      "flagKeys": ["desktopTranscriptionBatchEditingEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMetadataController.tsx",
         "src/pages/DesktopTranscriptionNotesDialog.tsx",
@@ -886,7 +879,7 @@
       "id": "transcription-processing-speakers",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription batch editing: three mixed skip states and new speaker undo redo reopen",
-      "flagKeys": ["desktopTranscriptionBatchEditingEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionSpeakerController.tsx",
         "src/db/desktop/unitProcessing.ts",
@@ -898,7 +891,7 @@
       "id": "transcription-menu-scope",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "context menu scopes selection text editing and layer certainty",
-      "flagKeys": ["desktopTranscriptionBatchEditingEnabled", "desktopLayerRecordsEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/desktopTranscriptionMenuContext.ts",
         "src/pages/DesktopTranscriptionWaveMenu.tsx",
@@ -910,7 +903,7 @@
       "id": "transcription-split",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "split unit survives close and reopen",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionSplitController.tsx",
         "src/db/desktop/unitSplit.ts",
@@ -922,7 +915,7 @@
       "id": "transcription-merge",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "merge unit keeps both texts and command m does not minimize",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled", "desktopLayerRecordsEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionMergeController.tsx",
         "src/db/desktop/unitMerge.ts",
@@ -934,7 +927,7 @@
       "id": "transcription-edge",
       "testFile": "tests/e2e-desktop/project-flow.spec.ts",
       "testTitle": "transcription edge writes survive close and reopen",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTranscriptionEdgeController.ts",
         "src/db/desktop/unitSpan.ts",
@@ -946,7 +939,7 @@
       "id": "transcription-speaker-filter",
       "testFile": "tests/e2e-desktop/segment-search.spec.ts",
       "testTitle": "片段搜索 hides misses, keeps a broken match until refresh, and clears before merge",
-      "flagKeys": ["desktopTranscriptionWorkspaceEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopSegmentFilterController.ts",
         "src/pages/DesktopTranscriptionSegmentFilter.tsx",
@@ -1052,7 +1045,7 @@
       "id": "untimed-text-manuscript",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 start empty without a recording creates a text manuscript",
-      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopNoAudioState.tsx",
         "src/pages/desktopUntimedCommandView.tsx",
@@ -1065,7 +1058,7 @@
       "id": "untimed-alignment-queue",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 approved recording dialog and mixed alignment queue",
-      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopMediaPicker.tsx",
         "src/pages/useDesktopRecordingAttach.tsx",
@@ -1078,7 +1071,7 @@
       "id": "untimed-merge",
       "testFile": "tests/e2e-desktop/untimed-alignment.spec.ts",
       "testTitle": "1b7 selected untimed paragraphs merge in order cancel undo redo and reopen",
-      "flagKeys": ["desktopTranscriptionUntimedEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/desktopTranscriptionMerge.ts",
         "src/pages/useDesktopTranscriptionMergeController.tsx"
@@ -1088,7 +1081,9 @@
       "id": "project-assets-library",
       "testFile": "tests/e2e-desktop/project-assets-ui.spec.ts",
       "testTitle": "1d2 asset library UI import duplicate edit preview and reopen",
-      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopVideoAnnotationEnabled", "desktopVideoSyncV1Enabled", "desktopSilentVideoEnabled", "desktopVideoFramesEnabled"],
+      "flagKeys": [
+        "desktopVideoAnnotationEnabled"
+      ],
       "sourcePaths": [
         "src/pages/DesktopProjectAssets.tsx",
         "src/pages/DesktopAssetForm.tsx",
@@ -1122,7 +1117,7 @@
       "id": "material-source-selection",
       "testFile": "tests/e2e-desktop/material-source-picker.spec.ts",
       "testTitle": "material source picker: asset identity create cancel and process reopen",
-      "flagKeys": ["desktopProjectAssetsV1Enabled", "desktopSourceAlignmentV1Enabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopMediaPicker.tsx",
         "src/styles/pages/desktop-media-picker.css",
@@ -1165,12 +1160,7 @@
       "id": "interlocutor-assignment",
       "testFile": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
       "testTitle": "interlocutor assignment ${locale}",
-      "flagKeys": [
-        "desktopInterlocutorsEnabled",
-        "desktopParticipantsEnabled",
-        "desktopTranscriptionBatchEditingEnabled",
-        "desktopLayerRecordsEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/InterlocutorPicker.tsx",
         "src/pages/SelectedInterlocutors.tsx",
@@ -1185,10 +1175,7 @@
       "id": "participant-profiles",
       "testFile": "tests/e2e-desktop/participant-profiles.spec.ts",
       "testTitle": "participant profiles ${locale}",
-      "flagKeys": [
-        "desktopParticipantsEnabled",
-        "desktopProjectInfoLayoutEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/ParticipantFields.tsx",
         "src/pages/ParticipantFieldsBasic.tsx",
@@ -1211,10 +1198,7 @@
       "id": "participant-proof",
       "testFile": "tests/e2e-desktop/participant-proof.spec.ts",
       "testTitle": "participant local proof ${locale}",
-      "flagKeys": [
-        "desktopParticipantsEnabled",
-        "desktopProjectInfoLayoutEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/ParticipantProofPicker.tsx",
         "src/pages/ParticipantProofOptions.tsx",
@@ -1225,10 +1209,7 @@
       "id": "participant-proof-png",
       "testFile": "tests/e2e-desktop/participant-proof-png.spec.ts",
       "testTitle": "participant project PNG ${locale}",
-      "flagKeys": [
-        "desktopParticipantsEnabled",
-        "desktopProjectInfoLayoutEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/ParticipantProofPicker.tsx",
         "src/pages/ParticipantProofOptions.tsx",
@@ -1239,10 +1220,7 @@
       "id": "participant-proof-playback",
       "testFile": "tests/e2e-desktop/participant-proof-playback.spec.ts",
       "testTitle": "participant proof playback ${locale}",
-      "flagKeys": [
-        "desktopParticipantsEnabled",
-        "desktopProjectInfoLayoutEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/participantProofClip.ts",
         "src/pages/ParticipantFieldsPreview.tsx"
@@ -1252,11 +1230,7 @@
       "id": "desktop-offline",
       "testFile": "tests/e2e-desktop/desktop-offline.spec.ts",
       "testTitle": "desktop offline local reads ${locale}",
-      "flagKeys": [
-        "desktopParticipantsEnabled",
-        "desktopInterlocutorsEnabled",
-        "desktopTranscriptionBatchEditingEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/desktop/desktopQueryKeys.ts",
         "src/pages/useDesktopWorkspaceSidePane.tsx",
@@ -1267,10 +1241,7 @@
       "id": "project-close",
       "testFile": "tests/e2e-desktop/project-close.spec.ts",
       "testTitle": "project close workflow ${locale}",
-      "flagKeys": [
-        "desktopProjectCloseEnabled",
-        "desktopProjectInfoLayoutEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopProjectClose.tsx",
         "src/pages/DesktopProjectCloseDialog.tsx",
@@ -1285,9 +1256,7 @@
       "id": "project-language-selection",
       "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
       "testTitle": "1d-1 project creation form ${locale}",
-      "flagKeys": [
-        "desktopFieldworkPanelsEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/components/desktop/DesktopCreationLanguageField.tsx",
         "src/components/desktop/DesktopProjectCreationDialog.tsx",
@@ -1299,10 +1268,7 @@
       "id": "project-info-workspace",
       "testFile": "tests/e2e-desktop/project-info-workspace.spec.ts",
       "testTitle": "project information workspace ${locale}",
-      "flagKeys": [
-        "desktopProjectInfoLayoutEnabled",
-        "desktopDistributionOnlineEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/ProjectInfoWorkspace.tsx",
         "src/pages/ProjectInfoDetails.tsx",
@@ -1316,12 +1282,7 @@
       "id": "project-language-distribution",
       "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
       "testTitle": "project language directory and role bindings persist after reopening ${locale}",
-      "flagKeys": [
-        "desktopFieldworkPanelsEnabled",
-        "desktopDistributionOnlineEnabled",
-        "desktopProjectInfoLayoutEnabled",
-        "desktopProjectInfoTabsEnabled"
-      ],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopDistribution.tsx",
         "src/pages/DesktopPlaceMap.tsx",
@@ -1346,7 +1307,7 @@
       "id": "asset-language-binding",
       "testFile": "tests/e2e-desktop/project-creation-form.spec.ts",
       "testTitle": "1d-1 project creation form ${locale}",
-      "flagKeys": ["desktopFieldworkPanelsEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/DesktopAssetLanguages.tsx",
         "src/pages/ProjectLanguagePicker.tsx",
@@ -1360,7 +1321,7 @@
       "id": "text-languages",
       "testFile": "tests/e2e-desktop/text-languages.spec.ts",
       "testTitle": "text languages ${locale}",
-      "flagKeys": ["desktopTextLanguagesEnabled"],
+      "flagKeys": [],
       "sourcePaths": [
         "src/pages/useDesktopTextLanguages.tsx",
         "src/pages/DesktopTextLanguageDialog.tsx",

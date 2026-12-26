@@ -18,7 +18,6 @@ import {
   segmentPlace,
 } from './DesktopTranscriptionMainCards';
 import { subdivisionRow } from './DesktopTranscriptionLayerRows';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { SelectionModifiers } from './useDesktopTranscriptionSelectionController';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -179,7 +178,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     props.zoomPxPerSec,
     props.hasAudio,
     props.layers?.find((layer) => layer.id === props.layerId)?.tierType,
-    featureFlags.desktopTranscriptionUntimedEnabled,
+    true,
   );
   const keyOf = (unitId: string) =>
     props.layerId === null ? unitId : textKey(props.layerId, unitId);
@@ -285,12 +284,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
   const duration = laneDuration(props.duration, props.units);
   const previewFrame = newSegmentPreviewFrame(edges.ui.preview, duration, props.zoomPxPerSec);
   function commitBody() {
-    if (
-      featureFlags.desktopTranscriptionBatchEditingEnabled &&
-      edges.ui.menu !== null &&
-      props.onPreserveBody !== undefined
-    )
-      void props.onPreserveBody();
+    if (edges.ui.menu !== null && props.onPreserveBody !== undefined) void props.onPreserveBody();
     else props.onCommitBody();
   }
   const followedTip = edgePreviewTip(props.locale, props.layers ?? [], edges.ui.preview);
@@ -327,12 +321,7 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
     () => buildLayerTree(props.layers ?? [], props.links ?? [], props.view.fold),
     [props.layers, props.links, props.view.fold],
   );
-  const text = useDesktopLaneTextLayout(
-    props,
-    tree,
-    editing,
-    featureFlags.desktopTranscriptionUntimedEnabled,
-  );
+  const text = useDesktopLaneTextLayout(props, tree, editing, true);
   const mainId = props.layerId ?? '';
   const { navigation, rowUnits } = useDesktopTimelineNavigation(props, tree, {
     textLayout: text.layout,

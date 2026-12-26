@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { SegmentPeopleChoices, personLabel } from './SegmentPeopleChoices';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -115,9 +114,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
   const pendingFocus = useRef(false);
   const listId = useId();
   const notesBlocked = (props.criteria.notes?.length ?? 0) > 0 && props.notesStatus !== 'ready';
-  const recipients = featureFlags.desktopInterlocutorsEnabled
-    ? (props.criteria.recipients ?? null)
-    : null;
+  const recipients = props.criteria.recipients ?? null;
   const filterCount =
     (recipients?.length ?? 0) +
     (props.criteria.speakers?.length ?? 0) +
@@ -376,8 +373,7 @@ export function DesktopTranscriptionSegmentFilter(props: SegmentFilterPanelProps
               type="button"
               onClick={() => patch({ speakers: toggleMember(props.criteria.speakers, id) })}
             >
-              {featureFlags.desktopInterlocutorsEnabled &&
-                t(props.locale, 'app.interlocutorFilter.speaker') + ' '}
+              {t(props.locale, 'app.interlocutorFilter.speaker') + ' '}
               {personLabel(props.locale, props.speakers, id, false)}
               <JieyuIcon name="X" />
             </button>
@@ -508,7 +504,7 @@ function FilterMenu(props: {
         counts={props.speakerCounts}
         toggle={props.onToggleSpeaker}
       />
-      {featureFlags.desktopInterlocutorsEnabled && (
+      {
         <SegmentPeopleChoices
           locale={props.locale}
           people={props.speakers}
@@ -517,7 +513,7 @@ function FilterMenu(props: {
           counts={props.recipientCounts}
           toggle={props.onToggleRecipient}
         />
-      )}
+      }
       <p>{t(props.locale, 'app.desktopTranscription.segmentCertainty')}</p>
       {CERTAINTY.map((id) => (
         <label className="panel-checkbox" key={id}>

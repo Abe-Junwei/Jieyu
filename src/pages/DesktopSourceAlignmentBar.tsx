@@ -11,7 +11,6 @@ export function DesktopSourceAlignmentBar({
   unsaved,
   saveFailed,
   actionError,
-  recoveryOnly,
   undoBlocked,
   canUndo,
   canComplete,
@@ -28,7 +27,6 @@ export function DesktopSourceAlignmentBar({
   unsaved: boolean;
   saveFailed: boolean;
   actionError: string | null;
-  recoveryOnly: boolean;
   undoBlocked: boolean;
   canUndo: boolean;
   canComplete: boolean;
@@ -133,10 +131,10 @@ export function DesktopSourceAlignmentBar({
           {t(locale, 'app.desktopTranscription.sourceAlignment.retry')}
         </PanelButton>
       ) : null}
-      <PanelButton size="sm" onClick={onPlaySentence} disabled={recoveryOnly}>
+      <PanelButton size="sm" onClick={onPlaySentence}>
         {t(locale, 'app.desktopTranscription.sourceAlignment.playSentence')}
       </PanelButton>
-      <PanelButton size="sm" onClick={onPlayEnd} disabled={recoveryOnly}>
+      <PanelButton size="sm" onClick={onPlayEnd}>
         {t(locale, 'app.desktopTranscription.sourceAlignment.playEnd')}
       </PanelButton>
       <label>
@@ -144,7 +142,6 @@ export function DesktopSourceAlignmentBar({
           type="checkbox"
           data-testid="source-alignment-end-check"
           checked={endChecked}
-          disabled={recoveryOnly}
           onChange={(event) => setEndChecked(event.target.checked)}
         />{' '}
         {t(locale, 'app.desktopTranscription.sourceAlignment.endCheck')}
@@ -169,7 +166,7 @@ export function DesktopSourceAlignmentBar({
         size="sm"
         variant="primary"
         data-testid="source-alignment-complete"
-        disabled={recoveryOnly || !canComplete || !endChecked || unsaved || saveFailed || busy}
+        disabled={!canComplete || !endChecked || unsaved || saveFailed || busy}
         title={
           canComplete
             ? undefined

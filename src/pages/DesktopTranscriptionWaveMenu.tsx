@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react';
 import { ContextMenu, type ContextMenuItem } from '../components/ContextMenu';
 import { transcriptionSpeakerMenuItem } from './desktopTranscriptionSpeakerMenuItem';
 import type { DesktopTranscriptionEdgeChrome } from './DesktopTranscriptionEdgeChrome';
-import { featureFlags } from '../ai/config/featureFlags';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import { t, tf, type Locale } from '../i18n';
 
@@ -95,7 +94,7 @@ export function DesktopTranscriptionWaveMenu(props: {
     },
   ];
   if (unitId !== null) {
-    const batch = featureFlags.desktopTranscriptionBatchEditingEnabled && count > 1;
+    const batch = count > 1;
     const skipped = (batch ? targets : [unitId]).every((id) =>
       props.units.some((unit) => unit.id === id && unit.skipProcessing === true),
     );

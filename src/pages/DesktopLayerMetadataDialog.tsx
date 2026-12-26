@@ -3,7 +3,6 @@ import { projectLanguagePaths } from './projectLanguagePaths';
 import { desktopQueryKeys } from '../desktop/desktopQueryKeys';
 import { DesktopTabs } from '../components/ui/DesktopTabs';
 import { DesktopLayerLanguageMembers } from './DesktopLayerLanguageMembers';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useId, useState } from 'react';
 import { FormField } from '../components/ui/FormField';
 import { useQuery } from '@tanstack/react-query';
@@ -274,33 +273,21 @@ export function DesktopLayerMetadataDialog(props: {
                       }),
                     original.contentType === 'point' || original.modality === 'audio',
                   )}
-                  {featureFlags.desktopTextLanguagesEnabled || view.members.length > 1 ? (
-                    <DesktopLayerLanguageMembers
-                      locale={locale}
-                      sessionId={sessionId}
-                      call={call}
-                      members={patch.languages ?? view.members}
-                      catalog={catalog.data ?? []}
-                      inUse={view.languageUses}
-                      locations={view.languageUseLocations}
-                      manuscriptId={original.manuscriptId}
-                      layerId={original.id}
-                      onLocate={props.nested ? undefined : props.onClose}
-                      defaultId={languageId}
-                      allowAdd={featureFlags.desktopTextLanguagesEnabled}
-                      onChange={(languages) => update({ languages, bridgeId: null })}
-                    />
-                  ) : (
-                    pick(
-                      'layerOrthography',
-                      currentOrthography,
-                      (orthographies.data ?? []).map((row) => ({
-                        id: row.id,
-                        label: layerLabel(row.name, locale, row.id),
-                      })),
-                      (id) => update({ orthographyId: id || null, bridgeId: null }),
-                    )
-                  )}
+                  <DesktopLayerLanguageMembers
+                    locale={locale}
+                    sessionId={sessionId}
+                    call={call}
+                    members={patch.languages ?? view.members}
+                    catalog={catalog.data ?? []}
+                    inUse={view.languageUses}
+                    locations={view.languageUseLocations}
+                    manuscriptId={original.manuscriptId}
+                    layerId={original.id}
+                    onLocate={props.nested ? undefined : props.onClose}
+                    defaultId={languageId}
+                    allowAdd={true}
+                    onChange={(languages) => update({ languages, bridgeId: null })}
+                  />
                   {original.contentType === 'transcription' &&
                   original.tierType === 'time-aligned' &&
                   original.modality !== 'audio' &&

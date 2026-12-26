@@ -35,7 +35,7 @@ depends_on:
 ## 开关退出与规格清理
 
 - [x] [自动分段 #604](https://github.com/Abe-Junwei/Jieyu/issues/604) 与 [批量编辑 #566](https://github.com/Abe-Junwei/Jieyu/issues/566) 已关闭。#567 核销工作区自用观察，未决定批量编辑放量。
-- [ ] 对照[开关注册表](../../../../src/ai/config/featureFlags.ts)与[工程规范 §5.5](../../../../ENGINEERING.md#55-feature-flag-工作流)，分别核对工作区、自动分段和批量编辑。2026-12-23 批量编辑和正文语言标记随工作区默认开放。构建时可分别设 `VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED=0` 和 `VITE_DESKTOP_TEXT_LANGUAGES_ENABLED=0` 回退。合并预览后改变语言范围、默认语言或正字法绑定须重新预览，涉及丢弃录音时也要复核。各项稳定一个发布周期后再清理开关和分支。
+- [x] 工作区、自动分段、批量编辑和正文语言标记已随默认构建开放，对应开关已清理。合并预览后改变语言范围、默认语言或正字法绑定须重新预览，涉及丢弃录音时也要复核。
 - [ ] [无录音文稿](../desktop-4ws-slice1b7-untimed-alignment/tasks.md#完成门)单独核销。退出前迁移工程合同、筛选设计、旧页台账、发布验收与路线图引用。[旧壳规格](../desktop-4ws-slice1-transcription-shell/tasks.md)另有未勾项，按 ADR-0051 分别核对，不联动删除。
 
 - [x] 按 [ADR-0200](../../../adr/0200-desktop-fieldwork-review.md) P4、P5 复测拆分、层删除、引用保护与一步撤销。见[拆分、删除与重开验证](../desktop-fieldwork-metadata-model/design.md#手测调整验收)。

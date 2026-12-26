@@ -4,8 +4,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { DesktopProjectRead } from '../app/desktopProjectReadPageAccess';
 import { useDesktopUntimedCommands } from './useDesktopUntimedCommands';
-const flags = vi.hoisted(() => ({ desktopTranscriptionUntimedEnabled: true }));
-vi.mock('../ai/config/featureFlags', () => ({ featureFlags: flags }));
 afterEach(cleanup);
 const model = {
   manuscriptId: 'ms',
@@ -56,7 +54,6 @@ function Harness(props: {
   );
 }
 beforeEach(() => {
-  flags.desktopTranscriptionUntimedEnabled = true;
   call.mockReset();
   refresh.mockReset().mockResolvedValue(undefined);
   committed.mockReset();
@@ -185,14 +182,6 @@ it('1b7 a committed paste with failed refresh closes its preview and reports rea
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(await screen.findByRole('alert')).toHaveTextContent(/saved|refresh|reload/i);
 });
-it('1b7 flag false hides new entry points and does not create on Enter', async () => {
-  flags.desktopTranscriptionUntimedEnabled = false;
-  render(<Harness />);
-  expect(screen.queryByRole('button', { name: 'Paste text' })).toBeNull();
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Enter next' })));
-  expect(call).not.toHaveBeenCalled();
-});
-
 it('1b7 does not write Enter before the complete view is rendered and cancels a deferred command on manuscript change', async () => {
   const restore = vi.fn();
   let nextUnit = false;

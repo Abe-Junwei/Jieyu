@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { AssetCandidateView } from '../app/desktopProjectReadPageAccess';
 import { useToast } from '../contexts/ToastContext';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -29,18 +28,8 @@ export function ProjectAssetImportFlow({
   const next = useRef('');
   const [operation, setOperation] = useState('');
   if (!candidate)
-    return featureFlags.desktopAssetNamingEnabled ? (
-      <ImportOutcomePanel {...{ host, sessionId, operation, locate, setBlocked }} />
-    ) : null;
+    return <ImportOutcomePanel {...{ host, sessionId, operation, locate, setBlocked }} />;
   const source = { kind: 'import' as const, candidate };
-  if (!featureFlags.desktopAssetNamingEnabled)
-    return (
-      <DesktopAssetForm
-        key={candidate.candidateId}
-        {...{ host, sessionId, source }}
-        onClose={close}
-      />
-    );
   return (
     <DesktopAssetForm
       key={candidate.candidateId}

@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { FileNameSuffix } from './FileNameSuffix';
 import { ImportNamingFields } from './ImportNamingFields';
 import { FormSectionHeading } from '../components/ui/FormLayout';
@@ -40,10 +39,7 @@ export function AssetMetadataFields({
   const missingName = !!nameError;
   const original = model.snapshot?.asset.display_name ?? '';
   const dot = original.lastIndexOf('.');
-  const suffix =
-    featureFlags.desktopAssetNamingEnabled && dot > 0 && dot < original.length - 1
-      ? original.slice(dot).toLowerCase()
-      : '';
+  const suffix = dot > 0 && dot < original.length - 1 ? original.slice(dot).toLowerCase() : '';
   const field = (key: FieldKey) => {
     const Field =
       model.captureEnabled && !model.importFields && key !== 'displayName' ? 'textarea' : 'input';

@@ -9,16 +9,12 @@ import { DesktopMetadataCloseGuard } from './DesktopMetadataCloseGuard';
 import { MetadataDisclosure } from './MetadataDisclosure';
 import '../styles/pages/desktop-fieldwork.css';
 import { FormActionButtons, FormSectionHeading } from '../components/ui/FormLayout';
-import { LegacyInfoPage } from './LegacyInfoPage';
-
 import {
   desktopMetadataSections,
   TranscriptSource,
   CreationStamp,
 } from './desktopMetadataSections';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useFormValidationFocus } from '../hooks/ui/useFormValidationFocus';
-import { type ProjectInfoTab } from './DesktopProjectInfoPage';
 import { useContext, useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -58,12 +54,11 @@ export function DesktopMetadataDialog({
   leaveRef?: Ref<(next: () => void) => void>;
 }) {
   const locale = useLocale();
-  const page = kind === 'project' && featureFlags.desktopProjectInfoTabsEnabled;
-  const [tab, setTab] = useState<ProjectInfoTab>('basic');
+  const page = kind === 'project';
   const nextAction = useRef<(() => void) | null>(null);
   const [sourceIntent, setSourceIntent] = useState<string | null>(null);
   const sourceButton = useRef<HTMLButtonElement>(null);
-  const layout = page && featureFlags.desktopProjectInfoLayoutEnabled;
+  const layout = page;
   const [module, setModule] = useState<InfoTab>(initialTab ?? 'basic');
   const destination = useRef<InfoTab | 'close' | null>(null);
   const finish = () => {
@@ -104,7 +99,7 @@ export function DesktopMetadataDialog({
     model,
     leave,
     editingParticipant,
-    layout ? setModule : page ? setTab : undefined,
+    layout ? setModule : undefined,
     () => {
       nextAction.current = null;
       destination.current = null;
@@ -146,15 +141,10 @@ export function DesktopMetadataDialog({
     closeLabel: t(locale, 'app.dashboard.close'),
   };
   const save = () =>
-    void (model.unknown
-      ? model.check()
-      : model.save(layout ? setModule : page ? setTab : undefined));
+    void (model.unknown ? model.check() : model.save(layout ? setModule : undefined));
 
   const saveDisabled =
-    (kind === 'manuscript' &&
-      featureFlags.desktopFieldworkPanelsEnabled &&
-      !model.dirty &&
-      !model.unknown) ||
+    (kind === 'manuscript' && !model.dirty && !model.unknown) ||
     model.busy ||
     !loaded ||
     model.conflict !== null;
@@ -162,7 +152,7 @@ export function DesktopMetadataDialog({
   const buttons = { cancel: model.cancel, cancelDisabled, disabled: saveDisabled, onSave: save };
   const actions = (
     <>
-      {kind === 'manuscript' && featureFlags.desktopFieldworkPanelsEnabled && model.snapshot && (
+      {kind === 'manuscript' && model.snapshot && (
         <CreationStamp value={model.snapshot.createdAt} locale={locale} />
       )}
       {model.pendingPeople > 0 && (
@@ -228,22 +218,6 @@ export function DesktopMetadataDialog({
           }}
           root={formRoot}
         />
-      ) : page ? (
-        <LegacyInfoPage
-          {...{
-            host,
-            sessionId,
-            model,
-            tab,
-            setTab,
-            formRoot,
-            basic,
-            languages,
-            custom,
-            feedback,
-            save,
-          }}
-        />
       ) : (
         <ModalPanel
           hideCloseButton
@@ -253,10 +227,7 @@ export function DesktopMetadataDialog({
           isOpen={!location && registration === null && !model.leaving}
           onClose={model.cancel}
           closeDisabled={model.busy || model.unknown}
-          title={t(
-            locale,
-            kind === 'project' ? 'app.workspace.info' : 'app.workspace.manuscriptInfo',
-          )}
+          title={t(locale, 'app.workspace.manuscriptInfo')}
           footer={actions}
         >
           {model.snapshot &&

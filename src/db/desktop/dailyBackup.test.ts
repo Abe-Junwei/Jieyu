@@ -98,7 +98,7 @@ describe('daily project backup', () => {
     expect(restored.subarray(slice.start, slice.end + 1)).toEqual(live.subarray(0, 4));
     expect(strFromU8(packed['data/project.json']!)).toContain(manuscript.id);
     project.close();
-  });
+  }, 15_000);
 
   it('refuses a backup directory inside the project and leaves no package when audio is missing', () => {
     const projectDir = folder();

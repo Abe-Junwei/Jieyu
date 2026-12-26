@@ -10227,10 +10227,6 @@
       "count": 1,
       "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
     },
-    "src/db/desktop/fieldworkBatchHistory.ts#batchScopes|domain-call:rejectDisabledSourceEdit": {
-      "count": 1,
-      "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
-    },
     "src/db/desktop/fieldworkBatchHistory.ts#batchScopes|domain-call:rejectPendingSourceEdit": {
       "count": 1,
       "cases": ["fieldwork.batch|asset|desktop:call", "fieldwork.batch|manuscript|desktop:call"]
@@ -11861,7 +11857,7 @@
     "lexicon.replaceTokenLink": "EU editLexicon replaceTokenLexemeLink",
     "lexicon.saveEntry": "EU editLexicon saveLexemeEntry",
     "manuscripts.attachMedia": "DU withEditReceipt manuscriptSource attachManuscriptMedia rememberSessionEdit",
-    "manuscripts.attachMediaPreview": "DR previewAttachMedia sourceAlignmentInteractionsEnabled",
+    "manuscripts.attachMediaPreview": "DR previewAttachMedia",
     "manuscripts.beginSourceAlignment": "DU withEditReceipt beginSourceAlignment rememberSessionEdit",
     "manuscripts.cancelSourceAlignment": "DH withEditReceipt cancelSourceAlignment dropSourceAlignmentFrames retargetGeneration",
     "manuscripts.completeSourceAlignment": "DU withEditReceipt completeSourceAlignment dropSourceAlignmentFrames rememberSessionEdit",

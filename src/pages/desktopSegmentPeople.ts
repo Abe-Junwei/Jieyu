@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { t } from '../i18n';
 import type { TranscriptionMetadataInput } from './desktopTranscriptionMetadataTypes';
 
@@ -12,8 +11,7 @@ export function segmentPeoplePaint(
   unit: SegmentIdentityUnit,
   guard: (ids: readonly string[], action: () => void) => void,
 ) {
-  const interactive = featureFlags.desktopInterlocutorsEnabled;
-  const target = interactive ? unit.id : (unit.parentUnitId ?? unit.id);
+  const target = unit.id;
   const openRole = (recipient: boolean) => (anchor?: HTMLElement) =>
     guard([unit.id], () => input.showRolePicker?.(target, anchor, recipient));
   // Only project visible labels. Search-only aliases and the assignment basis stay in the controller.
@@ -25,12 +23,11 @@ export function segmentPeoplePaint(
     ? []
     : (unit.recipientIds ?? []).map(person).filter((row) => row !== undefined);
   const first = recipients[0]?.name;
-  const names =
-    interactive && first
-      ? first + (recipients.length > 1 ? ' +' + (recipients.length - 1) : '')
-      : recipients.map((row) => row.name).join(', ');
+  const names = first
+    ? first + (recipients.length > 1 ? ' +' + (recipients.length - 1) : '')
+    : recipients.map((row) => row.name).join(', ');
   return {
-    ...(interactive && (unit.speakerId || first || unit.audience)
+    ...(unit.speakerId || first || unit.audience
       ? {
           people: {
             speaker: unit.speakerId ? person(unit.speakerId) : undefined,

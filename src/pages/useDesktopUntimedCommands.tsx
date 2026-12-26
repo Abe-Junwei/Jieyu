@@ -9,7 +9,6 @@ import {
 } from './desktopUntimedCommandContext';
 import { untimedCommandView } from './desktopUntimedCommandView';
 import { useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { t, tf } from '../i18n';
 import { viewFailure } from './desktopTranscriptionViewHost';
@@ -61,7 +60,6 @@ export function useDesktopUntimedCommands(input: UntimedCommandInput) {
   ) {
     const seen = live.current;
     if (
-      (!featureFlags.desktopTranscriptionUntimedEnabled && kind !== 'new') ||
       (kind !== 'new' && seen.textWorkflow === false) ||
       (!seen.sessionId && kind !== 'new') ||
       (kind === 'new' && !seen.creationHost) ||

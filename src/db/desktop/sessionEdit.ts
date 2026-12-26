@@ -21,11 +21,7 @@ import {
   writeTextLanguageRanges,
 } from './textLanguageWrite';
 import { getManuscript } from './manuscripts';
-import {
-  rejectDisabledSourceEdit,
-  rejectPendingSourceEdit,
-  pendingSourceAlignment,
-} from './sourceAlignmentGuard';
+import { rejectPendingSourceEdit, pendingSourceAlignment } from './sourceAlignmentGuard';
 import { splitRecordFields } from './unitRecordTransforms';
 import { replayLayerChange, type LayerHistoryChange } from './layerHistory';
 import { replayUnitRecord, type UnitRecordUndo } from './unitRecords';
@@ -679,7 +675,6 @@ function assertAlignmentHistory(db: SqliteDatabase, edit: SessionEdit): void {
   if (edit.kind === 'participant' || edit.kind === 'speaker' || edit.kind === 'mediaLifecycle')
     return;
   const id = manuscriptOf(edit);
-  rejectDisabledSourceEdit(db, id);
   if (!pendingSourceAlignment(db, id) || edit.kind === 'sourceAlignment') return;
   const untimed = edit.kind === 'create' && edit.undo.tree.unit.start_ms === null;
   if (edit.kind !== 'text' && edit.kind !== 'createUntimed' && !untimed)

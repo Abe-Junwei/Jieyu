@@ -15,11 +15,6 @@ import {
   stubFolderDialog,
   waitForAudio,
 } from './project-flow.fixtures';
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
-
-const enabled = !['false', '0'].includes(
-  (process.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED ?? '').trim().toLowerCase(),
-);
 const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
 const openFolder = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
 const properties = /^(Layer properties|层属性)$/;
@@ -288,30 +283,25 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await layerMenu.getByRole('button', { name: /^(Layer|层)$/ }).click();
       await capturePanelThemes(layerMenu, 'layer-actions');
       const propertiesEntry = layerMenu.getByRole('menuitem', { name: properties });
-      if (enabled) {
-        await propertiesEntry.click();
-        const modal = page.getByRole('dialog', { name: properties });
-        await capturePanelThemes(modal, 'layer-properties-general');
-        await expect(modal).toBeVisible();
-        await expect(modal.getByLabel(/^(Access marking|访问标记)$/)).toHaveCount(0);
-        await modal.getByRole('tab', { name: /^(Interchange|互通)$/ }).click();
-        await expect(
-          modal.getByRole('combobox', { name: /Orthography bridge|正字法转换桥/ }),
-        ).toBeVisible();
-        await expect(modal.getByRole('textbox')).toHaveCount(0);
-        await page.keyboard.press('Escape');
-        await expect(modal).toBeHidden();
-        const reopenedMenu = await openLayerHeaderMenu(page);
-        await reopenedMenu.getByRole('button', { name: /^(Layer|层)$/ }).click();
-        await reopenedMenu.getByRole('menuitem', { name: properties }).click();
-        await modal.getByRole('textbox', { name: /^(Rename|改名)$/ }).fill(approvedName);
-        await modal.getByRole('button', { name: /^(Save|保存)$/ }).click();
-        await expect(modal).toBeHidden();
-        await expect(page.locator('.desktop-tx-layer-name').getByText(approvedName)).toBeVisible();
-      } else {
-        await expect(propertiesEntry).toHaveCount(0);
-        await page.keyboard.press('Escape');
-      }
+      await propertiesEntry.click();
+      const modal = page.getByRole('dialog', { name: properties });
+      await capturePanelThemes(modal, 'layer-properties-general');
+      await expect(modal).toBeVisible();
+      await expect(modal.getByLabel(/^(Access marking|访问标记)$/)).toHaveCount(0);
+      await modal.getByRole('tab', { name: /^(Interchange|互通)$/ }).click();
+      await expect(
+        modal.getByRole('combobox', { name: /Orthography bridge|正字法转换桥/ }),
+      ).toBeVisible();
+      await expect(modal.getByRole('textbox')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(modal).toBeHidden();
+      const reopenedMenu = await openLayerHeaderMenu(page);
+      await reopenedMenu.getByRole('button', { name: /^(Layer|层)$/ }).click();
+      await reopenedMenu.getByRole('menuitem', { name: properties }).click();
+      await modal.getByRole('textbox', { name: /^(Rename|改名)$/ }).fill(approvedName);
+      await modal.getByRole('button', { name: /^(Save|保存)$/ }).click();
+      await expect(modal).toBeHidden();
+      await expect(page.locator('.desktop-tx-layer-name').getByText(approvedName)).toBeVisible();
       const card = page
         .locator(
           `[data-layer-id="${layerId}"] .timeline-annotation[data-unit-id="${target.unitId}"]`,
@@ -321,203 +311,172 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const entry = page.getByRole('menuitem', { name: /^(Enter text…|自由输入…)$/ });
       await expect(page.getByRole('menuitem', { name: segmentRecord })).toHaveCount(0);
       await expect(page.getByRole('menuitem', { name: addressee })).toHaveCount(0);
-      if (!enabled) {
-        await expect(page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ })).toHaveCount(
-          0,
-        );
-        await desktopCall(page, sessionId, 'speakers.assign', {
-          unitIds: [target.unitId],
-          recipientIds: [personId],
-          audience: null,
-        });
-        const baseline = await read();
-        await desktopCall(page, sessionId, 'units.record.update', {
-          ...target,
-          baseline,
-          patch: saved,
-          operationId: 'flag-off-domain-write',
-        });
-      } else {
-        await openInterlocutorAssignment(page, 'addressee');
-        await expect(entry).toHaveCount(0);
-        const ada = interlocutorPerson(page, 'Ada');
-        await expect(ada).not.toBeChecked();
-        for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
-        expect(await readPeople()).toMatchObject({ recipientIds: [], audience: null });
-        await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-        await card.click({ button: 'right' });
-        await openInterlocutorAssignment(page, 'addressee');
-        await ada.press('Enter');
-        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
-        if (batchInterlocutorsEnabled) {
+      await openInterlocutorAssignment(page, 'addressee');
+      await expect(entry).toHaveCount(0);
+      const ada = interlocutorPerson(page, 'Ada');
+      await expect(ada).not.toBeChecked();
+      for (let depth = 0; depth < 4; depth++) await page.keyboard.press('Escape');
+      expect(await readPeople()).toMatchObject({ recipientIds: [], audience: null });
+      await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+      await card.click({ button: 'right' });
+      await openInterlocutorAssignment(page, 'addressee');
+      await ada.press('Enter');
+      await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
+      await page.keyboard.press('Escape');
+      const chipName = /^(Addressee|受话人) · Ada(?: · P\d+)?$/;
+      let chip = card.getByRole('button', { name: chipName });
+      await expect
+        .poll(async () => {
+          if (await chip.isVisible()) return 'visible';
+          return (await card.getAttribute('data-speaker-hidden')) ?? '';
+        })
+        .toMatch(/^(visible|true)$/);
+      if (!(await chip.isVisible())) {
+        if (await card.evaluate((node) => node.classList.contains('timeline-annotation-active'))) {
           await page.keyboard.press('Escape');
-          const chipName = /^(Addressee|受话人) · Ada(?: · P\d+)?$/;
-          let chip = card.getByRole('button', { name: chipName });
-          await expect
-            .poll(async () => {
-              if (await chip.isVisible()) return 'visible';
-              return (await card.getAttribute('data-speaker-hidden')) ?? '';
-            })
-            .toMatch(/^(visible|true)$/);
-          if (!(await chip.isVisible())) {
-            if (await card.evaluate((node) => node.classList.contains('timeline-annotation-active'))) {
-              await page.keyboard.press('Escape');
-              await expect(card).not.toHaveClass(/timeline-annotation-active/);
-            }
-            await expect(card).toHaveAttribute('tabindex', '0');
-            await page.mouse.move(2, 2);
-            await card.evaluate((node) => (node as HTMLElement).blur());
-            await card.focus();
-            const preview = page.locator('.desktop-tx-people-preview');
-            await expect(preview).toBeVisible();
-            chip = preview.getByRole('button', { name: chipName });
-          }
-          await chip.click();
-          const picker = page.locator('.interlocutor-picker').last();
-          await expect(picker).toBeVisible();
-          await capturePanelThemes(picker, 'unit-record');
-          await expect(interlocutorPerson(page, 'Ada')).toBeChecked();
-          await page.keyboard.press('Escape');
-          await expect(picker).toBeHidden();
-        } else {
-          const chip = card.getByRole('button', { name: /^(Addressee|受话人) · Ada$/ });
-          await chip.click();
-          const modal = page.getByRole('dialog', { name: /^(Interlocutor|会话人)$/ });
-          await capturePanelThemes(modal, 'unit-record');
-          await expect(modal.getByRole('button', { name: 'Ada', exact: true })).toHaveAttribute(
-            'aria-pressed',
-            'true',
-          );
-          await page.keyboard.press('Escape');
-          await expect(modal).toBeHidden();
+          await expect(card).not.toHaveClass(/timeline-annotation-active/);
         }
-        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-        await expect.poll(readPeople).toMatchObject({ recipientIds: [], audience: null });
-        await page.keyboard.press(
-          process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z',
-        );
-        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
-        await expect.poll(read).toMatchObject({ ungrammatical: false });
-        const openGrammar = async () => {
-          await card.click({ button: 'right' });
-          await page.getByRole('menuitem', { name: /^(Acceptability|合法性)$/ }).hover();
-        };
-        const setGrammar = async (label: RegExp) => {
-          await openGrammar();
-          await page.getByRole('menuitemradio', { name: label, exact: true }).click();
-        };
-        const clearGrammar = page.getByRole('menuitem', {
-          name: /^(Clear acceptability mark|清除合法性标记)$/,
-        });
-        await openGrammar();
-        await expect(clearGrammar).toBeDisabled();
-        await expect(
-          page.getByRole('menuitemradio', { name: /^(No grammar mark|无语法标记)$/ }),
-        ).toHaveCount(0);
-        await page.keyboard.press('Escape');
-        await page.keyboard.press('Escape');
-
-        const mark = card.locator('.timeline-annotation-text > .timeline-annotation-grammar-mark');
-        await setGrammar(/^(Questionable|可疑)$/);
-        await expect(mark).toHaveAttribute('data-mark', '?');
-        await openGrammar();
-        await expect(clearGrammar).toBeEnabled();
-        await clearGrammar.click();
-        await expect(mark).toHaveCount(0);
-        await expect.poll(read).toMatchObject({ ungrammatical: false });
-        await expect.poll(readPeople).toMatchObject({ recipientIds: [personId] });
-        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
-        await expect(mark).toHaveAttribute('data-mark', '?');
-        await setGrammar(/^(Ungrammatical|不合语法)$/);
-        await expect(mark).toHaveAttribute('data-mark', '*');
-        await expect.poll(read).toMatchObject(saved);
-        const body = card.locator('.timeline-annotation-text');
-        await expect(body).toHaveText('two');
-        await body.scrollIntoViewIfNeeded();
-        const hit = await body.evaluate((node) => {
-          const range = document.createRange();
-          const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
-          range.setStart(text, 0);
-          range.setEnd(text, 2);
-          const selected = window.getSelection()!;
-          selected.removeAllRanges();
-          selected.addRange(range);
-          const rect = range.getBoundingClientRect();
-          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        });
-        await page.mouse.click(hit.x, hit.y, { button: 'right' });
-        await page.getByRole('menuitem', { name: /^(Set as actual form|设为实际形式)$/ }).click();
-        const form = page.getByRole('dialog', { name: /^(Form comparison|形式对照)$/ });
-        await capturePanelThemes(form, 'form-comparison');
-        await expect(form.getByLabel(/^(Actual form|实际形式)$/)).toHaveValue('tw');
-        await form.getByLabel(/^(Target form|目标形式)$/).fill('tu');
-        if (!app) throw Error('test Electron instance is missing');
-        const save = form.getByRole('button', { name: /^(Save|保存)$/ });
-        await interruptRecordSave(app, false);
-        await save.click();
-        await expect(form.getByRole('status')).toBeVisible();
-        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
-        expect(
-          await desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true }),
-        ).toMatchObject({ forms: { ranges: [] } });
-        await interruptRecordSave(app, true);
-        await save.click();
-        const check = form.getByRole('button', { name: /^(Check save result|检查保存结果)$/ });
-        await expect(check).toBeVisible();
-        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toBeDisabled();
-        await check.click();
-        await expect(form).toBeHidden();
-        await expect(body).toHaveText('two');
-        const formMark = card.locator('.timeline-segment-form-mark');
-        await expect(formMark).toHaveText('tw');
-        await expect(formMark).toHaveCSS('border-bottom-width', '0px');
-        await formMark.hover();
-        await expect(page.locator('.jieyu-icon-tip').filter({ hasText: /tu/ })).toBeVisible({
-          timeout: 5_000,
-        });
-        await formMark.press('Enter');
-        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
-        await page.keyboard.press('Escape');
-        await expect(form).toBeHidden();
-        const paired = page.getByRole('button', { name: /^(Parallel view|对读视图)$/ });
-        if (await paired.count()) {
-          await paired.click();
-          const pairedMark = page
-            .locator(`[data-paired-unit="${target.unitId}"]`)
-            .locator('.timeline-segment-form-mark');
-          await expect(pairedMark).toHaveText('tw');
-          await pairedMark.click();
-          await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
-          await page.keyboard.press('Escape');
-          await page.getByRole('button', { name: /^(Timeline view|时间轴视图)$/ }).click();
-        }
-        await mergeRecordInWorkspace(page, sessionId, layerId);
-        await verifyDirectSplit(page, sessionId, target);
-        const formState = () =>
-          desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true });
-        // A blank body still offers the review action through the segment's context menu.
-        await card.click({ position: { x: 20, y: 3 } });
-        const editor = card.locator('.timeline-annotation-input');
-        if (!(await editor.isVisible())) await card.click({ position: { x: 20, y: 3 } });
-        await editor.fill('');
-        await page.locator('.timeline-annotation', { hasText: 'one' }).first().click();
-        await expect
-          .poll(formState)
-          .toMatchObject({ forms: { body: '', ranges: [{ needsReview: true }] } });
-        await expect(
-          card.getByRole('button', { name: /^(Review form comparison|形式待复核) · tw$/ }),
-        ).toBeVisible();
-        await card.click({ button: 'right' });
-        await page.getByRole('menuitem', { name: /^(Review form comparison|形式待复核)$/ }).hover();
-        await page
-          .getByRole('menuitem', { name: /^(Review form comparison|形式待复核) · tw$/ })
-          .click();
-        const review = page.getByRole('dialog', { name: /^(Review form comparison|形式待复核)$/ });
-        await capturePanelThemes(review, 'form-review');
-        await review.getByRole('button', { name: /^(Clear|清空)$/ }).click();
-        await expect.poll(formState).toMatchObject({ forms: { body: '', ranges: [] } });
-        await desktopCall(page, sessionId, 'units.updateText', { ...target, text: 'two' });
+        await expect(card).toHaveAttribute('tabindex', '0');
+        await page.mouse.move(2, 2);
+        await card.evaluate((node) => (node as HTMLElement).blur());
+        await card.focus();
+        const preview = page.locator('.desktop-tx-people-preview');
+        await expect(preview).toBeVisible();
+        chip = preview.getByRole('button', { name: chipName });
       }
+      await chip.click();
+      const picker = page.locator('.interlocutor-picker').last();
+      await expect(picker).toBeVisible();
+      await capturePanelThemes(picker, 'unit-record');
+      await expect(interlocutorPerson(page, 'Ada')).toBeChecked();
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect.poll(readPeople).toMatchObject({ recipientIds: [], audience: null });
+      await page.keyboard.press(
+        process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z',
+      );
+      await expect.poll(readPeople).toMatchObject({ recipientIds: [personId], audience: null });
+      await expect.poll(read).toMatchObject({ ungrammatical: false });
+      const openGrammar = async () => {
+        await card.click({ button: 'right' });
+        await page.getByRole('menuitem', { name: /^(Acceptability|合法性)$/ }).hover();
+      };
+      const setGrammar = async (label: RegExp) => {
+        await openGrammar();
+        await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+      };
+      const clearGrammar = page.getByRole('menuitem', {
+        name: /^(Clear acceptability mark|清除合法性标记)$/,
+      });
+      await openGrammar();
+      await expect(clearGrammar).toBeDisabled();
+      await expect(
+        page.getByRole('menuitemradio', { name: /^(No grammar mark|无语法标记)$/ }),
+      ).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+
+      const mark = card.locator('.timeline-annotation-text > .timeline-annotation-grammar-mark');
+      await setGrammar(/^(Questionable|可疑)$/);
+      await expect(mark).toHaveAttribute('data-mark', '?');
+      await openGrammar();
+      await expect(clearGrammar).toBeEnabled();
+      await clearGrammar.click();
+      await expect(mark).toHaveCount(0);
+      await expect.poll(read).toMatchObject({ ungrammatical: false });
+      await expect.poll(readPeople).toMatchObject({ recipientIds: [personId] });
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+      await expect(mark).toHaveAttribute('data-mark', '?');
+      await setGrammar(/^(Ungrammatical|不合语法)$/);
+      await expect(mark).toHaveAttribute('data-mark', '*');
+      await expect.poll(read).toMatchObject(saved);
+      const body = card.locator('.timeline-annotation-text');
+      await expect(body).toHaveText('two');
+      await body.scrollIntoViewIfNeeded();
+      const hit = await body.evaluate((node) => {
+        const range = document.createRange();
+        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
+        range.setStart(text, 0);
+        range.setEnd(text, 2);
+        const selected = window.getSelection()!;
+        selected.removeAllRanges();
+        selected.addRange(range);
+        const rect = range.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      await page.mouse.click(hit.x, hit.y, { button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Set as actual form|设为实际形式)$/ }).click();
+      const form = page.getByRole('dialog', { name: /^(Form comparison|形式对照)$/ });
+      await capturePanelThemes(form, 'form-comparison');
+      await expect(form.getByLabel(/^(Actual form|实际形式)$/)).toHaveValue('tw');
+      await form.getByLabel(/^(Target form|目标形式)$/).fill('tu');
+      if (!app) throw Error('test Electron instance is missing');
+      const save = form.getByRole('button', { name: /^(Save|保存)$/ });
+      await interruptRecordSave(app, false);
+      await save.click();
+      await expect(form.getByRole('status')).toBeVisible();
+      await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
+      expect(
+        await desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true }),
+      ).toMatchObject({ forms: { ranges: [] } });
+      await interruptRecordSave(app, true);
+      await save.click();
+      const check = form.getByRole('button', { name: /^(Check save result|检查保存结果)$/ });
+      await expect(check).toBeVisible();
+      await expect(form.getByLabel(/^(Target form|目标形式)$/)).toBeDisabled();
+      await check.click();
+      await expect(form).toBeHidden();
+      await expect(body).toHaveText('two');
+      const formMark = card.locator('.timeline-segment-form-mark');
+      await expect(formMark).toHaveText('tw');
+      await expect(formMark).toHaveCSS('border-bottom-width', '0px');
+      await formMark.hover();
+      await expect(page.locator('.jieyu-icon-tip').filter({ hasText: /tu/ })).toBeVisible({
+        timeout: 5_000,
+      });
+      await formMark.press('Enter');
+      await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
+      await page.keyboard.press('Escape');
+      await expect(form).toBeHidden();
+      const paired = page.getByRole('button', { name: /^(Parallel view|对读视图)$/ });
+      if (await paired.count()) {
+        await paired.click();
+        const pairedMark = page
+          .locator(`[data-paired-unit="${target.unitId}"]`)
+          .locator('.timeline-segment-form-mark');
+        await expect(pairedMark).toHaveText('tw');
+        await pairedMark.click();
+        await expect(form.getByLabel(/^(Target form|目标形式)$/)).toHaveValue('tu');
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: /^(Timeline view|时间轴视图)$/ }).click();
+      }
+      await mergeRecordInWorkspace(page, sessionId, layerId);
+      await verifyDirectSplit(page, sessionId, target);
+      const formState = () =>
+        desktopCall(page, sessionId, 'units.record.get', { ...target, includeForms: true });
+      // A blank body still offers the review action through the segment's context menu.
+      await card.click({ position: { x: 20, y: 3 } });
+      const editor = card.locator('.timeline-annotation-input');
+      if (!(await editor.isVisible())) await card.click({ position: { x: 20, y: 3 } });
+      await editor.fill('');
+      await page.locator('.timeline-annotation', { hasText: 'one' }).first().click();
+      await expect
+        .poll(formState)
+        .toMatchObject({ forms: { body: '', ranges: [{ needsReview: true }] } });
+      await expect(
+        card.getByRole('button', { name: /^(Review form comparison|形式待复核) · tw$/ }),
+      ).toBeVisible();
+      await card.click({ button: 'right' });
+      await page.getByRole('menuitem', { name: /^(Review form comparison|形式待复核)$/ }).hover();
+      await page
+        .getByRole('menuitem', { name: /^(Review form comparison|形式待复核) · tw$/ })
+        .click();
+      const review = page.getByRole('dialog', { name: /^(Review form comparison|形式待复核)$/ });
+      await capturePanelThemes(review, 'form-review');
+      await review.getByRole('button', { name: /^(Clear|清空)$/ }).click();
+      await expect.poll(formState).toMatchObject({ forms: { body: '', ranges: [] } });
+      await desktopCall(page, sessionId, 'units.updateText', { ...target, text: 'two' });
       expect(await read()).toMatchObject(saved);
       await app?.close();
       app = undefined;
@@ -526,24 +485,22 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect(
         await desktopCall(reopened.page, reopened.sessionId, 'units.get', { id: target.unitId }),
       ).toMatchObject({ recipientIds: [personId], audience: null });
-      if (enabled) {
-        const persisted = await desktopCall(
+      const persisted = await desktopCall(
           reopened.page,
           reopened.sessionId,
           'layers.metadata.get',
           { id: reopened.layerId },
         );
-        expect(persisted).toMatchObject({
-          metadata: { name: { [locale === 'zh-CN' ? 'zh' : 'en']: approvedName } },
-        });
-        const reviewLayers = await seedReviewLayers(
-          reopened.page,
-          reopened.sessionId,
-          reopened.layerId,
-        );
-        await reopened.page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
-        await verifyHostPreview(reopened.page, reopened.sessionId, reopened.layerId, reviewLayers);
-      }
+      expect(persisted).toMatchObject({
+        metadata: { name: { [locale === 'zh-CN' ? 'zh' : 'en']: approvedName } },
+      });
+      const reviewLayers = await seedReviewLayers(
+        reopened.page,
+        reopened.sessionId,
+        reopened.layerId,
+      );
+      await reopened.page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
+      await verifyHostPreview(reopened.page, reopened.sessionId, reopened.layerId, reviewLayers);
     } finally {
       await app?.close();
       rmSync(project, { recursive: true, force: true });

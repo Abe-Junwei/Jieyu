@@ -2,7 +2,6 @@ import type { useDesktopTranscriptionSelectionController } from './useDesktopTra
 import type { useDesktopProjectReadController } from './useDesktopProjectReadController';
 import type { useDesktopTranscriptionVideoPlayback } from './useDesktopTranscriptionVideoPlayback';
 import type { useDesktopWorkspaceTextDraft } from './useDesktopWorkspaceTextDraft';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
 
@@ -27,14 +26,10 @@ export function useWorkspaceSpeakerLanes(
     selectedUnitId: selection.selectedUnitId,
     selectUnit: (unit) => {
       points.clearSelection();
-      if (featureFlags.desktopInterlocutorsEnabled) {
-        if (playback.isPlaying) playback.togglePlayback();
-        playback.centerUnit({ ...unit, text: '' });
-        selection.selectUnit(unit, undefined, undefined, false);
-        playback.seekTo(unit.startTime);
-        return;
-      }
-      selection.selectUnit(unit);
+      if (playback.isPlaying) playback.togglePlayback();
+      playback.centerUnit({ ...unit, text: '' });
+      selection.selectUnit(unit, undefined, undefined, false);
+      playback.seekTo(unit.startTime);
     },
     selectedUnitIds: selection.selectedUnitIds,
     beforeMetadata: (unitIds, go) =>
