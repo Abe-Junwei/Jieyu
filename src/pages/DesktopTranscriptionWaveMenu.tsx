@@ -20,6 +20,7 @@ interface WaveMenuUnit {
   id: string;
   startTime: number;
   endTime: number;
+  timed?: boolean;
   skipProcessing?: boolean;
   sourceRangeReviewRequired?: boolean;
 }
@@ -35,8 +36,10 @@ export function waveMenuUnitAt(
     target instanceof Element
       ? target.closest('[data-wave-unit]')?.getAttribute('data-wave-unit')
       : null;
-  if (marked && units.some((unit) => unit.id === marked)) return marked;
-  const hits = units.filter((unit) => time >= unit.startTime && time < unit.endTime);
+  if (marked && units.some((unit) => unit.timed !== false && unit.id === marked)) return marked;
+  const hits = units.filter(
+    (unit) => unit.timed !== false && time >= unit.startTime && time < unit.endTime,
+  );
   return (hits.find((unit) => unit.id === selectedUnitId) ?? hits[0])?.id ?? null;
 }
 

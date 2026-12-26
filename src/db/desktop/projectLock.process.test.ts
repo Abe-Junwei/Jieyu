@@ -1,5 +1,7 @@
+import { once } from 'node:events';
+import { openDesktopSession, requireDesktopSession, closeDesktopSession } from './projectSession';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { utimesSync, readFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,7 +20,10 @@ afterEach(() => {
   roots.length = 0;
 });
 
-function holder(dir: string): Promise<{ child: ReturnType<typeof spawn>; line: string }> {
+function holder(
+  dir: string,
+  mode = 'new',
+): Promise<{ child: ReturnType<typeof spawn>; line: string }> {
   const script = join(
     process.cwd(),
     `.jieyu-lock-holder-${process.pid}-${Math.random().toString(16).slice(2)}.mjs`,
@@ -37,6 +42,11 @@ if (!result.ok) {
   process.stdout.write('busy\\n');
   process.exit(0);
 }
+if (process.argv[3] === 'takeover') {
+  const project = new Database(join(dir, 'project.sqlite'));
+  project.prepare('UPDATE project SET metadata_revision = metadata_revision + 1').run();
+  project.close();
+}
 const db = new Database(join(dir, 'writes.sqlite'));
 db.exec('CREATE TABLE writes (pid INTEGER NOT NULL)');
 db.prepare('INSERT INTO writes (pid) VALUES (?)').run(process.pid);
@@ -51,7 +61,7 @@ process.stdin.on('end', () => {
   );
   const child = spawn(
     process.execPath,
-    ['--experimental-strip-types', '--no-warnings', script, dir],
+    ['--experimental-strip-types', '--no-warnings', script, dir, mode],
     { stdio: ['pipe', 'pipe', 'pipe'] },
   );
   return new Promise((resolve, reject) => {
@@ -101,3 +111,47 @@ describe('project lock processes', () => {
     expect(readdirSync(dir).filter((name) => name === 'writes.sqlite')).toEqual(['writes.sqlite']);
   }, 15000);
 });
+
+it('fences a live session after another process takes over its stale lock', async () => {
+  const dir = folder();
+  const { sessionId } = openDesktopSession(dir, [dir]);
+  const db = requireDesktopSession(sessionId).db;
+  const prepared = db.prepare('UPDATE project SET metadata_revision = metadata_revision + 1');
+  const revision = () => db.prepare('SELECT metadata_revision FROM project').get();
+  const before = revision() as { metadata_revision: number };
+  const updated = { metadata_revision: before.metadata_revision + 1 };
+  const lock = join(dir, '.jieyu.lock');
+  utimesSync(lock, new Date(0), new Date(0));
+  const next = await holder(dir, 'takeover');
+  try {
+    expect(next.line).toBe('acquired');
+    const token = readFileSync(join(lock, readdirSync(lock)[0]!), 'utf8');
+    expect(() => prepared.run()).toThrow(/busy|expired/);
+    expect(revision()).toEqual(updated);
+    expect(() => requireDesktopSession(sessionId).db.exec('CREATE TABLE stale(id)')).toThrow(
+      /busy|expired/,
+    );
+    closeDesktopSession(sessionId);
+    expect(readFileSync(join(lock, readdirSync(lock)[0]!), 'utf8')).toBe(token);
+  } finally {
+    closeDesktopSession(sessionId);
+    const exited = once(next.child, 'exit');
+    next.child.stdin?.end();
+    await exited;
+  }
+  const reopened = openDesktopSession(dir, [dir]);
+  try {
+    expect(
+      requireDesktopSession(reopened.sessionId)
+        .db.prepare('SELECT metadata_revision FROM project')
+        .get(),
+    ).toEqual(updated);
+    expect(
+      requireDesktopSession(reopened.sessionId)
+        .db.prepare("SELECT name FROM sqlite_master WHERE name='stale'")
+        .get(),
+    ).toBeUndefined();
+  } finally {
+    closeDesktopSession(reopened.sessionId);
+  }
+}, 15000);

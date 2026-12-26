@@ -1,3 +1,4 @@
+import { projectCloseEn, projectCloseZh } from '../src/i18n/dictionaries/projectClose';
 import {
   closeProjectSession,
   inspectProjectClose,
@@ -17,7 +18,7 @@ import { inspectDesktopVideo } from './mediaVideo';
 import { decodeTranscriptionAudio } from './mediaAudioDecode';
 import { registerProjectCentersIpc } from './projectCentersIpc';
 import { registerProjectAssetIpc, trackAssetWindow } from './projectAssetIpc';
-import { tryAcquireProjectLock, releaseProjectLock } from '../src/desktop/skeleton/projectLock';
+import { tryAcquireProjectLock, releaseProjectLock, onProjectLockLost } from '../src/desktop/skeleton/projectLock';
 import { decodeSpectrogramTile, decodeWaveformSamples } from './mediaSpectrogram';
 import { setImportLanguageCatalogRoot } from '../src/desktop/importLanguageCatalog';
 import { registerProjectCreationIpc } from './projectCreationIpc';
@@ -85,6 +86,7 @@ import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/deskto
 import {
   abandonDesktopSession,
   desktopSessionClosing,
+  desktopSessionLeaseLost,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -1113,7 +1115,8 @@ async function openWindow(): Promise<BrowserWindow> {
       }, 100);
     }).finally(() => {
       closeFlight = null;
-      if (!win.isDestroyed()) resolveWindowDecision(windowId, false);
+      // win.close() can return before 'closed'. Only an actual stay cancels quit.
+      if (!acceptingClose && !win.isDestroyed()) resolveWindowDecision(windowId, false);
     });
   });
 
@@ -1158,6 +1161,9 @@ async function openWindow(): Promise<BrowserWindow> {
       return;
     }
     if (choice !== 2 || result === 'unknown') return;
+    // Only the explicit discard choice may abandon local edits after takeover.
+    // Sending discard to the renderer would delete the successor's recovery row.
+    if (desktopSessionLeaseLost()) return forceClose();
     const discarded = await new Promise<boolean>((resolve) => {
       const onResult = (event: IpcMainEvent, value: unknown) => {
         if (event.sender !== target.webContents) return;
@@ -1167,7 +1173,7 @@ async function openWindow(): Promise<BrowserWindow> {
       ipcMain.on('desktop:flush-close-result', onResult);
       target.webContents.send('desktop:discard-close');
     });
-    if (discarded) forceClose();
+    if (discarded || desktopSessionLeaseLost()) forceClose();
   };
   win.webContents.on('will-navigate', (event, url) => {
     if (!isAppNavigation(url, win.webContents.getURL())) event.preventDefault();
@@ -1401,6 +1407,12 @@ app
   .whenReady()
   .then(async () => {
     installAppMenu();
+    onProjectLockLost((folder) => {
+      const live = liveDesktopSession();
+      if (!live || path.resolve(live.folder) !== folder) return;
+      const messages = app.getLocale().startsWith('zh') ? projectCloseZh : projectCloseEn;
+      void dialog.showMessageBox({ type: 'warning', message: messages['app.projectClose.lockLost'] });
+    });
     ensureUserDataLayout(app.getPath('userData'));
     configureDesktopDiagnosticStore(app.getPath('userData'));
     installCsp();
