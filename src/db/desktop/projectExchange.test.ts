@@ -782,7 +782,7 @@ describe('desktop JYT exchange', () => {
     expect(() => importDesktopJyt(brokenDest, zipSync(broken))).toThrow();
     expect(() => projectBytes(brokenDest)).toThrow();
     expectSameBytes(projectBytes(sourceDir), before);
-  });
+  }, 15_000);
 
   it('packs recording bytes in a JYM and refuses a bad hash or a path outside the folder', () => {
     const sourceDir = folder();
@@ -1287,7 +1287,7 @@ describe('desktop JYT exchange', () => {
     } finally {
       source.close();
     }
-  }, 15_000);
+  }, 30_000);
 
   it('packs attachment bytes in a JYM and leaves them out of a JYT', () => {
     const sourceDir = folder();

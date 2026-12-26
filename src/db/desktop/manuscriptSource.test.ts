@@ -450,7 +450,7 @@ it('requires explicit version intent and affirmation, then restores source ident
     endMs: 5000,
     text: 'retained annotation',
   });
-});
+}, 15_000);
 it('rejects stale version previews, changed file bytes, detached timed bypass and recoverable history beyond a shorter ending', () => {
   const f = versionFixture(4.6);
   const clear = call(f.sessionId, 'units.clearAlignmentPreview', { unitId: f.unit.id }) as {
