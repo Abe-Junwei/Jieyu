@@ -323,6 +323,7 @@ export function DesktopPlaybackControls({
     return history || read.model?.manuscriptId ? (
       <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
         {read.model?.manuscriptId && actions}
+        {sourceControl}
         {history}
       </div>
     ) : null;

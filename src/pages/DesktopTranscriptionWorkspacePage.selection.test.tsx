@@ -447,6 +447,19 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     );
   });
 
+  it('keeps the replace-recording control when a linked media file is missing', () => {
+    const model = readState.base();
+    const linked = { ...model.manuscripts[0]!, mediaId: 'media-1', assetId: 'asset-1' };
+    readState.model = {
+      ...model,
+      audioUrl: null,
+      manuscripts: [linked],
+      layers: model.layers.map((layer) => ({ ...layer, units: model.units })),
+    };
+    renderWorkspace();
+    expect(screen.getByRole('button', { name: '关联新录音…' })).toBeTruthy();
+  });
+
   it('replaces a deep-linked unit when another unit is clicked', () => {
     renderWorkspace('/transcription?manuscriptId=ms-1&layerId=layer-1&unitId=u-b');
     expect(annotation('beta')?.classList.contains('timeline-annotation-selected')).toBe(true);

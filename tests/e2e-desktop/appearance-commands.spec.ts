@@ -22,6 +22,11 @@ const workflows: Record<string, (page: Page, k: ReturnType<typeof keys>) => Prom
       )
       .toBeGreaterThan(0.14);
     await press('Enter');
+    // Seed clips are 0–400 ms then 400–800 ms. A slow poll can pause inside "two".
+    await transcriptionMedia(page).evaluate((el: HTMLMediaElement) => {
+      el.currentTime = 0.2;
+    });
+    await expect(page.getByText('00:00:00.200', { exact: true }).first()).toBeVisible();
     await shot('split');
     await confirmEdit(page, keyboard, 'split');
   },

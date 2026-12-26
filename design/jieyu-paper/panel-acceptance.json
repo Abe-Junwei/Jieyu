@@ -2013,7 +2013,7 @@
     "scope": "info-map-settings",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
     "files": {
-      "src/pages/DesktopBasemapSettings.tsx": "fe04aa1a37ad9dfd"
+      "src/pages/BasemapPicker.tsx": "630368642227460d"
     },
     "light": {
       "image": "32751cff559ae1f9",
@@ -5531,8 +5531,7 @@
       "src/pages/DistributionPlaces.tsx": "0327cc826029ceb1",
       "src/pages/DistributionMapView.tsx": "8da416fd8959da15",
       "src/pages/PlaceFields.tsx": "fdf0c650796305ab",
-      "src/pages/PlaceNote.tsx": "1f1ae1a58fb26e2a",
-      "src/pages/BasemapPicker.tsx": "630368642227460d"
+      "src/pages/PlaceNote.tsx": "1f1ae1a58fb26e2a"
     },
     "keyboard": "Tab 从行内编辑进入删除图标，Enter 打开确认并聚焦取消。点选中打开删除确认时暂停点选，Esc 回到编辑页的删除按钮并恢复点选，再按 Esc 退出点选。列表取消回原按钮，确认回相邻行编辑。宽窗单轴 234px，800×600 和 140% 字号下逐段检查度分秒及方向。",
     "error": "纬度 91 和三位分钟保留原文并禁用提交。无效 XYZ 模板报错后可改正再保存。确认只显示已保存的地点，取消保留未提交地名与已清空的坐标。拒写、丢失回执后重试及撤销重做由 DesktopMetadataDialog.test.tsx 验证。",
@@ -9104,9 +9103,9 @@
   {
     "scope": "history-tx-bar",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
-    "capturedAt": "2026-12-25T19:00:40.026Z",
+    "capturedAt": "2026-12-26T01:15:54.553Z",
     "light": {
-      "image": "d042aa67b24a00fe",
+      "image": "a4a187b3f5cbf789",
       "focused": 14
     },
     "dark": {
@@ -9114,7 +9113,7 @@
       "focused": 14
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "28c491837894b314"
+      "src/pages/DesktopTranscriptionWorkspaceControls.tsx": "28133a04d5f5ecfc"
     },
     "keyboard": "转写播放栏末端为独立撤销、重做和历史，核对按钮焦点和可达性。",
     "error": "新建无音频稿件撤销后保留历史面板，重做后恢复编辑入口。",
