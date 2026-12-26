@@ -189,18 +189,18 @@
   {
     "scope": "batch-selection-manuscripts",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-25T19:00:41.059Z",
+    "capturedAt": "2026-12-26T00:47:45.788Z",
     "light": {
-      "image": "cfddfb66716ecbb9",
+      "image": "abca04b9a8cc6a54",
       "focused": 15
     },
     "dark": {
-      "image": "63451a232f95214e",
+      "image": "90f5bcc60618ba9d",
       "focused": 15
     },
     "files": {
       "src/pages/DesktopDashboardManuscripts.tsx": "c344a69e4bd035d2",
-      "src/pages/DesktopDashboardContent.tsx": "bde0ef655f2bf368",
+      "src/pages/DesktopDashboardContent.tsx": "9644fdf595188272",
       "src/pages/useDashboardBatchSelection.tsx": "c7d78c6a0d85869d"
     },
     "keyboard": "空选无入口。Space 勾选、取消再勾选，两个列表均同步 1、2 项。取消无写入，返回批量入口。",
@@ -440,17 +440,17 @@
   {
     "scope": "home-projects",
     "spec": "tests/e2e-desktop/dashboard-browse.spec.ts",
-    "capturedAt": "2026-12-25T19:00:38.939Z",
+    "capturedAt": "2026-12-26T00:47:32.392Z",
     "light": {
-      "image": "d2742ef014d470ad",
+      "image": "9f5e2f6196994ac9",
       "focused": 7
     },
     "dark": {
-      "image": "0a3c9b24af0cdccf",
+      "image": "c747efa636b1097b",
       "focused": 7
     },
     "files": {
-      "src/pages/DesktopDashboardProjects.tsx": "1ae9493030517a81",
+      "src/pages/DesktopDashboardProjects.tsx": "59793d91bc73b0e9",
       "src/styles/pages/desktop-dashboard.css": "93a0a6871bddb8b9"
     },
     "keyboard": "搜索和网格、列表控件按顺序可达。",
@@ -570,7 +570,7 @@
   {
     "scope": "rule-schemes",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-25T19:00:48.223Z",
+    "capturedAt": "2026-12-26T00:48:45.457Z",
     "light": {
       "image": "a3d8a14d8c52037a",
       "focused": 19
@@ -581,7 +581,7 @@
     },
     "files": {
       "src/pages/OrthographyCharacterList.tsx": "4aa68ef6f61002c9",
-      "src/pages/SchemeCatalog.tsx": "03cb76dee4435c2e"
+      "src/pages/SchemeCatalog.tsx": "448e3fbbb2bab93e"
     },
     "keyboard": "项目语言目录与方案表单沿用原焦点序。切换英语方案后从更多进入转换规则，返回仍在正字法页。",
     "error": "日语方案改名未保存时切换英语，选择继续编辑保留输入，取消恢复原名，再切换可读回英语方案字符。指定不存在的本机字体显示回退提示。"
@@ -1072,13 +1072,13 @@
     "scope": "history-tx-bar",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "8caf60ab8da12a03"
+      "src/pages/DesktopTranscriptionLane.tsx": "6439964383921eea"
     },
     "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
     "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
-    "capturedAt": "2026-12-25T19:00:40.026Z",
+    "capturedAt": "2026-12-26T00:49:26.569Z",
     "light": {
-      "image": "d042aa67b24a00fe",
+      "image": "a4a187b3f5cbf789",
       "focused": 14
     },
     "dark": {
@@ -2563,11 +2563,11 @@
     "error": "项目名修改后点当前项目行触发离开保护，Esc 保留原草稿。"
   },
   {
-    "capturedAt": "2026-12-25T19:00:50.092Z",
+    "capturedAt": "2026-12-26T00:48:23.367Z",
     "scope": "text-draft-leave",
     "spec": "tests/e2e-desktop/project-flow.spec.ts",
     "files": {
-      "src/pages/DesktopDraftLeaveDialog.tsx": "04dd85edb1242a1b"
+      "src/pages/DesktopDraftLeaveDialog.tsx": "031cb7ab164453e4"
     },
     "light": {
       "image": "39b7c9613886ddae",
@@ -2952,12 +2952,12 @@
     ]
   },
   {
-    "capturedAt": "2026-12-25T19:00:47.028Z",
+    "capturedAt": "2026-12-26T00:49:33.936Z",
     "scope": "inline-assign-time-error",
     "spec": "tests/e2e-desktop/untimed-alignment.spec.ts",
     "files": {
       "src/pages/DesktopTranscriptionAssignTimeDialog.tsx": "3963ccb2dcce17a8",
-      "src/pages/useDesktopTranscriptionTiming.tsx": "b252eb02ac5b4858"
+      "src/pages/useDesktopTranscriptionTiming.tsx": "2bdf915876664828"
     },
     "light": {
       "image": "f471912a74bbcaf4",
@@ -3159,20 +3159,20 @@
     ]
   },
   {
-    "capturedAt": "2026-12-25T19:00:29.930Z",
+    "capturedAt": "2026-12-26T00:49:18.104Z",
     "scope": "untimed-paste",
     "spec": "tests/e2e-desktop/segment-search.spec.ts",
     "files": {
       "src/pages/DesktopUntimedPasteDialog.tsx": "81c020a87a65ee31",
-      "src/pages/desktopUntimedCommandView.tsx": "8f33e54b17388b5b",
+      "src/pages/desktopUntimedCommandView.tsx": "60854300024c3047",
       "src/pages/useDesktopUntimedCommands.tsx": "7c675a9376e26c21"
     },
     "light": {
-      "image": "ac74dd1868a99d99",
+      "image": "4497dea1dbbdac1c",
       "focused": 2
     },
     "dark": {
-      "image": "081334af37fae558",
+      "image": "471bc2b17f3b37ec",
       "focused": 2
     },
     "keyboard": "检查亮暗主题下各可用控件的键盘焦点和可见焦点环。",
@@ -5495,11 +5495,11 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageDetails.tsx": "496bccb9c3446125"
+      "src/pages/DesktopLanguageDetails.tsx": "53229828fab7a021"
     },
     "scope": "token-alias",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-25T19:00:48.255Z",
+    "capturedAt": "2026-12-26T00:48:39.443Z",
     "light": {
       "image": "838c622ef9ea7e40",
       "focused": 21
@@ -7589,9 +7589,9 @@
       "image": "28961f112ffef775",
       "focused": 3
     },
-    "capturedAt": "2026-12-25T19:00:31.981Z",
+    "capturedAt": "2026-12-26T00:48:20.641Z",
     "files": {
-      "src/pages/ParticipantMaterials.tsx": "26e4152dfc84e1f3"
+      "src/pages/ParticipantMaterials.tsx": "008cf3cab737731c"
     },
     "keyboard": "键盘进入材料区域、翻页和返回，页边界焦点移动到可用操作。",
     "error": "窄窗 140% 长英文材料，切页水平归位，恢复后读取六份材料。",
@@ -8863,17 +8863,17 @@
   {
     "scope": "history-dashboard",
     "spec": "tests/e2e-desktop/project-info-history.spec.ts",
-    "capturedAt": "2026-12-25T19:00:50.839Z",
+    "capturedAt": "2026-12-26T00:48:27.823Z",
     "light": {
-      "image": "2dfc280c92495e25",
+      "image": "39d4f80b5932df4c",
       "focused": 25
     },
     "dark": {
-      "image": "364f15d0836c9858",
+      "image": "53c736102e7f1fc0",
       "focused": 25
     },
     "files": {
-      "src/pages/DesktopProjectSidebar.tsx": "4f0236a8ac5f8e7e"
+      "src/pages/DesktopProjectSidebar.tsx": "3d356facad0d265c"
     },
     "keyboard": "亮暗首页与侧栏各检查 23 个焦点。聚焦稿件行后点顶部撤销，失焦后按快捷键重做，核对同一正文。",
     "error": "共享帧被稿件新编辑阻断时项目撤销禁用。历史可打开查看相关范围。",
@@ -8935,9 +8935,9 @@
   {
     "scope": "qing-welcome",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-25T19:00:36.295Z",
+    "capturedAt": "2026-12-26T00:49:08.845Z",
     "light": {
-      "image": "a585117573d954e9",
+      "image": "df423a7150a369a2",
       "focused": 8
     },
     "dark": {
@@ -8945,7 +8945,7 @@
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopHomePage.tsx": "7d8f14d1a70754ab"
+      "src/pages/DesktopHomePage.tsx": "7dd10f24ec5bc5a1"
     },
     "keyboard": "空项目入口保持键盘焦点可见。",
     "error": "无项目仍能打开备份，旧链接复用设置。"
@@ -10380,7 +10380,7 @@
   {
     "scope": "timeline-pending-end",
     "spec": "tests/e2e-desktop/dense-timeline.spec.ts",
-    "capturedAt": "2026-12-25T19:00:49.807Z",
+    "capturedAt": "2026-12-26T00:47:41.968Z",
     "light": {
       "image": "fcd841d3b7d2f09d",
       "focused": 4
@@ -10391,7 +10391,7 @@
     },
     "files": {
       "src/pages/DesktopUntimedPendingGroups.tsx": "d8829f363c842302",
-      "src/pages/DesktopUntimedPendingRow.tsx": "fe216af028ed0108"
+      "src/pages/DesktopUntimedPendingRow.tsx": "a5a62bc446fb0ea3"
     },
     "keyboard": "首行正文激活后 End 移至末段 Pending 119，键盘焦点保留在正文。亮暗核对正文、插入和补时间。",
     "error": "窗口定位不写入，不产生业务错误。跨窗定位后检查末行可见和焦点，不留在已卸载的首行。",
@@ -11361,7 +11361,7 @@
   {
     "scope": "import-name-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-25T19:00:51.518Z",
+    "capturedAt": "2026-12-26T00:47:50.708Z",
     "light": {
       "image": "efed0fc7ca529030",
       "focused": 5
@@ -11371,7 +11371,7 @@
       "focused": 5
     },
     "files": {
-      "src/pages/DesktopProjectAssets.tsx": "cb02fe2f54852607",
+      "src/pages/DesktopProjectAssets.tsx": "39ee530bde631eef",
       "src/pages/DesktopAssetForm.tsx": "29fd02da328d9290",
       "src/pages/ImportNamingFields.tsx": "e749acce5e630c66",
       "src/styles/pages/import-naming.css": "66a7d3b59b1dfb47",
@@ -11573,7 +11573,7 @@
   {
     "scope": "import-preset-qing",
     "spec": "tests/e2e-desktop/naming-import.spec.ts",
-    "capturedAt": "2026-12-25T19:00:51.571Z",
+    "capturedAt": "2026-12-26T00:47:52.321Z",
     "light": {
       "image": "ef2f8b4117689182",
       "focused": 6
@@ -11583,7 +11583,7 @@
       "focused": 6
     },
     "files": {
-      "src/pages/AssetMetadataFields.tsx": "a561b1ca018b7dd5"
+      "src/pages/AssetMetadataFields.tsx": "b8c30ab72d9872ec"
     },
     "related": [
       {
@@ -11864,7 +11864,7 @@
   {
     "scope": "manuscript-naming-qing",
     "spec": "tests/e2e-desktop/naming-manuscript.spec.ts",
-    "capturedAt": "2026-12-25T19:00:41.311Z",
+    "capturedAt": "2026-12-26T00:48:12.472Z",
     "light": {
       "image": "a002f7d0663a6461",
       "focused": 8
@@ -11874,7 +11874,7 @@
       "focused": 8
     },
     "files": {
-      "src/pages/DesktopManuscriptCreationDialog.tsx": "20c7d6d153644db7",
+      "src/pages/DesktopManuscriptCreationDialog.tsx": "b4882cd56c807d04",
       "src/pages/ManuscriptNameField.tsx": "81ce7573cf657a4d"
     },
     "related": [
