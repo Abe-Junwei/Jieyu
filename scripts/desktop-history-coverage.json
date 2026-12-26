@@ -9692,6 +9692,52 @@
       "count": 1,
       "cases": ["history.readSummary|release|desktop:close-project-session"]
     },
+    "electron/main.ts#<module>|domain-call:onProjectLockLost": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "electron/main.ts#live|domain-call:liveDesktopSession": {
+      "count": 1,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
+    "src/db/desktop/openProject.ts#openProject.lease|domain-call:projectLease": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/openProject.ts#openProject|domain-call:guardProjectWrites": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|membership|desktop:call",
+        "units.updateText|grouped|desktop:call"
+      ]
+    },
+    "src/db/desktop/projectWriteLease.ts#guardProjectWrites|sql:exec:4ec7c53222c8": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/db/desktop/projectWriteLease.ts#guardProjectWrites.statement|sql:prepare:4ec7c53222c8": {
+      "count": 1,
+      "cases": [
+        "project.metadata.update|membership|desktop:call",
+        "units.updateText|grouped|desktop:call"
+      ]
+    },
+    "src/desktop/skeleton/projectCreationFiles.ts#projectLocked|domain-call:projectLease": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/desktop/skeleton/projectLock.ts#removeStaleLock|file:unlinkSync": {
+      "count": 1,
+      "cases": ["project.metadata.update|membership|desktop:call"]
+    },
+    "src/desktop/useDesktopDraftGuard.ts#useDesktopDraftGuard.actions|domain-call:draftSaveCommands": {
+      "count": 1,
+      "cases": [
+        "units.updateText|grouped|desktop:call",
+        "units.putTextDraft|pending|desktop:call",
+        "units.discardTextDraft|discard|desktop:call"
+      ]
+    },
     "src/desktop/skeleton/projectLock.ts#removeOwnedLock|file:rmSync": {
       "count": 1,
       "cases": ["project.metadata.update|membership|desktop:call"]
