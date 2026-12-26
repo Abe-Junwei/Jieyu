@@ -156,7 +156,11 @@ if (dashboardEnabled) {
           name: assetImportedName('Sample', '.png'),
           exact: true,
         });
+        await expect(dialog).toHaveCount(0);
         await expect(card).toBeVisible();
+        // Import focuses the row on the next frame. Let it finish before Enter
+        // targets the nested preview button.
+        await expect(page.locator('.desktop-asset-item').filter({ has: card })).toBeFocused();
         const object = join(
           parent,
           'Fieldwork',
@@ -168,6 +172,7 @@ if (dashboardEnabled) {
         renameSync(object, moved);
         try {
           await card.press('Enter');
+          await expect(dialog).toBeVisible();
           await scene('missing');
           await expect(dialog.getByRole('alert')).toBeVisible();
           await expect(

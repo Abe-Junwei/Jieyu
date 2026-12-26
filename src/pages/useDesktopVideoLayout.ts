@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 export type VideoLayout = 'top' | 'left' | 'right';
 const DEFAULT = { top: 0.42, side: 0.36 };
+const SEPARATOR_PX = 8;
+function usableSpan(node: HTMLElement, mode: VideoLayout) {
+  return Math.max(1, (mode === 'top' ? node.clientHeight : node.clientWidth) - SEPARATOR_PX);
+}
 export function videoSplitRatio(mode: VideoLayout, ratio: number, span: number) {
   const videoMin = mode === 'top' ? 160 : 220;
   const editorMin = mode === 'top' ? 320 : 360;
-  return Math.max(
-    Math.min(videoMin / span, 0.5),
-    Math.min(ratio, Math.max(0.5, 1 - editorMin / span)),
-  );
+  const minimum = Math.min(videoMin / span, 0.5);
+  return Math.max(minimum, Math.min(ratio, 1 - editorMin / span));
 }
 export function useDesktopVideoLayout(visible: boolean) {
   const root = useRef<HTMLDivElement>(null);
@@ -23,10 +25,11 @@ export function useDesktopVideoLayout(visible: boolean) {
     const node = root.current;
     if (!node || !visible) return;
     const update = () => {
-      const span = mode === 'top' ? node.clientHeight : node.clientWidth;
-      const value = videoSplitRatio(mode, ratio, Math.max(1, span - 8));
+      const span = usableSpan(node, mode);
+      const value = videoSplitRatio(mode, ratio, span);
       appliedRatio.current = value;
-      node.style.setProperty('--video-share', `${value * 100}%`);
+      // Grid percentages include the separator, but the split ratio excludes it.
+      node.style.setProperty('--video-share', `${value * span}px`);
       setPercent(Math.round(value * 100));
     };
     update();
@@ -82,11 +85,11 @@ export function useDesktopVideoLayout(visible: boolean) {
         const active = drag.current,
           node = root.current;
         if (!active || !node) return;
-        const span = (mode === 'top' ? node.clientHeight : node.clientWidth) - 8;
+        const span = usableSpan(node, mode);
         const delta =
           ((mode === 'top' ? event.clientY : event.clientX) - active.start) *
           (mode === 'right' ? -1 : 1);
-        set(videoSplitRatio(mode, active.ratio + delta / Math.max(1, span), Math.max(1, span)));
+        set(videoSplitRatio(mode, active.ratio + delta / span, span));
       },
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => finish(event),
       onPointerCancel: (event: PointerEvent<HTMLDivElement>) => finish(event, true),
