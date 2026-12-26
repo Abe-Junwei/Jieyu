@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { featureFlags } from '../ai/config/featureFlags';
-import { DesktopTranscriptionWaveMenu } from './DesktopTranscriptionWaveMenu';
+import { DesktopTranscriptionWaveMenu, waveMenuUnitAt } from './DesktopTranscriptionWaveMenu';
 
 it('shows one skip action, no selection heading, and keeps speaker actions in the submenu', () => {
   const prior = Object.getOwnPropertyDescriptor(
@@ -64,4 +64,18 @@ it('shows one skip action, no selection heading, and keeps speaker actions in th
     cleanup();
     Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', prior);
   }
+});
+
+it('ignores layout-only spans in wave gaps, even for selected or marked units', () => {
+  const units = [
+    { id: 'a', startTime: 0, endTime: 1 },
+    { id: 'pending', startTime: 1, endTime: 3, timed: false },
+    { id: 'b', startTime: 3, endTime: 4, timed: true },
+  ];
+  const target = document.createElement('span');
+  expect(waveMenuUnitAt(units, 2, target, 'pending')).toBeNull();
+  target.dataset.waveUnit = 'pending';
+  expect(waveMenuUnitAt(units, 2, target, null)).toBeNull();
+  expect(waveMenuUnitAt(units, 3, target, 'pending')).toBe('b');
+  expect(waveMenuUnitAt(units, 0, target, null)).toBe('a');
 });
