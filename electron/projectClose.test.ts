@@ -198,7 +198,7 @@ it('retains ownership across failing heartbeats and verifies the owner on retry'
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const f = fixture();
   const dir = join(f.folder, PROJECT_LOCK_NAME);
-  const owner = join(dir, 'owner');
+  const owner = join(dir, fs.readdirSync(dir)[0]!);
   const original = fs.readFileSync;
   const failure = Object.assign(Error('disk unavailable'), { code: 'EIO' });
   let offline = true;
@@ -232,8 +232,8 @@ it.each(['before', 'after'])(
     const id = f.sessionId;
     const dbClose = vi.spyOn(f.db, 'close');
     const stop = vi.spyOn(media, 'stopProjectMedia');
-    const remove = vi.spyOn(fs, 'rmSync').mockImplementationOnce(() => {
-      if (when === 'after') fs.unlinkSync(join(f.folder, PROJECT_LOCK_NAME, 'owner'));
+    const remove = vi.spyOn(fs, 'rmSync').mockImplementationOnce((file) => {
+      if (when === 'after') fs.unlinkSync(file);
       throw Error('locked');
     });
     expect(await close(id)).toEqual({ state: 'partial' });

@@ -38,6 +38,15 @@ export function lastClosedDesktopSession() {
   return closedSession;
 }
 
+export function desktopSessionLeaseLost() {
+  try {
+    return current?.project.leaseLost() === true;
+  } catch {
+    // A transient storage error must not bypass normal discard confirmation.
+    return false;
+  }
+}
+
 export function desktopSessionClosing() {
   return current?.closing === true;
 }
@@ -252,7 +261,7 @@ export async function expireAndSweepAttachments(
     throw new Error('project session expired');
   if (live?.closing && expectedSessionId === undefined) return;
   expireSessionEdit();
-  if (live === undefined) return;
+  if (live === undefined || live.project.leaseLost()) return;
   await sweepUnheldAttachments(live.project.db, live.folder, trash);
 }
 

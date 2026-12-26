@@ -205,7 +205,7 @@ export function DesktopTranscriptionWaveBand({
                 x: event.clientX,
                 y: event.clientY,
                 time,
-                unitId: waveMenuUnitAt(units, time, event.target, selection.selectedUnitId),
+                unitId,
               });
             }}
           >

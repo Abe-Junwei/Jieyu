@@ -7,6 +7,7 @@ import {
   PROJECT_LOCK_NAME,
   releaseProjectLock,
   tryAcquireProjectLock,
+  projectLease,
 } from './projectLock';
 import { checkConfiguredProject } from '../../db/desktop/operationContract';
 import {
@@ -213,12 +214,15 @@ export class CreationFiles {
     const loc = this.locations(record.input);
     const lock = path.join(loc.folder, PROJECT_LOCK_NAME);
     if (existsEntry(lock)) {
-      const owner = path.join(lock, 'owner');
+      const name = existsEntry(path.join(lock, 'owner'))
+        ? 'owner'
+        : 'owner-' + record.projectLockToken;
+      const owner = path.join(lock, name);
       if (
         fs.lstatSync(lock).isSymbolicLink() ||
         !fs.lstatSync(lock).isDirectory() ||
         !record.projectLockToken ||
-        fs.readdirSync(lock).join(',') !== 'owner' ||
+        fs.readdirSync(lock).join(',') !== name ||
         assertRegularFile(owner).nlink !== 1 ||
         fs.readFileSync(owner, 'utf8') !== record.projectLockToken
       )
@@ -229,7 +233,7 @@ export class CreationFiles {
     }
     if (!tryAcquireProjectLock(loc.folder).ok) throw new Error('creation project is busy');
     try {
-      record.projectLockToken = fs.readFileSync(path.join(lock, 'owner'), 'utf8');
+      record.projectLockToken = projectLease(loc.folder).token;
       this.save(loc.intent, record);
       return run();
     } finally {
