@@ -34,7 +34,7 @@ source_of_truth: desktop-source-range-adjustment-spec
 
 ## UI 精稿对照
 
-沿 DESIGN.md、语义 token、公共按钮／输入／Tooltip／Toast 和真实转写工作区。当前组：[223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)，31 帧，用户已定稿。旧范围 35 帧与分类换源 8 帧已清除；4 个媒体图标主件迁到组件页，149 个新工作区／视频 V2 实例引用读回不变。无并排旧方案，不将新静态稿当作旧代码已实现。
+沿 DESIGN.md、语义 token、公共按钮／输入／Tooltip／Toast 和真实转写工作区。当前组：[223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214169&item-id=223%3A12093)，31 帧，用户已定稿。旧范围 35 帧与分类换源 8 帧已清除；4 个媒体图标主件迁到组件页，149 个新工作区／视频 V2 实例引用读回不变。无并排旧方案，不将新静态稿当作旧代码已实现。
 
 定稿外观：元信息行无四边框，横向居中并贴住顶栏，下方波形上移贴住该行。越界区无边框、与可播放波形同高，居中文案「录音外 · 无声音」（英文 `No audio`）。弹窗圆角 8、内边距 24、正文与操作之间 1px `#EEEEEE` 分隔线；主按钮 `#111111`、次按钮白底描边。危险提示 `#FEF2F2` 随文案收高。取消对齐为标题、说明、分隔线、右对齐「继续对齐／确认取消对齐」。
 

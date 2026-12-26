@@ -40,7 +40,7 @@ depends_on:
 
 ## 第 9 批转写播放按钮
 
-用户确认采用 [UI-09 实心播放按钮 409:1](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=409%3A1)。此处仅指转写工作区主播放键。板内改前列仅用于对照。沿用相邻跳转键的 IconButton（11:29453 系列）、28 px 透明底、4 px 圆角、8 px 间距及悬停、按下、键盘焦点和禁用反馈。工具栏最小高度 61 px。16 px 播放和暂停图标采用实心，亮色为黑色，暗色取主文字色。仅在播放键内设置填充，保留其余线性图标、工具提示、禁用条件、快捷键和原有播放范围。运行验收见 playback-button.spec.ts，禁用态单独验证原生 disabled 样式。
+用户确认采用 [UI-09 实心播放按钮 409:1](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214169&item-id=409%3A1)。此处仅指转写工作区主播放键。板内改前列仅用于对照。沿用相邻跳转键的 IconButton（11:29453 系列）、28 px 透明底、4 px 圆角、8 px 间距及悬停、按下、键盘焦点和禁用反馈。工具栏最小高度 61 px。16 px 播放和暂停图标采用实心，亮色为黑色，暗色取主文字色。仅在播放键内设置填充，保留其余线性图标、工具提示、禁用条件、快捷键和原有播放范围。运行验收见 playback-button.spec.ts，禁用态单独验证原生 disabled 样式。
 
 ## 第 7 批离线读取与证明片段
 
@@ -113,7 +113,7 @@ f1 只交单项标量／只读来源及既有扩展；下表批量、参与者�
 
 **Pixso 对照**　[新建初始](https://pixso.cn/app/editor/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&node-id=302%3A58079)与[已选语言](https://pixso.cn/app/editor/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&node-id=302%3A56478)原位替换本轮项目弹窗候选。独立页整页依据见七页签定稿。主区宽度不含导航。用户确认该页外观并授权实施。项目行编辑在开关开启时使用独立页面，窄窗进入时收起浮动侧栏，返回聚焦侧栏开关。
 
-**新建项目语言行局部替代（2026-12-15 采用 D 版）**　[方言／土语四态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=179%3A706&node-id=328%3A867)替代 302:56478 中的简化语言行。沿四态稿的公共 Modal 11:29920、IconButton 11:29453／11:29484／11:29499、Select 11:29554、Input 11:29516 和 InputTag 11:29786，语言卡沿主题的填充和文字变量。按 WAI-ARIA Disclosure 的键盘展开模式实现。`DesktopCreationLanguageField` 和 `DesktopCreationVarietyFields` 负责表单及折叠；`useDesktopProjectCreationController` 按语言草稿身份保存同一组条目，`desktopProjectCreationDraft` 生成角色与子节点注册。`projectLanguages` 在创建事务中将草稿父 ID 解析为正式 ID，子节点直接归在父语言下。对象语言只取最细一级节点，工作语言按勾选保存，可以是上级。祖先可以没有该角色。沿现行创建请求和收据，继续拒绝旧方言／土语数组。详见验收台账的 `project-create-varieties` 记录。
+**新建项目语言行局部替代（2026-12-15 采用 D 版）**　[方言／土语四态](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214168&node-id=328%3A867)替代 302:56478 中的简化语言行。沿四态稿的公共 Modal 11:29920、IconButton 11:29453／11:29484／11:29499、Select 11:29554、Input 11:29516 和 InputTag 11:29786，语言卡沿主题的填充和文字变量。按 WAI-ARIA Disclosure 的键盘展开模式实现。`DesktopCreationLanguageField` 和 `DesktopCreationVarietyFields` 负责表单及折叠；`useDesktopProjectCreationController` 按语言草稿身份保存同一组条目，`desktopProjectCreationDraft` 生成角色与子节点注册。`projectLanguages` 在创建事务中将草稿父 ID 解析为正式 ID，子节点直接归在父语言下。对象语言只取最细一级节点，工作语言按勾选保存，可以是上级。祖先可以没有该角色。沿现行创建请求和收据，继续拒绝旧方言／土语数组。详见验收台账的 `project-create-varieties` 记录。
 
 **当前实施边界**　田野面板包含项目信息页。复用现有单项保存和撤销，所有页签共用一个草稿。项目说明随名称、语言和自定义字段一并保存，空白清空。格式检查始终生效。现行下划线标签主件 11:29963。
 
@@ -696,7 +696,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 地点搜索与地图点选
 
-2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
+2026-12-18 按用户要求原位替换 Pixso [浅色列表 05](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:1992)、[暗色列表 12](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:3284)、[编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 和 [保存后列表 63](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:18466)。[补充画板 122–129](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:153) 依次展示添加、点选、搜索结果、搜索设置、暗色编辑、自动回填、识别失败和坐标校验。仅替换设计依据，使用模拟底图和地点。产品实现与联网验收另行处理。
 
 - 摘要显示当前语言和已保存的地点总数、已标注数、未标注数。地图通栏，列表与添加或编辑表单在地图下方原位切换。切换时保持地图位置、尺寸、底图、中心和缩放，切换语言或显式恢复全图时才重置视野。宽窗表头只显示「地点」「国家或地区」「坐标」。每行右侧保留「编辑」，上方不显示「操作」。标准行高 44px，「编辑」用 28px 紧凑按钮，「添加地点」用 32px 常规按钮，外框右缘对齐。表单按地点名称或描述、国家或地区、纬度、经度排列。窄窗换行，编辑时底栏固定在详情区。
 - 坐标采用 WGS 84，纬度在前，经度在后。度、分、秒分段输入，方向分别选 N/S 和 E/W，秒显示两位小数，进位后显示。两轴同时填写或同时留空。只改地名时保留原始坐标精度。
@@ -706,9 +706,9 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 ### 语言分布的坐标、底图和删除地点（2026-12-18）
 
-- **设计状态与授权**　按用户要求调整新版语言分布页，沿用上节的分栏、地图视野、度分秒、方向和项目保存边界。按 1c6ab30de 的 Electron 画面原位更新 Pixso 05、12、23、63、122–129，保留原节点和位置。列表显示行内删除入口，[浅色编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 与 [暗色编辑 126](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:479) 展示秒段聚焦和删除入口，添加表单不显示删除。
-- **切换底图**　[浅色 130](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3367) 与 [暗色 131](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3585) 展示已配置的自定义底图。勾号标明当前底图，暗色稿同时展示键盘焦点移到 OpenStreetMap 时的状态。分隔线下方保留「配置自定义 XYZ…」。
-- **删除地点确认**　[浅色 132](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:3803) 与 [暗色 133](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174&node-id=373:4021) 在原列表位置显示核对信息，地图保持选中第 1 个地点「德峨镇」。取消使用焦点态 11:29217，删除地点使用 11:29185，按面板规范将危险按钮背景和文字分别绑定到 4:32 和 4:9。
+- **设计状态与授权**　按用户要求调整新版语言分布页，沿用上节的分栏、地图视野、度分秒、方向和项目保存边界。按 1c6ab30de 的 Electron 画面原位更新 Pixso 05、12、23、63、122–129，保留原节点和位置。列表显示行内删除入口，[浅色编辑 23](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=351:5927) 与 [暗色编辑 126](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:479) 展示秒段聚焦和删除入口，添加表单不显示删除。
+- **切换底图**　[浅色 130](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:3367) 与 [暗色 131](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:3585) 展示已配置的自定义底图。勾号标明当前底图，暗色稿同时展示键盘焦点移到 OpenStreetMap 时的状态。分隔线下方保留「配置自定义 XYZ…」。
+- **删除地点确认**　[浅色 132](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:3803) 与 [暗色 133](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=373:4021) 在原列表位置显示核对信息，地图保持选中第 1 个地点「德峨镇」。取消使用焦点态 11:29217，删除地点使用 11:29185，按面板规范将危险按钮背景和文字分别绑定到 4:32 和 4:9。
 - **输入依据**　[Google 地图](https://support.google.com/maps/answer/18539?hl=en)在搜索框接受纬度在前的整串度分秒，[ArcGIS Pro](https://pro.arcgis.com/en/pro-app/3.6/help/mapping/navigation/go-to-xy.htm)允许用单位或空格分段，也能用方向字母标示半球。[LatLong.net](https://www.latlong.net/degrees-minutes-seconds-to-decimal-degrees)把每轴的度、分、秒拆成三个带单位的输入段。这里保留逐段键入和独立方向选择，用 °、′、″ 和短底线标出输入位置。去掉整轴边框，只加深焦点段的底线，越界和缺失轴在原位提示。未新增整串粘贴解析。
 - **组件与变量**　参照公共表单 289:1705、行内按钮 11:29224 和菜单项 11:29819／11:29828。底图复用桌面 ContextMenu 的 264px 菜单与勾选状态，长主机名可换行，配置面板用 desktop-popover。分段输入复用 --border-control、--focus-color 和 --state-danger-solid。触屏显示删除按钮，鼠标悬停或键盘聚焦行时在「编辑」旁显示 Trash2。已存地点的表单右上角直接显示「删除地点」，与只改草稿的「清除坐标」分开。
 - **取消与提交**　FormDeleteConfirmation 默认聚焦取消，按列表序号、已保存的地名、地区和坐标核对目标。确认期间暂停地图操作。取消或 Esc 返回原按钮并保留草稿。确认只提交 removePlace，按语言与原始地点 ID 精确匹配，编辑地点也不修剪 ID。写入失败保留确认页，回执未知锁定提交并查原操作。成功后回到下行、上行或添加入口。沿用项目撤销与重做，无格式变更。
@@ -799,13 +799,13 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 #### 专项 02 会话人选择器与语段卡片（已采用）
 
-[精稿 398:13292](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=398:13292) 共 36 帧，分别以 264px 菜单和 232px、320px 冲突侧栏验证窄宽及放大字号。独立静态审查通过。按 UI-05、06、07 对照单段与批量、特殊范围、双标签、脱敏名单、冲突定位和失败恢复。保留整批冲突阻断。2026-12-20 用户确认采用。351:1193 下原位同步 20 个受话人菜单的 40 个特殊范围单选控件、4 个冲突侧栏及 43 帧的 215 个身份标签容器，原型入口和连线保持。未逐条运行原型跳转。特殊范围再次激活保持选中，只有选取其他范围、选取人物或显式清除才能退出该状态。
+[精稿 398:13292](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453:214169&item-id=398:13292) 共 36 帧，分别以 264px 菜单和 232px、320px 冲突侧栏验证窄宽及放大字号。独立静态审查通过。按 UI-05、06、07 对照单段与批量、特殊范围、双标签、脱敏名单、冲突定位和失败恢复。保留整批冲突阻断。2026-12-20 用户确认采用。351:1193 下原位同步 20 个受话人菜单的 40 个特殊范围单选控件、4 个冲突侧栏及 43 帧的 215 个身份标签容器，原型入口和连线保持。未逐条运行原型跳转。特殊范围再次激活保持选中，只有选取其他范围、选取人物或显式清除才能退出该状态。
 
-**上下布局复核**　2026-12-20 用户明确保留上下排版。按 633d0553a 的 [语段身份结构](../../../../src/components/TimelineSegmentRecordMarks.tsx) 和 [桌面样式](../../../../src/styles/pages/desktop-transcription-workspace.css) 对照，保留 `--desktop-tx-speaker-bg` 中性底色、图标及原有交互。Pixso 原位调整 [C1–C6](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=398:14165) 的 14 组双标签、351:1193 下 18 组和专项 03 的 9 组。另有 1 组预览原本已竖排。回读 42 组，核对上下顺序、容器边界及独立标签高度，保留原节点、语段时间边界和选择器。此处为设计核对，未变更桌面代码。
+**上下布局复核**　2026-12-20 用户明确保留上下排版。按 633d0553a 的 [语段身份结构](../../../../src/components/TimelineSegmentRecordMarks.tsx) 和 [桌面样式](../../../../src/styles/pages/desktop-transcription-workspace.css) 对照，保留 `--desktop-tx-speaker-bg` 中性底色、图标及原有交互。Pixso 原位调整 [C1–C6](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453:214169&item-id=398:14165) 的 14 组双标签、351:1193 下 18 组和专项 03 的 9 组。另有 1 组预览原本已竖排。回读 42 组，核对上下顺序、容器边界及独立标签高度，保留原节点、语段时间边界和选择器。此处为设计核对，未变更桌面代码。
 
 #### 专项 03 时间轴信息布局（已采用）
 
-[精稿 398:22567](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=398:22567) 对应 UI-04。A 组对照手测 42、43、47，同一 0–400 毫秒语段在播放头停于 0:00.2 时仍能完整读出刻度。B 至 E 组展开窄窗、极短段、标记、编辑、深浅色、失败与恢复。沿用现行播放与编辑语义。
+[精稿 398:22567](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453:214169&item-id=398:22567) 对应 UI-04。A 组对照手测 42、43、47，同一 0–400 毫秒语段在播放头停于 0:00.2 时仍能完整读出刻度。B 至 E 组展开窄窗、极短段、标记、编辑、深浅色、失败与恢复。沿用现行播放与编辑语义。
 
 - 波形示例高 224 px，2 px 播放头截止于波形下缘。独立时间尺高 30 px，140% 字号时 38 px，含 4 px 全稿概览。文字轨再留 6 px。时间缩放与界面字号独立，段边界、波形和刻度沿同一时间坐标。
 - 双角色沿用专项 02 的上下布局，按两行中较宽的一行预留横向空间。放不下时优先保留正文，整卡预览中仍按上说话人、下受话人排列。极短相邻段的标记不得侵入相邻语段。编辑状态沿用 187:793 靛色边及 3 px 内光圈。
@@ -822,7 +822,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 #### 专项 04 操作历史（已采用）
 
-[操作历史精稿 404:2653](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=404:2653) 对应 UI-08、D-02 和手测 29、52、60。对照操作历史 294:1、标题间距 298:1、公共面板 289:8214 及现行历史面板中英文案和 Electron 亮暗截图。30 个示例使用合成数据。
+[操作历史精稿 404:2653](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453:214168&item-id=404:2653) 对应 UI-08、D-02 和手测 29、52、60。对照「精稿 · 工作台」页操作历史入口 294:475、标题间距 298:1、公共面板 289:8214 及现行历史面板中英文案和 Electron 亮暗截图。30 个示例使用合成数据。
 
 - 同一范围按完整历史（含可重做步骤）和当前字号测量，预留状态列和反馈空间。普通宽 536 px，窗口宽度不超过 960 px 时取 416 px，均保留 16 px 视口边距。内容决定高度，最高 85vh。加载、短列表或空态自然收起。回退和重做保持外框、标题、底部操作位置，超长内容在内部滚动。
 - 当前步骤、可重做项、普通项、指针悬停及键盘焦点分别表达。方向键、Home 和 End 只移动焦点。Enter 或空格回到选定操作完成后，选中当前位置不写入。跨范围需确认，未知结果只核实原请求，已提交未刷新时仅读取。
@@ -831,7 +831,7 @@ ca8d49b91，旧入口从 src/App.tsx 到 LanguageMetadataWorkspacePage。新桌�
 
 #### 专项 05 项目关闭流程（已采用）
 
-[项目关闭流程 406:202](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=406:202) 对应 D-07 与手测 40。对照 392:4667、392:16006 与基线 da9f4f8ff 的合成项目 Electron 亮暗截图。现有「已打开项目」行保留编辑入口，「最近项目」单独管理。应用可显示多个已打开项目，主进程同一时刻只有一个实际会话。
+[项目关闭流程 406:202](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453:214168&item-id=406:202) 对应 D-07 与手测 40。对照 392:4667、392:16006 与基线 da9f4f8ff 的合成项目 Electron 亮暗截图。现有「已打开项目」行保留编辑入口，「最近项目」单独管理。应用可显示多个已打开项目，主进程同一时刻只有一个实际会话。
 
 - A1、A2 在已打开项目行末增加更多菜单。关闭非当前项目只收起该行，当前工作区和最近记录不变。关闭当前项目后回到项目首页，不自动切换到其他项目，保留最近记录与应用进程。不增加 macOS 系统文件菜单。
 - B1–B5 无草稿、无任务风险且无可撤销或重做记录时直接关闭。有历史时只提醒一次，有草稿时将历史提醒合并进保存、放弃、取消的同一弹窗。默认聚焦取消。明确放弃只涉及列出的修改。

@@ -171,4 +171,4 @@ pending 存在时，units／points 正式时间仍属于原来源坐标；投影
 
 ## 9. UI 精稿对照
 
-以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 精确增量格式与备份工程合同见 ADR-0174。P1 已完成生产格式切换和业务守卫，审查修复及中英文 Electron 全进程重开证据见 [ADR-0175](../../adr/0175-source-alignment-cancel-original-identity.md)所列测试；工作区拖动已有控制器与投影测试；裁剪、备份和视觉验收仍不能用静态稿冒充完成。
+以配套 [design §UI 精稿](../specs/desktop-source-range-adjustment/design.md)的当前组为准。[当前组 223:12093](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214169&item-id=223%3A12093)共有 31 帧，2026-12-07 用户定稿。旧范围 35 帧和旧分类换源 8 帧已清除，备份／复核／候选状态在新组按关联阶段重绘。4 个共享图标已迁组件页，149 个工作区与视频 V2 实例引用不变。静态定稿与实际拖动／播放／持久化分别列证据。P0 精确增量格式与备份工程合同见 ADR-0174。P1 已完成生产格式切换和业务守卫，审查修复及中英文 Electron 全进程重开证据见 [ADR-0175](../../adr/0175-source-alignment-cancel-original-identity.md)所列测试；工作区拖动已有控制器与投影测试；裁剪、备份和视觉验收仍不能用静态稿冒充完成。

@@ -227,6 +227,38 @@ describe('design registry v2', () => {
     ).toContain('父页');
   });
 
+  it('keeps review frames in their original scope through revision and adoption', () => {
+    const draft = {
+      ...current,
+      status: 'candidate',
+      question: '间距是否合适',
+      resumeWhen: '收到评审意见',
+      nodes: [ref('3:1'), ref('3:2')],
+    };
+    const before = { ...registry, entries: [current, draft] };
+    for (const change of [
+      { nodes: [ref('3:1'), ref('4:2')] },
+      { nodes: [ref('3:1'), ref('3:2', b)] },
+      { scope: 'another' },
+    ]) {
+      const after = { ...before, entries: [current, { ...draft, ...change }] };
+      expect(checkRegistryTransition(before, after).join()).toContain('3:2');
+    }
+    expect(checkRegistryTransition(before, registry).join()).toContain('原候选节点');
+    for (const status of ['candidate', 'deferred']) {
+      const revised = { ...draft, status, nodes: [...draft.nodes, ref('3:3')] };
+      expect(checkRegistryTransition(before, { ...before, entries: [current, revised] })).toEqual(
+        [],
+      );
+    }
+    const adopted = {
+      ...registry,
+      entries: [{ ...current, nodes: [...current.nodes, ref('3:1')] }],
+      retired: [...registry.retired, { nodes: [ref('3:2')], basis: '定稿清退对照态' }],
+    };
+    expect(checkRegistryTransition(before, adopted)).toEqual([]);
+  });
+
   it('requires a migration or retirement when a current node leaves the registry', () => {
     const old = { ...registry, entries: [{ ...current, nodes: [ref('3:1')] }] };
     const moved = { ...multi, migrations: [move] };

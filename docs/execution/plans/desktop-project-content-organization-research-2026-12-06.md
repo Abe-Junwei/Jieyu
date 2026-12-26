@@ -77,7 +77,7 @@ source_of_truth: execution-plan
 
 ### UI 精稿对照（待用户确认）
 
-[Pixso 评审入口](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=210%3A1)。基于现行 Dashboard 壳层和既有控件，另放待审区。评审说明写明项目会话结束后排序恢复默认、列表／网格仍读本机偏好，以及资料信息日期的范围。画板是静态例子，键盘、持久化及 140% 实际渲染留在实施验收。
+[Pixso 评审入口](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214168&item-id=210%3A1)。基于现行 Dashboard 壳层和既有控件，另放待审区。评审说明写明项目会话结束后排序恢复默认、列表／网格仍读本机偏好，以及资料信息日期的范围。画板是静态例子，键盘、持久化及 140% 实际渲染留在实施验收。
 
 | 画板 | 核对内容 |
 | --- | --- |

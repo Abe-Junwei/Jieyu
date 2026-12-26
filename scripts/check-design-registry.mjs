@@ -166,22 +166,28 @@ export function checkRegistryTransition(previous, next) {
     previous.schemaVersion === 2
       ? item.nodes.map(keyOf)
       : item.nodeIds.map((nodeId) => keyOf({ fileKey: previous.fileKey, nodeId }));
-  const active = new Map(
-    next.entries
-      .filter((item) => item.status === 'current')
-      .map((item) => [item.scope, new Set(item.nodes.map(keyOf))]),
-  );
+  const active = new Map();
+  const review = new Map();
+  for (const item of next.entries) {
+    const nodes = item.nodes.map(keyOf);
+    if (item.status === 'current') active.set(item.scope, new Set(nodes));
+    if (item.status === 'pending') continue;
+    if (!review.has(item.scope)) review.set(item.scope, new Set());
+    for (const id of nodes) review.get(item.scope).add(id);
+  }
   const retired = new Set(next.retired.flatMap((item) => item.nodes.map(keyOf)));
   const moved = new Map(next.migrations.map((m) => [keyOf(m.from), m]));
   for (const item of previous.entries) {
-    if (item.status !== 'current') continue;
+    if (item.status !== 'current' && item.status !== 'candidate') continue;
+    const isDraft = item.status === 'candidate';
+    const retained = (isDraft ? review : active).get(item.scope);
     for (const id of ids(item)) {
-      if (
-        !active.get(item.scope)?.has(id) &&
-        !retired.has(id) &&
-        moved.get(id)?.scope !== item.scope
-      )
-        failures.push('原现行节点消失，缺少原范围迁址映射或清退依据：' + id);
+      if (!retained?.has(id) && !retired.has(id) && moved.get(id)?.scope !== item.scope)
+        failures.push(
+          (isDraft ? '原候选节点消失，返修须原位修改' : '原现行节点消失') +
+            '，缺少原范围迁址映射或清退依据：' +
+            id,
+        );
     }
   }
   for (const item of previous.retired) {

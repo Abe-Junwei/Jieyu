@@ -71,7 +71,7 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`。开工已读取以下结构，界面实�
 | 视频控件 V2 `221:8180` | 已核对导出图，0.75× 控件与深色视频控制条同色，保留焦点和前景对比。 |
 | 关联新录音与工作区对齐 `223:12093` | 选择器、待对齐、预览过期、备份和范围复核沿用既有位置。已核对英文窄窗待对齐画板 `223:25030` 的波形、句段和正文区域，并读回关联前核验画板 `223:21132`，复用当前候选选择和失败反馈位置 |
 
-2026-12-10 实读并截图核对 [现有顶栏与新变体](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=250%3A1)。[Audacity](https://www.audacityteam.org/manual/track-control-panel/) 把名称和对象操作放在同一区；[Premiere 的重新链接](https://helpx.adobe.com/ca/premiere/desktop/organize-media/ingest-proxy-workflow/relink-offline-clips.html) 用于补回脱机源。解语当前操作是更换转写媒体，保留名称旁的独立动作，用带向内箭头的文件图标表示选择另一份媒体。文件名采用现有工具栏的无衬线字号与行高、中等字重、次级文字色，搭配低对比度实底和小圆角，长名称省略并保留完整标题。按钮复用现有 28 px 控件、可访问名称和焦点交互。
+2026-12-10 实读并截图核对 [现有顶栏与新变体](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=453%3A214169&item-id=250%3A1)。[Audacity](https://www.audacityteam.org/manual/track-control-panel/) 把名称和对象操作放在同一区；[Premiere 的重新链接](https://helpx.adobe.com/ca/premiere/desktop/organize-media/ingest-proxy-workflow/relink-offline-clips.html) 用于补回脱机源。解语当前操作是更换转写媒体，保留名称旁的独立动作，用带向内箭头的文件图标表示选择另一份媒体。文件名采用现有工具栏的无衬线字号与行高、中等字重、次级文字色，搭配低对比度实底和小圆角，长名称省略并保留完整标题。按钮复用现有 28 px 控件、可访问名称和焦点交互。
 
 回收站卡片键盘状态对照 [Pixso 卡片视图](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=198%3A239)。保留卡片操作区原位置及悬停、聚焦揭示行为，危险动作键盘焦点也使用既有悬停颜色。
 
@@ -81,7 +81,7 @@ Pixso 文件 `va44BZLBUSYRQ7KoiO3PJw`。开工已读取以下结构，界面实�
 
 默认启用沿用已实读的直接按钮、统一选择器与文件名样式（Pixso `223:12096`、`223:17916`、`250:1`）。
 
-复核 Pixso「1d-1 · Dashboard 与创建流程 · 待审」画板 `179:706` 的「文稿」与「项目资料」集合标签，并对照 DESIGN「项目内容双视图」。按本轮提交的标签栏样式，将下划线选中态改为分段控件的实底选中态。保留方向键切换、选中语义及焦点指示。
+复核 Pixso「精稿 · 工作台」页项目浏览分区 `453:214161` 的「文稿」与「项目资料」集合标签，并对照 DESIGN「项目内容双视图」。按本轮提交的标签栏样式，将下划线选中态改为分段控件的实底选中态。保留方向键切换、选中语义及焦点指示。
 
 ## 3. 落位与验证
 
