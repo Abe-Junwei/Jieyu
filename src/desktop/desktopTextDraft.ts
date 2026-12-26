@@ -121,3 +121,32 @@ export function storedTextBasis(row: StoredTextDraft): UnitTextBasis | undefined
     basisNeedsReview,
   };
 }
+
+/** Closing must also account for edits arriving while the save was pending. */
+export function draftSaveCommands(
+  draftRef: { current: DesktopTextDraft | null },
+  held: (draft: DesktopTextDraft) => boolean,
+  submittable: (draft: DesktopTextDraft) => boolean,
+  trySave: (draft: DesktopTextDraft) => Promise<boolean>,
+  unknown: () => boolean,
+) {
+  return {
+    flushForClose: async (): Promise<'saved' | 'failed' | 'blocked' | 'unknown'> => {
+      const current = draftRef.current;
+      if (current === null || held(current)) return 'saved';
+      if (!unknown() && !submittable(current)) return 'blocked';
+      const ok = await trySave(current);
+      if (unknown()) return 'unknown';
+      const latest = draftRef.current;
+      if (latest !== null && !held(latest) && !submittable(latest)) return 'blocked';
+      if (!ok || (latest !== null && !held(latest))) return 'failed';
+      return 'saved';
+    },
+    commit: () => {
+      const current = draftRef.current;
+      if (current === null || (!unknown() && !submittable(current)) || held(current))
+        return Promise.resolve(false);
+      return trySave(current);
+    },
+  };
+}

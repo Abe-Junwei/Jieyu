@@ -9,6 +9,7 @@ import {
   type NavigationLeaveGate,
 } from '../hooks/desktop/useDesktopDraftLeaveGuard';
 import {
+  draftSaveCommands,
   persistStructuralDraft,
   textDraftRow,
   storedTextBasis,
@@ -271,27 +272,7 @@ export function useDesktopDraftGuard(
       composing.current = value;
       if (!value) flushRef.current();
     },
-    flushForClose: async (): Promise<'saved' | 'failed' | 'blocked' | 'unknown'> => {
-      const current = draftRef.current;
-      if (current === null || held(current)) return 'saved';
-      if (unresolved.current === null && !submittable(current)) return 'blocked';
-      const ok = await trySave(current);
-      if (unresolved.current !== null) return 'unknown';
-      const latest = draftRef.current;
-      if (latest !== null && !held(latest) && !submittable(latest)) return 'blocked';
-      if (!ok || (latest !== null && !held(latest))) return 'failed';
-      return 'saved';
-    },
-    commit: () => {
-      const current = draftRef.current;
-      if (
-        current === null ||
-        (unresolved.current === null && !submittable(current)) ||
-        held(current)
-      )
-        return Promise.resolve(false);
-      return trySave(current);
-    },
+    ...draftSaveCommands(draftRef, held, submittable, trySave, () => unresolved.current !== null),
     leave: (go: () => void, cancel?: () => void) => {
       if (composing.current && (draftRef.current === null || held(draftRef.current))) return;
       leaving.leave(go, cancel);
