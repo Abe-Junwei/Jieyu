@@ -34,3 +34,25 @@ it('keeps typing live, bounds reflow during a burst and drops pending work on sw
   layout.unmount();
   channel.unmount();
 });
+
+it('cancels scheduled layout work on editor exit and unmount', async () => {
+  vi.useFakeTimers();
+  const channel = renderHook(() => useDesktopDraftChannel(true));
+  const source = channel.result.current.source;
+  const layout = renderHook((editing: string | null) => useTextLayoutDraft(source, editing), {
+    initialProps: 'a' as string | null,
+  });
+  const pending = { unitId: 'a', text: '未离开' };
+  const before = vi.getTimerCount();
+  await act(() => channel.result.current.show(pending, true));
+  expect(vi.getTimerCount()).toBe(before + 1);
+  layout.rerender(null);
+  expect(layout.result.current).toEqual(pending);
+  expect(vi.getTimerCount()).toBe(before);
+  layout.rerender('a');
+  await act(() => channel.result.current.show({ ...pending, text: '重开' }, true));
+  expect(vi.getTimerCount()).toBe(before + 1);
+  layout.unmount();
+  expect(vi.getTimerCount()).toBe(before);
+  channel.unmount();
+});
