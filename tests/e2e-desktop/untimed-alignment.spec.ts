@@ -2179,7 +2179,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         });
       });
       const keys = 'abcdefghijklmnopqrstuvwxyz0123456789';
-      for (const char of keys) await editor.press(char);
+      // Keep the editor focused and hold each key for 30 ms. A zero-delay burst
+      // queues input ahead of paint callbacks at a rate determined by the driver.
+      const keyHoldMs = 30;
+      for (const char of keys) await page.keyboard.press(char, { delay: keyHoldMs });
       // The final press can return before the frame callbacks have recorded its latency.
       await page.waitForFunction(
         (count) =>
@@ -2195,6 +2198,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         JSON.stringify({
           locale,
           segments: 512,
+          keyHoldMs,
           viewport: '1600x1000',
           layers: 3,
           font: '14px / 24px / 36px',

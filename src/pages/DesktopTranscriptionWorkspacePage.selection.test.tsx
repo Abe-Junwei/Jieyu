@@ -819,6 +819,31 @@ describe('DesktopTranscriptionWorkspacePage selection (#550)', () => {
     expect(screen.queryByText('+1 层')).toBeNull();
   });
 
+  it('updates a text-only editor without rendering the workspace on each key', async () => {
+    const model = readState.base();
+    readState.model = {
+      ...model,
+      audioUrl: null,
+      layers: model.layers.map((layer) => ({ ...layer, units: model.units })),
+    };
+    renderWorkspace();
+    fireEvent.click(screen.getByText('alpha'));
+    fireEvent.click(screen.getByText('alpha'));
+    const editor = await waitFor(() => {
+      const element = document.querySelector('.timeline-annotation-input');
+      if (!(element instanceof HTMLTextAreaElement)) throw new Error('missing text editor');
+      return element;
+    });
+    fireEvent.change(editor, { target: { value: 'alpha一' } });
+    const renders = sidePaneContents.length;
+    for (const value of ['alpha一二', 'alpha一二三']) {
+      fireEvent.change(editor, { target: { value } });
+      expect(editor.value).toBe(value);
+      expect(editor.isConnected).toBe(true);
+    }
+    expect(sidePaneContents).toHaveLength(renders);
+  });
+
   it('keeps the side pane content identical while typing a body', async () => {
     renderWorkspace();
     fireEvent.click(screen.getByText('alpha'));
