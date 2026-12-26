@@ -117,16 +117,12 @@ export function projectLease(projectDir: string) {
   const folder = path.resolve(projectDir);
   const held = heldByFolder.get(folder);
   if (!held) throw new Error('project folder is busy');
+  const lost = () => heldByFolder.get(folder) !== held || ownerOf(held) !== held.token;
   return {
     token: held.token,
+    lost,
     check() {
-      if (
-        heldByFolder.get(folder) !== held ||
-        held.retired ||
-        held.removing ||
-        ownerOf(held) !== held.token
-      )
-        throw new Error('project folder is busy');
+      if (held.retired || held.removing || lost()) throw new Error('project folder is busy');
     },
     release(mode?: 'retire' | 'temporary') {
       if (heldByFolder.get(folder) === held) releaseProjectLock(folder, mode);

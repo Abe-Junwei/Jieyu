@@ -9692,6 +9692,10 @@
       "count": 1,
       "cases": ["history.readSummary|release|desktop:close-project-session"]
     },
+    "electron/main.ts#openWindow.settleTextClose|domain-call:desktopSessionLeaseLost": {
+      "count": 2,
+      "cases": ["history.readSummary|release|desktop:close-project-session"]
+    },
     "electron/main.ts#<module>|domain-call:onProjectLockLost": {
       "count": 1,
       "cases": ["history.readSummary|release|desktop:close-project-session"]

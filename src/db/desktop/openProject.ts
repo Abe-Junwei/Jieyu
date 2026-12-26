@@ -53,6 +53,7 @@ type SqliteDatabase = InstanceType<typeof Database>;
 
 export interface DesktopProject {
   readonly db: SqliteDatabase;
+  leaseLost(): boolean;
   close(mode?: 'retire' | 'temporary'): void;
   manuscripts: {
     create(input: ManuscriptCreate): Manuscript;
@@ -155,7 +156,7 @@ export function openProject(
       throw error;
     }
     let connectionClosed = false;
-    return bindProject(db, folder, (mode) => {
+    return bindProject(db, folder, lease.lost, (mode) => {
       if (!connectionClosed) db.close();
       connectionClosed = true;
       lease.release(mode);
@@ -185,10 +186,12 @@ function assertNoCreationMarker(folder: string): void {
 function bindProject(
   db: SqliteDatabase,
   folder: string,
+  leaseLost: () => boolean,
   close: DesktopProject['close'],
 ): DesktopProject {
   return {
     db,
+    leaseLost,
     close,
     manuscripts: {
       create: (input) => createManuscript(db, input),

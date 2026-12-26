@@ -30,6 +30,7 @@ import {
   readFileSync,
   realpathSync,
   readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -1788,6 +1789,68 @@ test('opens, plays, edits, refuses a second process, and reads the edit back', a
     await third?.close();
     await first.close();
     rmSync(copy, { recursive: true, force: true });
+  }
+});
+
+test('discard and close after takeover leaves the new owner and draft untouched', async () => {
+  if (!flowReady(folder)) throw new Error('desktop flow folder and app are missing');
+  const copy = mkdtempSync(join(tmpdir(), 'jieyu-draft-takeover-'));
+  cpSync(folder, copy, { recursive: true });
+  const lock = join(copy, '.jieyu.lock');
+  rmSync(lock, { recursive: true, force: true });
+  const app = await launch('draft-takeover');
+  const token = randomUUID();
+  const owner = join(lock, 'owner-' + token);
+  try {
+    await stubFolderDialog(app, copy);
+    const page = await app.firstWindow();
+    await openFirstUnit(page);
+    await injectTextFault(app, 'before', 0);
+    await app.evaluate((main) => {
+      (main as unknown as { dialog: { showMessageBox: () => Promise<unknown> } }).dialog.showMessageBox =
+        async () => ({ response: 0 });
+    });
+    const before = unitTexts(copy);
+    await page.getByRole('textbox', { name: textLabel }).fill('old window edit');
+    const pending = new Database(join(copy, 'project.sqlite'), { readonly: true });
+    try {
+      const staged = pending.prepare("SELECT 1 FROM unit_text_drafts WHERE raw_input='old window edit'");
+      await expect.poll(() => staged.get()).toBeDefined();
+    } finally {
+      pending.close();
+    }
+    renameSync(lock, lock + '.old');
+    mkdirSync(lock);
+    writeFileSync(owner, token);
+    const db = new Database(join(copy, 'project.sqlite'));
+    try {
+      expect(db.prepare("UPDATE unit_text_drafts SET raw_input='successor draft' WHERE raw_input='old window edit'").run().changes).toBe(1);
+    } finally {
+      db.close();
+    }
+    await injectTextFault(app, 'none', 0);
+    await closeFirstWindow(app);
+    await expect.poll(() => faultState(app)).toMatchObject({ asks: 1 });
+    await expect(page.getByRole('textbox', { name: textLabel })).toHaveValue('old window edit');
+    await injectTextFault(app, 'none', 2);
+    await closeFirstWindow(app);
+    await expect.poll(() => app.windows().length, { timeout: 6000 }).toBe(0);
+    await app.close().catch(() => {});
+    expect(readFileSync(owner, 'utf8')).toBe(token);
+    expect(unitTexts(copy)).toEqual(before);
+    const reopened = new Database(join(copy, 'project.sqlite'), { readonly: true });
+    try {
+      expect(reopened.prepare("SELECT raw_input FROM unit_text_drafts WHERE raw_input='successor draft'").get()).toBeDefined();
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    if (app.windows().length) {
+      await app.evaluate((main) => {
+        (main as unknown as { app: { exit(): void } }).app.exit();
+      }).catch(() => {});
+    }
+    await app.close().catch(() => {});
   }
 });
 

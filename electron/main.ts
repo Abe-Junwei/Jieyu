@@ -86,6 +86,7 @@ import { desktopMediaPlayUrl, desktopRecordingImportUrl } from '../src/db/deskto
 import {
   abandonDesktopSession,
   desktopSessionClosing,
+  desktopSessionLeaseLost,
   desktopSessionFolder,
   desktopSessionEpoch,
   expireAndSweepAttachments,
@@ -1157,6 +1158,9 @@ async function openWindow(): Promise<BrowserWindow> {
       return;
     }
     if (choice !== 2 || result === 'unknown') return;
+    // Only the explicit discard choice may abandon local edits after takeover.
+    // Sending discard to the renderer would delete the successor's recovery row.
+    if (desktopSessionLeaseLost()) return forceClose();
     const discarded = await new Promise<boolean>((resolve) => {
       const onResult = (event: IpcMainEvent, value: unknown) => {
         if (event.sender !== target.webContents) return;
@@ -1166,7 +1170,7 @@ async function openWindow(): Promise<BrowserWindow> {
       ipcMain.on('desktop:flush-close-result', onResult);
       target.webContents.send('desktop:discard-close');
     });
-    if (discarded) forceClose();
+    if (discarded || desktopSessionLeaseLost()) forceClose();
   };
   win.webContents.on('will-navigate', (event, url) => {
     if (!isAppNavigation(url, win.webContents.getURL())) event.preventDefault();
