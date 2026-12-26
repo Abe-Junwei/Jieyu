@@ -40,7 +40,7 @@ depends_on:
 - [x] 类型检查、受影响 Vitest、check:changed、架构及文档门禁，按路径补 CSS、语言、设计证据和帮助影响检查。
 - [x] 运行 test:e2e:chromium，桌面本地只跑相关 grep 用例，整套 desktop-flow 交 CI。
 
-六类工作区默认字号、两套外观各 17 对及田野资料恢复流程详见提交 `2cd6ae894` 和 [Pixso 工作区](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=336:75174)。2,000 词条、生成分析图、215 秒实录和 140% 字号验证见 `8d709ae38`。
+六类工作区默认字号、两套外观各 17 对及田野资料恢复流程详见提交 `2cd6ae894` 和 [Pixso 交互专项](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&node-id=453:214167)。2,000 词条、生成分析图、215 秒实录和 140% 字号验证见 `8d709ae38`。
 
 ## 小时级实录、键盘与恢复提示 · 2026-12-20
 

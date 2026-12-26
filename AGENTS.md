@@ -21,7 +21,7 @@ applies_to: ["cursor", "github-copilot", "kimi-cli"]
 
 
 - **桌面交付**：产品只做桌面版（[ADR-0063](docs/adr/0063-desktop-only-after-electron-skeleton.md)）。新或敏感的 Web API 用特性检测；#329 完成前合并门槛仍是 `npm run test:e2e:chromium`；桌面冒烟与桌面流程（`desktop-flow`，`npm run test:e2e:desktop-project`）见 `.github/workflows/electron-smoke.yml`。智能体默认靠 CI `desktop-flow`，不在本机跑整套；确需本机验证时只跑相关用例：`npm run test:e2e:desktop-project -- --grep "<用例名>"`。本机脚本默认设 `JIEYU_DESKTOP_HIDE_WINDOW=1`，测试窗口不显示、不抢焦点；CI 保持显示。
-- **精稿／视觉／handoff**：先按 [ENGINEERING.md §5.2.2](ENGINEERING.md#522-精稿先核实--定差异--出稿--采用与清退) 核实现状、设计依据和授权，再出稿；采用与旧稿退出按 [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾)。用户可见文案走 `dictKeys`／字典。
+- **精稿／视觉／handoff**：先按 [ENGINEERING.md §5.2.2](ENGINEERING.md#522-精稿先核实--定差异--出稿--采用与清退) 核实现状、设计依据和授权，再出稿。评审退回时必须在原画板上局部修改，保留节点 ID，禁止另画一套或清空重建。采用与旧稿退出按 [设计正文 §10.1](design/jieyu-paper/DESIGN.md#101-稿件生命周期与变更收尾)。用户可见文案走 `dictKeys`／字典。
 - **AI formatter 文案 vs UI 文案分层**：模型/工具输出固定句式放 `src/ai/messages/`，与界面字典不混命名空间。
 - **单人合并门槛**：完成前必跑 `npm run typecheck` + 触及域的 `vitest`；路径触发的本地检查、桌面语言和基线规则见 [ENGINEERING.md §8.1](ENGINEERING.md#81-按改动触发本地检查)。桌面相关 E2E 按 AI_QUICKSTART 路由，旧网页仍跑 `npm run test:e2e:chromium`。E2E 修稳，不长期 skip。依赖手动升，顺序见 [DEPENDENCY_UPGRADE_PLAYBOOK.md](docs/development/DEPENDENCY_UPGRADE_PLAYBOOK.md)。
 - **数据访问（P2-3）**：新的存储操作走 [ADR-0048](docs/adr/0048-storage-port.md) 的业务操作接口（`src/db/storagePort.ts`）。一次操作一次事务，调用方不传表名、不拿事务回调。浏览器实现是 Dexie Table API；SQLite 实现是 #275。既有直连 db 的模块由 #280 分批迁。不再新增 `db.collections.*`；`findOne` / `removeBySelector` 遇到没有索引的选择器在开发和测试里会抛 `DexieNonIndexedQueryError`。整表读必须显式（`toArray()` 或 `find().exec()` 加 `shortcut:` 注释说明为什么可以）。

@@ -11,7 +11,7 @@ source_of_truth: execution-plan
 
 ## 本轮整窗修订
 
-按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 与 [文件命名规格](../specs/desktop-fieldwork-identifiers/requirements.md)，采用的[单份导入与命名预设](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A774797)继续有效。[整窗修订稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A825910)已采用，目录归属 [1d-6c](../specs/desktop-fieldwork-folders/design.md)。旧整窗和三组局部稿已在画布标记停用，保留用于追溯。
+按 [ADR-0205](../../adr/0205-desktop-file-naming.md) 与 [文件命名规格](../specs/desktop-fieldwork-identifiers/requirements.md)，采用的[单份导入与命名预设](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A774797)继续有效。[整窗修订稿](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A825910)已采用，目录归属 [1d-6c](../specs/desktop-fieldwork-folders/design.md)。单份导入和反馈的局部修订以[桌面单份导入](../specs/desktop-fieldwork-identifiers/design.md#桌面单份导入)为准。
 
 | 场景 | 交互与边界 |
 | --- | --- |
@@ -28,7 +28,7 @@ source_of_truth: execution-plan
 
 ### 文件导航与直接选择（采用方案 A）
 
-[文件导航、选择与窄窗](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A3473890)包含 15 态四种外观，整窗 03–06、31–35 按此范围采用。旧方案路径板保留为历史。统一目录的组织和移动仍由 c 阶段负责。
+[文件导航、选择与窄窗](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19%3A6184&item-id=434%3A3473890)包含 15 态四种外观，整窗 03–06、31–35 按此范围采用。旧方案路径板已清退。统一目录的组织和移动仍由 c 阶段负责。
 
 - 位置行只呈现可回退的层级。上级 4:97，末级 4:93，箭头 16 px，两侧间距 4 px。深路径先折叠较远祖先，优先保留末级和直接上级。省略菜单可回到任一被折叠层级。末级截断时支持键盘查看全名。
 - 网格分组标题旁显示本组可见数量，列表底部汇总可见文件夹及材料数量。搜索另显示范围和匹配数。文件夹卡片的本层数量含义不变。
@@ -41,6 +41,8 @@ source_of_truth: execution-plan
 - Pixso 回读 140 幅整窗、60 个状态及实例。固定页脚面板按 76 个常规和 12 个创建面板分别检查标题、内距与分隔线。评审页以节点 ID 对应导出图。四份 PDF 各 35 页。
 - 合成演示在 1466、820、520、360 px，100% 和 140% 下核对浏览、零选、两项选择、类型筛选、列表、搜索、搜索多选、搜索范围、空搜索、深路径。四种外观共 320 组。独审复测菜单全选后退出的焦点、搜索编辑保护和查询恢复。结果限于原型，未验证生产程序、真实读写、读屏或各平台字体。
 
+2026-12-26 清退复核。命名、整窗、导航、双入口和导入反馈分别保留 42、35、15、14、13 个墨色亮场景，减少 357 个外观副本。已清除旧整窗、三组局部、两组旧路径及 22 个旧包装。历史章节的旧节点编号仅供追溯。
+
 ## 历史记录
 
 以下第 1 节起记录旧方案，含原编号短码、旧场景编号和早期验收。与本轮修订冲突的内容不再用于开发。
@@ -49,7 +51,7 @@ source_of_truth: execution-plan
 
 遵循 [DESIGN 项目内容双视图](../../../design/jieyu-paper/DESIGN.md#项目内容双视图)、[tokens](../../../src/styles/tokens.css)、[组件台账](../../../design/jieyu-paper/design-registry.json)与[已确认目录选择](desktop-project-content-organization-research-2026-12-06.md)。Pixso 文件 va44BZLBUSYRQ7KoiO3PJw，主资产阅读入口 140:967，精稿页 19:6184。核对页头 210:3315、210:3577、窄窗 210:3830、墨色资料 392:6043／392:6316、资料及文稿信息局部 417:14852／417:14970。后两组只供状态比对，不延伸其采用范围。
 
-[候选组 432:131662](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=432:131662) 在精稿页独立落位。亮、暗分别读取颜色集 4:3 的 4:1 与 4:2 模式。
+候选组 432:131662 在精稿页独立落位。亮、暗分别读取颜色集 4:3 的 4:1 与 4:2 模式。
 
 | 范围 | 亮 | 暗 | 采用前核对 |
 | --- | --- | --- | --- |
@@ -90,7 +92,7 @@ Chrome 复跑通过，覆盖上述短码建议与手改、显式重新建议、�
 完整编号检索忽略 ASCII 大小写，结果显示和复制保留原短码。编号排序按数值，切页和相关刷新保持可见条目。c 新建入口与帮助均明确暂不支持独立删除，误建可在当前历史允许时撤销空目录创建。多项回收与整批恢复是 d 的目标，尚未交付。
 ## 6. （历史对照）四态外观对齐与回读
 
-2026-12-23，基线 358a99035。原墨色组 432:131662 保留。[青绿组](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=434:580)补同样五组局部。[短码、历史与核对](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?item-id=434:1)新增五组对照，含修订冲突、首号锁定、核对成功、待核对、不可用及请求不符。原手排 PDF 仅作流程草图。新稿在精稿页 19:6184，未更换主件或已采用页面。
+2026-12-23，基线 358a99035。原墨色组 432:131662 保留。青绿组补同样五组局部。短码、历史与核对新增五组对照，含修订冲突、首号锁定、核对成功、待核对、不可用及请求不符。原手排 PDF 仅作流程草图。新稿在精稿页 19:6184，未更换主件或已采用页面。
 
 | 外观 | 颜色集 4:3 的亮／暗模式 | 文字样式 | 主件与规格 |
 | --- | --- | --- | --- |
@@ -105,7 +107,7 @@ Pixso 回读三组共 164 个直接控件及图标实例，均有主件。画框
 
 ## 7. 整窗装配复核
 
-2026-12-23，基线 2d5b013fd。当前评审入口改为[整窗 434:859](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:859)。第 6 节三组仅作局部外观对照。原手排面板、局部图和演示均不作为组件布局依据。新稿沿用实测桌面页，四列为青绿亮、青绿暗、墨色亮、墨色暗。每列 20 个 1466 × 888 场景。
+2026-12-23，基线 2d5b013fd。当前评审入口改为整窗 434:859。第 6 节三组仅作局部外观对照。原手排面板、局部图和演示均不作为组件布局依据。新稿沿用实测桌面页，四列为青绿亮、青绿暗、墨色亮、墨色暗。每列 20 个 1466 × 888 场景。
 
 | 场景 | 设计与代码依据 | 组合方式 |
 | --- | --- | --- |
@@ -131,7 +133,7 @@ node scripts/check-pixso-panel.mjs --matched 434:860 434:7017 434:3047 434:8492 
 
 ## 9. 项目资料与短码复审
 
-[整窗 03](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:1511) 及 04、05、20 的四种外观继续待确认。
+整窗 03 及 04、05、20 的四种外观继续待确认。
 
 - [Linear 团队设置](https://linear.app/docs/teams)将名称与标识放在同一设置范围。解语仍在项目资料里管理短码，和名称同列，保留独立保存。按 [Google Cloud 项目管理](https://cloud.google.com/resource-manager/docs/creating-managing-projects)中名称与 ID 各有用途的做法区分显示名和标识。解语短码仅是材料编号前缀，项目内部身份不变。
 - 参考 [IBM Carbon 文本输入](https://carbondesignsystem.com/components/text-input/usage/)区分标签、说明、错误。项目资料不显示创建日期，保留底层创建时间。第一行保留名称与保存位置，第二行左列 235 × 32，右列同保存位置左缘，展示文稿编号示例。重新建议靠标签右侧，取消与保存短码靠右。沿用公共字段操作 28 高、左右内距 8。空间不足时示例移到字段下方，操作另起一行。
@@ -140,7 +142,7 @@ node scripts/check-pixso-panel.mjs --matched 434:860 434:7017 434:3047 434:8492 
 
 ## 10. 目录与文件展示重排
 
-[08 网格](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:2392)、[09 多选](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:2097)、[10 搜索](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:8202)、[11 列表](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:2675) 为本次操作面候选。12–19 同步弹窗后方的目录背景。保留左轨、项目栏与统计。页签由第 11 节的统一目录替代。
+08 网格、09 多选、10 搜索、11 列表 为本次操作面候选。12–19 同步弹窗后方的目录背景。保留左轨、项目栏与统计。页签由第 11 节的统一目录替代。
 
 - 路径行左侧为逐级入口，当前层加重。右侧显示当前层可见数量与「选择」。多选只换右侧，显示已选数量、取消选择与移到，勾选与底色同时反馈。新建文件夹移到导入资料旁，保留搜索范围、类型、排序和视图的位置。工具栏下方保留贯穿内容区的分隔线。
 - 网格先放浅底文件夹，再放材料。各类卡片同宽同高，字段按第 14 节。技术可用性与使用许可分别显示，来源和使用位置在资料信息内核对。
@@ -206,7 +208,7 @@ node scripts/check-pixso-panel.mjs --matched 434:860 434:7017 434:3047 434:8492 
 
 ## 15. 整窗字阶与公共弹窗复核
 
-当前范围以 [434:859](https://pixso.cn/app/design/va44BZLBUSYRQ7KoiO3PJw?page-id=19:6184&item-id=434:859) 内 20 个场景的四种外观为准。第 6 节局部稿、青绿包装的 36 px 控件与页面级标题不再用作本组面板取值。此处只修订评审稿，不改变产品实现或通用主件。
+当前范围以 434:859 内 20 个场景的四种外观为准。第 6 节局部稿、青绿包装的 36 px 控件与页面级标题不再用作本组面板取值。此处只修订评审稿，不改变产品实现或通用主件。
 
 | 角色 | 标题 | 其他规格（100%） | 取值依据 |
 | --- | --- | --- | --- |
