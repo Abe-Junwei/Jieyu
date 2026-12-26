@@ -17,7 +17,12 @@ env:
   npm_config_onnxruntime_node_install: skip
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml
+
   smoke:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
     strategy:
       fail-fast: false
       matrix:
@@ -57,13 +62,15 @@ jobs:
           if-no-files-found: ignore
 
   desktop-flow-shard:
-    name: desktop-flow (${{ matrix.shard }}/3)
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
+    name: desktop-flow (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -113,7 +120,11 @@ jobs:
       - name: Electron project flow on the default build
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-        run: npm run test:e2e:desktop-project -- --shard=${{ matrix.shard }}/3
+        run: |
+          shard=$((${{ strategy.job-index }} + 1))
+          test "$shard" = "${{ matrix.shard }}"
+          node --experimental-strip-types scripts/desktop-shards.ts "$shard" "${{ strategy.job-total }}"
+          npm run test:e2e:desktop-project -- --test-list ".tmp/desktop-shard-$shard.txt"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -124,17 +135,25 @@ jobs:
           if-no-files-found: ignore
 
   desktop-flow:
-    needs: desktop-flow-shard
+    needs: [scope, desktop-flow-shard]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require every default-build shard
         run: |
+          test "${{ needs.scope.result }}" = success
+          if [[ "${{ needs.scope.outputs.mode }}" == docs ]]; then
+            echo "Documentation only, desktop tests not requested"
+            test "${{ needs.desktop-flow-shard.result }}" = skipped
+            exit 0
+          fi
           echo "desktop-flow shards: ${{ needs.desktop-flow-shard.result }}"
           test "${{ needs.desktop-flow-shard.result }}" = success
 
   desktop-flag-rollback:
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -183,8 +202,18 @@ jobs:
             test-results/**/*-candidate.json
           if-no-files-found: ignore
 
+  # PR merge-ref caches cannot seed other PRs. Publish a shared entry on main.
+  warm-windows-ffmpeg:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/windows-ffmpeg
+
   windows-installer:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: scope
+    if: needs.scope.outputs.mode != 'docs' && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -197,18 +226,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix user-guide
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            make diffutils
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-nasm
-            mingw-w64-ucrt-x86_64-zlib
-      - name: Build bundled FFmpeg
-        shell: msys2 {0}
-        run: bash scripts/build-desktop-ffmpeg.sh
+      - uses: ./.github/actions/windows-ffmpeg
       - name: Prepare standalone FFmpeg for test fixtures
         shell: pwsh
         run: |

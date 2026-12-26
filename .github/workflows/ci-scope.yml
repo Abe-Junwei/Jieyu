@@ -1,0 +1,27 @@
+name: CI change scope
+on:
+  workflow_call:
+    outputs:
+      mode:
+        value: ${{ jobs.classify.outputs.mode }}
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mode=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && bash scripts/ci-docs-only.sh "$BASE"; then
+            mode=docs
+          fi
+          echo "mode=$mode" | tee -a "$GITHUB_OUTPUT"
