@@ -567,6 +567,9 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       );
       rmSync(managed);
       await page.getByRole('button', { name: documentName, exact: true }).click();
+      // The import success toast follows the active modal. Hover or focus can
+      // pause its timer indefinitely, so clear it before checking reconnect feedback.
+      await dismissNotices();
       await stubFolderDialog(app, note);
       await documentPreview
         .getByRole('button', { name: /^(Reconnect original file|重连原内容文件)$/ })
@@ -574,6 +577,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const reconnect = page.getByRole('dialog', {
         name: /^(Reconnect original file|重连原内容文件)$/,
       });
+      await expect(reconnect).toBeVisible();
       await capturePanelThemes(reconnect, 'asset-reconnect');
       await expect(reconnect.locator('.transcription-toast')).toHaveCount(0);
       await expect(reconnect.getByText(documentName, { exact: true })).toBeVisible();
