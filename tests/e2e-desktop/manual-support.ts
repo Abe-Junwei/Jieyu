@@ -46,11 +46,12 @@ export async function openManualWorkspace(app: ElectronApplication, folder: stri
     name: /^(Open folder|打开文件夹|Open project…|打开项目…|app\.desktopRead\.openFolder)$/,
   });
   const workspace = page.getByTestId('desktop-transcription-workspace');
+  // Restore may replace the open button between polls. isEnabled() would wait on a removed node.
   await expect(clip.or(open).or(workspace)).toBeVisible();
   await expect
     .poll(
       async () =>
-        (await workspace.isVisible()) || (await clip.isVisible()) || (await open.first().isEnabled()),
+        (await workspace.isVisible()) || (await clip.isVisible()) || (await open.and(page.locator('button:enabled:not([aria-disabled=true])')).first().isVisible()),
     )
     .toBe(true);
   if (await workspace.isVisible()) {
@@ -84,7 +85,7 @@ export async function openImportedPracticeWorkspace(
       async () =>
         (await workspace.isVisible()) ||
         (await manuscript.isVisible()) ||
-        (await open.first().isEnabled()),
+        (await open.and(page.locator('button:enabled:not([aria-disabled=true])')).first().isVisible()),
     )
     .toBe(true);
   if (await workspace.isVisible()) {

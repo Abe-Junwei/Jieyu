@@ -156,6 +156,10 @@ if (dashboardEnabled) {
           name: assetImportedName('Sample', '.png'),
           exact: true,
         });
+        // Import focuses the row on the next frame after the catalog refresh.
+        // Wait for that handoff so it cannot steal Enter from the title button.
+        await expect(dialog).toHaveCount(0);
+        await expect(page.locator('[data-asset-id]').filter({ has: card })).toBeFocused();
         await expect(card).toBeVisible();
         const object = join(
           parent,
@@ -168,6 +172,7 @@ if (dashboardEnabled) {
         renameSync(object, moved);
         try {
           await card.press('Enter');
+          await expect(dialog).toBeVisible();
           await scene('missing');
           await expect(dialog.getByRole('alert')).toBeVisible();
           await expect(
