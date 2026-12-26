@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   launch,
+  waitForProjectOpenButton,
   stubFolderDialog,
   rememberChosenSession,
   chosenSessionId,
@@ -27,13 +28,8 @@ import type { historyState } from '../../src/db/desktop/sessionHistory';
 import { dashboardEnabled } from './desktop-flags';
 
 async function openProjectFromHome(page: Page) {
-  // Electron can show the rail before the lazy home route has loaded on Windows.
-  const main = page.locator('main');
-  await expect(main).toBeAttached();
-  await expect(main.locator('.app-route-loading[aria-busy="true"]')).toHaveCount(0, {
-    timeout: 60_000,
-  });
-  await main.getByRole('button', { name: /^(Open project…|打开项目…|Open folder|打开文件夹)$/ }).click();
+  const open = await waitForProjectOpenButton(page, /^(Open project…|打开项目…|Open folder|打开文件夹)$/);
+  await open.click();
 }
 
 for (const locale of ['en-US', 'zh-CN'] as const)
