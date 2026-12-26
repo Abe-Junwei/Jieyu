@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -98,22 +97,16 @@ export function DesktopBasemapSettings({
         <PanelButton variant="ghost" type="button" disabled={pending} onClick={close}>
           {t(locale, 'app.directory.back')}
         </PanelButton>
-        {current &&
-          (!featureFlags.desktopProjectInfoLayoutEnabled || current.provider === 'xyz') && (
-            <PanelButton
-              variant="ghost"
-              type="button"
-              disabled={pending}
-              onClick={() => void save(null)}
-            >
-              {t(
-                locale,
-                featureFlags.desktopProjectInfoLayoutEnabled
-                  ? 'app.projectInfo.resetMap'
-                  : 'app.directory.removeBasemap',
-              )}
-            </PanelButton>
-          )}
+        {current && current.provider === 'xyz' && (
+          <PanelButton
+            variant="ghost"
+            type="button"
+            disabled={pending}
+            onClick={() => void save(null)}
+          >
+            {t(locale, 'app.projectInfo.resetMap')}
+          </PanelButton>
+        )}
         <PanelButton type="submit" disabled={pending || !provider}>
           {t(locale, 'app.directory.saveBasemap')}
         </PanelButton>

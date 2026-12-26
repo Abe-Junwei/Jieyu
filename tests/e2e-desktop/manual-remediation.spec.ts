@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
 import { dashboardEnabled } from './desktop-flags';
-import { languageDisplayEnabled } from './asset-flags';
 
 test('1d-1 manual remediation validation collision orthography and narrow project switch', async ({}, testInfo) => {
   test.skip(!dashboardEnabled, 'Dashboard defaults off');
@@ -33,13 +32,8 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
       await page.locator('.creation-candidate-confirm').click();
     }
     await page.getByRole('heading', { name: 'New project', exact: true }).click();
-    if (languageDisplayEnabled) {
-      await expect(page.locator('.creation-display-card')).toHaveCount(2);
-      await expect(page.locator('.creation-language-row')).toHaveCount(0);
-    } else {
-      await expect(page.locator('.creation-display-card')).toHaveCount(0);
-      await expect(page.locator('.creation-language-row')).toHaveCount(2);
-    }
+    await expect(page.locator('.creation-display-card')).toHaveCount(2);
+    await expect(page.locator('.creation-language-row')).toHaveCount(0);
     for (const variant of [
       { width: 1280, scale: '1', theme: 'light' },
       { width: 960, scale: '1', theme: 'light' },
@@ -66,7 +60,7 @@ test('1d-1 manual remediation validation collision orthography and narrow projec
           noOverflow: body.scrollWidth <= body.clientWidth,
           codes: rows.map((row) => row.querySelector('small')?.textContent),
         };
-      }, languageDisplayEnabled);
+      }, true);
       expect(geometry).toEqual({ aligned: true, noOverflow: true, codes: ['eng', 'eng'] });
       await page.screenshot({
         path: testInfo.outputPath(

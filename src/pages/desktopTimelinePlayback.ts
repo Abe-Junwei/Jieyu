@@ -52,7 +52,7 @@ export function timelinePlayback(
   return {
     keys: {
       receiver,
-      audition: player.scopedControls ? player.playRange : undefined,
+      audition: player.playRange,
       browse() {
         if (player.isPlaying || player.instanceRef.current?.isPlaying()) scroll.suspend();
         if (player.rangeMode === 'loop') player.finishLoopPass();

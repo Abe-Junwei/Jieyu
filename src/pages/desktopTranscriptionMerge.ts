@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import type { MergeRecordChoice } from '../app/desktopProjectReadPageAccess';
 import type { Locale } from '../i18n';
 import type { MergePreviewView } from './DesktopTranscriptionMergeDialog';
@@ -283,9 +282,5 @@ export function desktopMergeUnitIds(
   { units, selectedUnitIds }: MergeControllerInput,
   unitId: string,
 ) {
-  return mergeTargetIds(
-    units,
-    unitId,
-    featureFlags.desktopTranscriptionBatchEditingEnabled ? selectedUnitIds : [],
-  );
+  return mergeTargetIds(units, unitId, selectedUnitIds);
 }

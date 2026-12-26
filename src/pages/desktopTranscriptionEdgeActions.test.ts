@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 import type { Dispatch, PointerEvent as ReactPointerEvent, SetStateAction } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { featureFlags } from '../ai/config/featureFlags';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import {
   createEdgeActions,
@@ -134,39 +133,27 @@ describe('edge actions create (ADR-0132 routing)', () => {
 
 describe('edge actions delete selection', () => {
   it('keeps three explicit targets and sets mixed skip values in one request', async () => {
-    const prior = Object.getOwnPropertyDescriptor(
-      featureFlags,
-      'desktopTranscriptionBatchEditingEnabled',
-    )!;
-    Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', {
-      ...prior,
-      value: true,
-    });
-    try {
-      const run = setup();
-      run.input.units = ['u1', 'u2', 'u3'].map((id, index) => ({
-        id,
-        startMs: index * 1000,
-        endMs: (index + 1) * 1000,
-      }));
-      run.input.selectedUnitIds = ['u1', 'u2', 'u3'];
-      run.input.skipped = (id) => id === 'u2';
-      run.actions.toggleSkipUnit('u2', true);
-      await vi.waitFor(() => expect(run.reload).toHaveBeenCalled());
-      expect(run.desktopCall).toHaveBeenCalledWith(
-        's',
-        'units.setManySkipProcessing',
-        expect.objectContaining({
-          unitIds: ['u1', 'u2', 'u3'],
-          skip: true,
-          operationId: expect.any(String),
-        }),
-      );
-      expect(segmentMenuTargets('u4', ['u1', 'u2'], ['u1', 'u2', 'u4'])).toEqual(['u4']);
-      expect(segmentMenuTargets('u1', ['u1', 'u1', 'gone'], ['u1'])).toEqual([]);
-    } finally {
-      Object.defineProperty(featureFlags, 'desktopTranscriptionBatchEditingEnabled', prior);
-    }
+    const run = setup();
+    run.input.units = ['u1', 'u2', 'u3'].map((id, index) => ({
+      id,
+      startMs: index * 1000,
+      endMs: (index + 1) * 1000,
+    }));
+    run.input.selectedUnitIds = ['u1', 'u2', 'u3'];
+    run.input.skipped = (id) => id === 'u2';
+    run.actions.toggleSkipUnit('u2', true);
+    await vi.waitFor(() => expect(run.reload).toHaveBeenCalled());
+    expect(run.desktopCall).toHaveBeenCalledWith(
+      's',
+      'units.setManySkipProcessing',
+      expect.objectContaining({
+        unitIds: ['u1', 'u2', 'u3'],
+        skip: true,
+        operationId: expect.any(String),
+      }),
+    );
+    expect(segmentMenuTargets('u4', ['u1', 'u2'], ['u1', 'u2', 'u4'])).toEqual(['u4']);
+    expect(segmentMenuTargets('u1', ['u1', 'u1', 'gone'], ['u1'])).toEqual([]);
   });
 
   it('previews and deletes all selected units, then clears the selection', async () => {

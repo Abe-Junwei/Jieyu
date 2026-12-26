@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient } from '../app/desktopProjectReadPageAccess';
 import { useToast } from '../contexts/ToastContext';
 import { t, type Locale } from '../i18n';
@@ -162,12 +161,8 @@ export function useDesktopTranscriptionTiming(
     open,
     clear: clear.ask,
     detachMedia: media.ask,
-    alignment:
-      featureFlags.desktopTranscriptionUntimedEnabled && shown ? { begin, range } : undefined,
-    preview:
-      featureFlags.desktopTranscriptionUntimedEnabled && shown && range
-        ? { unitId: shown.unitId, ...range }
-        : undefined,
+    alignment: shown ? { begin, range } : undefined,
+    preview: shown && range ? { unitId: shown.unitId, ...range } : undefined,
     dialog: (
       <>
         {shown ? (
@@ -175,7 +170,7 @@ export function useDesktopTranscriptionTiming(
             key={`${shown.sessionId}/${shown.unitId}`}
             locale={locale}
             unitId={shown.unitId}
-            inline={featureFlags.desktopTranscriptionUntimedEnabled}
+            inline={true}
             frozen={unknown || saving}
             previewRange={range}
             onCancel={cancel}

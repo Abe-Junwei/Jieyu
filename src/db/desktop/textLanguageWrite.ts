@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import { readUnitTextBasis, sameTextBasis, type UnitTextBasis } from './unitTextIdentity';
 import { resolveUnitTextContext } from './unitTextLayers';
-import { rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import {
   graphemeBoundaries,
   markTextLanguage,
@@ -141,7 +140,6 @@ export function editTextLanguage(
   },
 ): { state: TextLanguageState; undo: TextLanguageUndo | null } {
   return db.transaction(() => {
-    rejectDisabledUnitEdit(db, input.unitId);
     const scope = resolveUnitTextContext(db, input.unitId, input.textLayerId);
     const layer = db
       .prepare('SELECT modality,content_type FROM layers WHERE id=?')

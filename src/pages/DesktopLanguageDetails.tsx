@@ -1,6 +1,5 @@
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { shownLanguageNames } from './shownLanguageNames';
-import { featureFlags } from '../ai/config/featureFlags';
 import { LanguageRemovalReferences, RemovalConfirmation } from './LanguageRemovalReferences';
 import { DeleteLanguage } from './LanguageDirectoryRowActions';
 import { LanguageSearchAliases, LanguageCustomFields } from './LanguageExtensions';
@@ -177,10 +176,7 @@ export function ProfileFields({
             </FormGrid>
           </FormDisclosure>
           <input type="hidden" value={extensions.version} />
-          <FormDisclosure
-            title={t(locale, 'app.info.classification')}
-            initial={!featureFlags.desktopProjectInfoLayoutEnabled}
-          >
+          <FormDisclosure title={t(locale, 'app.info.classification')} initial={false}>
             <FormGrid>
               {main
                 .slice(main.indexOf('language_type'), main.indexOf('language_code'))
@@ -233,7 +229,7 @@ export function ProfileFields({
     >
       <div className="directory-language-heading">
         <h2>{shown}</h2>
-        {featureFlags.desktopProjectInfoLayoutEnabled && (
+        {
           <div className="info-actions">
             <PanelButton
               variant="subtle"
@@ -244,11 +240,8 @@ export function ProfileFields({
               {t(locale, 'app.directory.add')}
             </PanelButton>
           </div>
-        )}
-        <LanguageSummary
-          context={featureFlags.desktopProjectInfoLayoutEnabled ? context : local}
-          preview={featureFlags.desktopProjectInfoLayoutEnabled ? {} : preview}
-        />
+        }
+        <LanguageSummary context={context} preview={{}} />
       </div>
       {form}
       <DesktopLanguageChildren
@@ -277,7 +270,7 @@ export function ProfileFields({
         </FormDisclosure>
       </div>
       <LanguageCustomFields context={local} draft={extensions} />
-      {featureFlags.desktopProjectInfoLayoutEnabled && (
+      {
         <PanelButton
           className="detail-end-action"
           variant="danger-subtle"
@@ -290,7 +283,7 @@ export function ProfileFields({
         >
           {t(locale, 'app.directory.confirmDeleteLanguage')}
         </PanelButton>
-      )}
+      }
       <FormActionBar
         dirty={dirty}
         form={formId}

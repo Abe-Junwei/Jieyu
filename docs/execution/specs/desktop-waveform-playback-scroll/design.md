@@ -55,12 +55,12 @@ depends_on:
 - 从useZoom移出既有播放跟随effect，落到新增 `src/hooks/transcription/useTimelinePlaybackFollow.ts`（目标<200行/<8 hooks）；由useTimelineViewport组装，useZoom只负责缩放／平移，避免向超长hook继续加分支。
 - 格式化后媒体控制器触及300行上限，将既有播放类型、时间格式化与区域映射归入现有desktopPlaybackPreferences，保留原导出兼容；未增加模块。
 - 几何／转换纯函数落 `src/utils/timelinePlaybackFollow.ts`；所有跟随及显式定位只调用applyTimelineViewportScroll，继续使用现有逻辑视口读回／ruler同步，不新增页面直写scrollLeft。
-- 桌面新flag开启后显式传 `autoScrollDuringPlayback:false`；useWaveSurfer创建与选项更新已能同时关闭autoScroll／autoCenter，重建也必须沿用false。单一控制指播放滚屏只有一个决策者，不删除正常手动滚动与既有同步镜像。
-- 共享hook保留未传新策略时的旧85%→15%行为，不顺手给旧网页启用新模式；桌面flag关闭仍走原WS配置及旧自定义行为，以保回退基线。
+- 桌面显式传 `autoScrollDuringPlayback:false`；useWaveSurfer创建与选项更新已能同时关闭autoScroll／autoCenter，重建也必须沿用false。单一控制指播放滚屏只有一个决策者，不删除正常手动滚动与既有同步镜像。
+- 共享hook保留未传新策略时的旧85%→15%行为，不顺手给旧网页启用新模式。
 
 | 文件 | 计划职责／边界 |
 | --- | --- |
-| useDesktopTranscriptionMediaController.ts | 偏好／会话动作与新flag接线；现有播放控制不改语义 |
+| useDesktopTranscriptionMediaController.ts | 偏好／会话动作接线；现有播放控制不改语义 |
 | useTimelineViewport.ts、useZoom.ts | 迁移跟随effect与透传策略；页面仍只经viewport入口 |
 | useTimelinePlaybackFollow.ts、timelinePlaybackFollow.ts | 唯一订阅、几何、暂挂／恢复；写后读回，卸载清理 |
 | DesktopTranscriptionWaveBand.tsx、DesktopTranscriptionWorkspaceControls.tsx | 左侧模式图标／画布返回按钮和手势透传；不持第二份mode、不重做布局 |
@@ -94,10 +94,10 @@ depends_on:
 
 ## 6. 兼容、放量与验证
 
-- `desktopWaveformPlaybackScrollV1Enabled` 依 2026-12-06 用户确认默认开启，首次使用的滚屏模式为「居中」。显式关闭开关时保留原有行为。稳定一个发布周期后清理开关。
+- 播放滚屏已随默认构建开放，首次使用的滚屏模式为「居中」。
 - 不改schema、不新增持久技术／对外协议，暂不新增ADR；遵守ADR-0131桌面隔离、ADR-0133波形语义、ADR-0100工程合同。新flag与时间轴入口接线触发SDD，本草案与最终局部精稿已确认并授权实施。
 - 验证以requirements A01–A13为合同：真实UI→媒体时钟→视口→同步层→读回；mock只能补单元边界，不能代替Electron。目标命令和分片见tasks。
-- 至少覆盖适配全段／约600%／高倍率、两种播放速度、首尾／跨页seek、三显示模式、横向／对读、flag开关；Mac本地定向，Windows由CI验证，不用Mac证据声称Windows完成。
+- 至少覆盖适配全段／约600%／高倍率、两种播放速度、首尾／跨页seek、三显示模式、横向／对读；Mac本地定向，Windows由CI验证，不用Mac证据声称Windows完成。
 - 文档长于音频的底层分支仅用合成单元测试验证tier主写入；只有正常桌面流程能造出时才加真实E2E，不绕过校验，不据底层测试宣称桌面场景验收。
 
 - 2026-12-03 PR CI 修正：已由 Pixso MCP 重读 `179:1`。仅移除无样式定义的 view/zoom 标记类，并将增益测试标记改为 data-testid；不改变精稿外观。桌面验收通过真实浏览手势展示条件返回入口，验证暂挂可见与恢复后隐藏；本机滚屏开态中英2/2、关态2/2、长录音语谱2/2及check:all通过，CI另核。

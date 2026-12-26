@@ -92,7 +92,7 @@ depends_on:
 ## 5. Feature flag
 
 - 不加（用户决定）。合并即默认上线。
-- 连带：说话人筛选不再受 `desktopTranscriptionBatchEditingEnabled` 控制；该开关只管其余批量操作。1b-6 design §6b 同步改注。
+- 连带：说话人筛选随默认构建开放。
 
 ## 6. 失败模式 / 兼容性
 

@@ -6,7 +6,7 @@ import { editDigest } from './editReceipts';
 import { readMetadata } from './metadataSnapshot';
 import { linkContent, getProjectAsset, assetFileOf } from './projectAssets';
 import { assertAssetFileReady, type AssetFile } from './projectAssetReferences';
-import { rejectDisabledSourceEdit, rejectPendingSourceEdit } from './sourceAlignmentGuard';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 import { targetScopes, replayMaterial, type ReplayContext } from './materialHistory';
 import { same } from './participantWriteRelations';
 import type { MaterialChange } from './materialRelations';
@@ -32,7 +32,6 @@ export function batchScopes(db: Db, targets: MaterialTarget[]) {
   const scopes = [...new Set(targets.flatMap((t) => targetScopes(db, t)))].sort();
   for (const scope of scopes)
     if (scope.startsWith('manuscript/')) {
-      rejectDisabledSourceEdit(db, scope.slice(11));
       rejectPendingSourceEdit(db, scope.slice(11));
     }
   return scopes;

@@ -1,5 +1,4 @@
 import { DesktopHistoryEntry } from './DesktopHistoryEntry';
-import { featureFlags } from '../ai/config/featureFlags';
 import type { useDesktopMetadataController } from './useDesktopMetadataController';
 import { ModalPanel } from '../components/ui/ModalPanel';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -51,7 +50,7 @@ export function ProjectHistorySession({
     closeProofBlock,
   } = useProjectHistoryController(options);
   const toolbar = (blocked: boolean, version: unknown) =>
-    featureFlags.desktopOperationHistoryV1Enabled && sessionId && projectId ? (
+    sessionId && projectId ? (
       <DesktopHistoryEntry
         key={sessionId}
         host={host}

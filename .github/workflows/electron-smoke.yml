@@ -169,57 +169,6 @@ jobs:
           fi
           sudo apt-get "${ubuntu_apt[@]}" install -y --no-download --no-install-recommends ffmpeg
           /usr/bin/ffmpeg -version
-      - name: Video sync rolls back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep 'video sync V2'
-      - name: Interlocutors roll back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_INTERLOCUTORS_ENABLED: '0'
-        run: >-
-          npm run test:e2e:desktop-project -- --grep "transcription batch editing: three mixed skip states"
-      - name: Text languages roll back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_TEXT_LANGUAGES_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep 'text languages'
-      - name: Operation history rolls back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED: 'false'
-        run: npm run test:e2e:desktop-project -- --grep '1d-5 writer IPC'
-      - name: Fieldwork panels roll back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_FIELDWORK_PANELS_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 project creation form'
-      - name: Participants roll back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_PARTICIPANTS_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d-6 fieldwork save recovery'
-      - name: Project information layout rolls back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 project creation form'
-      - name: Asset naming rolls back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_ASSET_NAMING_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d2 asset library UI import'
-      - name: Asset import fields roll back when explicitly off
-        env:
-          JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg
-          VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED: '0'
-          VITE_DESKTOP_ASSET_NAMING_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d2 asset library UI import'
-      - name: Language display rolls back when explicitly off
-        env:
-          VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED: '0'
-        run: npm run test:e2e:desktop-project -- --grep '1d-1 manual remediation'
       - name: Model candidates stay covered while still default-off
         env:
           JIEYU_DESKTOP_TEST_FFMPEG_PATH: /usr/bin/ffmpeg

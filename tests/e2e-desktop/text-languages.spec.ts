@@ -65,7 +65,6 @@ async function interruptLanguageSave(app: ElectronApplication, committed: boolea
   }, committed);
 }
 const openProject = /^(Open folder|打开文件夹|Open project…|打开项目…)$/;
-const enabled = !/^(0|false)$/i.test(process.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED?.trim() ?? '');
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`text languages ${locale}`, async () => {
     const folder = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
@@ -145,65 +144,60 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       await card.click({ button: 'right', position: { x: 8, y: 8 } });
       const mark = page.getByRole('menuitem', { name: /^(Mark language…|标记语言…)$/ });
-      if (enabled) {
-        await expect(mark).toBeVisible();
-        await mark.click();
-        const dialog = page.getByRole('dialog', { name: /^(Mark language|标记语言)$/ });
-        await capturePanelThemes(dialog, 'text-language-mark');
-        await expect(dialog).toBeVisible();
-        await dialog
-          .getByLabel(/^(Set language|设置语言)$/, { exact: true })
-          .selectOption('field-language-no-iso');
-        await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
-        await expect(dialog).toBeHidden();
-        expect((await state()).ranges).toHaveLength(1);
-        // Keep the native selection and exercise an actual explicit-default write.
-        await card.locator('.timeline-annotation-text').evaluate((node) => {
-          const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
-          const range = document.createRange();
-          range.setStart(text, 0);
-          range.setEnd(text, 1);
-          document.getSelection()!.removeAllRanges();
-          document.getSelection()!.addRange(range);
-        });
-        await card.click({ button: 'right', position: { x: 8, y: 8 } });
-        await mark.click();
-        await desktopCall(page, sessionId, 'units.updateText', {
-          unitId: unit.id,
-          textLayerId: layerId,
-          text: 'X' + unit.text,
-          operationId: 'change-before-mark',
-        });
-        await dialog.getByRole('button', { name: /^(Save|保存)$/ }).click();
-        await dialog
-          .getByRole('button', { name: /^(Reload and confirm selection|重读并确认选区)$/ })
-          .click();
-        const recheck = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
-        await capturePanelThemes(recheck, 'text-language-review');
-        const save = recheck.getByRole('button', { name: /^(Save|保存)$/ });
-        await expect(save).toBeDisabled();
-        const edit = recheck.getByRole('textbox');
-        await selectCharacter(edit, 1);
-        await recheck.getByRole('combobox').selectOption((await state()).defaultId);
-        await save.click();
-        await expect(recheck).toBeHidden();
-        const marked = await state();
-        expect(marked.ranges).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ start: 1, end: 2, languageId: marked.defaultId }),
-          ]),
-        );
-        await desktopCall(page, sessionId, 'units.updateText', {
-          unitId: unit.id,
-          textLayerId: layerId,
-          text: unit.text,
-          replacement: { start: 0, end: 1, text: '' },
-          operationId: 'restore-body-after-mark',
-        });
-      } else {
-        await expect(mark).toHaveCount(0);
-        await page.keyboard.press('Escape');
-      }
+      await expect(mark).toBeVisible();
+      await mark.click();
+      const markDialog = page.getByRole('dialog', { name: /^(Mark language|标记语言)$/ });
+      await capturePanelThemes(markDialog, 'text-language-mark');
+      await expect(markDialog).toBeVisible();
+      await markDialog
+        .getByLabel(/^(Set language|设置语言)$/, { exact: true })
+        .selectOption('field-language-no-iso');
+      await markDialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      await expect(markDialog).toBeHidden();
+      expect((await state()).ranges).toHaveLength(1);
+      // Keep the native selection and exercise an actual explicit-default write.
+      await card.locator('.timeline-annotation-text').evaluate((node) => {
+        const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()!;
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, 1);
+        document.getSelection()!.removeAllRanges();
+        document.getSelection()!.addRange(range);
+      });
+      await card.click({ button: 'right', position: { x: 8, y: 8 } });
+      await mark.click();
+      await desktopCall(page, sessionId, 'units.updateText', {
+        unitId: unit.id,
+        textLayerId: layerId,
+        text: 'X' + unit.text,
+        operationId: 'change-before-mark',
+      });
+      await markDialog.getByRole('button', { name: /^(Save|保存)$/ }).click();
+      await markDialog
+        .getByRole('button', { name: /^(Reload and confirm selection|重读并确认选区)$/ })
+        .click();
+      const recheck = page.getByRole('dialog', { name: /^(Review text languages|语言待复核)$/ });
+      await capturePanelThemes(recheck, 'text-language-review');
+      const save = recheck.getByRole('button', { name: /^(Save|保存)$/ });
+      await expect(save).toBeDisabled();
+      const edit = recheck.getByRole('textbox');
+      await selectCharacter(edit, 1);
+      await recheck.getByRole('combobox').selectOption((await state()).defaultId);
+      await save.click();
+      await expect(recheck).toBeHidden();
+      const marked = await state();
+      expect(marked.ranges).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ start: 1, end: 2, languageId: marked.defaultId }),
+        ]),
+      );
+      await desktopCall(page, sessionId, 'units.updateText', {
+        unitId: unit.id,
+        textLayerId: layerId,
+        text: unit.text,
+        replacement: { start: 0, end: 1, text: '' },
+        operationId: 'restore-body-after-mark',
+      });
       const languageState = await state();
       await desktopCall(page, sessionId, 'units.updateText', {
         unitId: unit.id,
@@ -251,13 +245,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await page.setViewportSize({ width: 950, height: 680 });
         await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
       }
-      if (!enabled) {
-        const selection = dialog.getByRole('textbox');
-        await selectCharacter(selection, 0);
-        await expect(dialog.getByRole('button', { name: /^(Save|保存)$/ })).toBeDisabled();
-        await selectCharacter(selection, 1);
-        await expect(dialog.getByRole('button', { name: /^(Save|保存)$/ })).toBeEnabled();
-      }
       await interruptLanguageSave(app, locale === 'en-US');
       await dialog.getByRole('button', { name: /^(Save|保存)$/ }).click();
       if (locale === 'en-US') {
@@ -273,21 +260,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       }
       await expect(dialog).toBeHidden();
       expect((await state()).ranges.some((r) => r.state === 'pending')).toBe(false);
-      if (!enabled) {
-        await card.click({ button: 'right', position: { x: 8, y: 8 } });
-        await page
-          .getByRole('menuitem', { name: /^(Language marking details|语言标记详情)$/ })
-          .click();
-        const details = page.getByRole('dialog', {
-          name: /^(Language marking details|语言标记详情)$/,
-        });
-        await expect(details).toBeVisible();
-        await expect(details.getByRole('button', { name: /^(Save|保存)$/ })).toHaveCount(0);
-        await expect(details.getByRole('combobox')).toHaveCount(0);
-        await expect(details.getByRole('textbox')).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(details).toBeHidden();
-      }
       await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
       await page.setViewportSize({ width: 760, height: 680 });
       await page.context().setOffline(true);
@@ -337,7 +309,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         'border-bottom-color',
         'rgba(0, 0, 0, 0)',
       );
-      await page.screenshot({ path: `/tmp/jieyu-1d4-${locale}-${enabled ? 'on' : 'off'}.png` });
+      await page.screenshot({ path: `/tmp/jieyu-1d4-${locale}-on.png` });
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
         for (const [name, scope] of [
           [/^(Structure|结构)$/, 'layer-properties-structure'],
@@ -550,27 +522,25 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
     }
     const pendingBody = pendingRow.locator('.desktop-tx-alignment-content');
     await checkReviewAtStart(pendingRow, pendingBody);
-    if (enabled) {
-      const formMark = pendingRow.locator('mark [data-language-state="confirmed"]');
-      const point = await formMark.evaluate((node) => {
-        const text = node.firstChild!;
-        const span = document.createRange();
-        span.setStart(text, text.textContent!.length - 1);
-        span.setEnd(text, text.textContent!.length);
-        document.getSelection()!.removeAllRanges();
-        document.getSelection()!.addRange(span);
-        const rect = span.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      });
-      await page.mouse.click(point.x, point.y, { button: 'right' });
-      await page.getByRole('menuitem', { name: 'Mark language…' }).click();
-      const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
-      await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('ː');
-      await expect(mark.getByRole('listitem')).toHaveText('ː · Synthetic language');
-      await mark.screenshot({ path: test.info().outputPath('clipped-language-preview.png') });
-      await mark.getByRole('button', { name: 'Cancel' }).click();
-      await expect(mark).toBeHidden();
-    }
+    const formMark = pendingRow.locator('mark [data-language-state="confirmed"]');
+    const point = await formMark.evaluate((node) => {
+      const text = node.firstChild!;
+      const span = document.createRange();
+      span.setStart(text, text.textContent!.length - 1);
+      span.setEnd(text, text.textContent!.length);
+      document.getSelection()!.removeAllRanges();
+      document.getSelection()!.addRange(span);
+      const rect = span.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+    await page.getByRole('menuitem', { name: 'Mark language…' }).click();
+    const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
+    await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('ː');
+    await expect(mark.getByRole('listitem')).toHaveText('ː · Synthetic language');
+    await mark.screenshot({ path: test.info().outputPath('clipped-language-preview.png') });
+    await mark.getByRole('button', { name: 'Cancel' }).click();
+    await expect(mark).toBeHidden();
     await page.getByRole('button', { name: 'Parallel view' }).click();
     const view = page.locator('.desktop-paired-reading');
     await view.locator('.desktop-paired-reading__source-header summary').click();
@@ -590,123 +560,121 @@ test('text languages keep IPA, form backgrounds and pending marks in all three v
   }
 });
 
-if (enabled) {
-  test('drag-selects and marks translation text without changing the paired source on reopen', async () => {
-    const project = mkdtempSync(join(tmpdir(), 'jieyu-translation-language-'));
-    cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
-    rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
-    let app = await launch('translation-language');
-    try {
-      await stubFolderDialog(app, project);
-      await rememberChosenSession(app);
-      const page = await app.firstWindow();
-      await page.locator('main').getByRole('button', { name: openProject }).click();
-      const session = await chosenSessionId(app);
-      const call = <T>(method: string, args: unknown) =>
-        desktopCall<T>(page, session, method, args);
-      const { layerId } = await clipLayer(page, session);
-      const layer = await call<LayerMetadataView>('layers.metadata.get', { id: layerId });
-      const { id: unitId } = (
-        await call<{ id: string; text: string }[]>('units.list', { layerId })
-      ).find((unit) => unit.text === 'two')!;
-      const translation = await call<{ id: string }>('layers.create', {
-        manuscriptId: layer.metadata.manuscriptId,
-        key: 'language-test-translation',
-        name: { und: 'Translation for language test' },
-        tierType: 'symbolic-association',
-        contentType: 'translation',
-        languageId: layer.metadata.languageId,
-        hosts: [{ hostLayerId: layerId }],
-      });
-      const river = 'field-language-no-iso';
-      await call('catalog.ensureProjectDefinition', {
-        id: river,
-        name: { und: 'River language' },
-        sourceType: 'user-custom',
-      });
-      await addObjectLanguage(page, session, river);
-      for (const id of [layerId, translation.id]) {
-        const view = await call<LayerMetadataView>('layers.metadata.get', { id });
-        await call('layers.metadata.update', {
-          id,
-          baseline: view.baseline,
-          operationId: crypto.randomUUID(),
-          patch: { languages: [...view.members, { languageId: river, orthographyId: null }] },
-        });
-      }
-      const source = { unitId, textLayerId: layerId };
-      const translated = { unitId, textLayerId: translation.id };
-      const { basis } = await call<TextLanguageState>('units.language.get', source);
-      await call('units.language.mark', {
-        ...source,
-        basis,
-        start: 0,
-        end: 1,
-        languageId: river,
+test('drag-selects and marks translation text without changing the paired source on reopen', async () => {
+  const project = mkdtempSync(join(tmpdir(), 'jieyu-translation-language-'));
+  cpSync(process.env.JIEYU_DESKTOP_FLOW_FOLDER!, project, { recursive: true });
+  rmSync(join(project, '.jieyu.lock'), { force: true, recursive: true });
+  let app = await launch('translation-language');
+  try {
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    const page = await app.firstWindow();
+    await page.locator('main').getByRole('button', { name: openProject }).click();
+    const session = await chosenSessionId(app);
+    const call = <T>(method: string, args: unknown) =>
+      desktopCall<T>(page, session, method, args);
+    const { layerId } = await clipLayer(page, session);
+    const layer = await call<LayerMetadataView>('layers.metadata.get', { id: layerId });
+    const { id: unitId } = (
+      await call<{ id: string; text: string }[]>('units.list', { layerId })
+    ).find((unit) => unit.text === 'two')!;
+    const translation = await call<{ id: string }>('layers.create', {
+      manuscriptId: layer.metadata.manuscriptId,
+      key: 'language-test-translation',
+      name: { und: 'Translation for language test' },
+      tierType: 'symbolic-association',
+      contentType: 'translation',
+      languageId: layer.metadata.languageId,
+      hosts: [{ hostLayerId: layerId }],
+    });
+    const river = 'field-language-no-iso';
+    await call('catalog.ensureProjectDefinition', {
+      id: river,
+      name: { und: 'River language' },
+      sourceType: 'user-custom',
+    });
+    await addObjectLanguage(page, session, river);
+    for (const id of [layerId, translation.id]) {
+      const view = await call<LayerMetadataView>('layers.metadata.get', { id });
+      await call('layers.metadata.update', {
+        id,
+        baseline: view.baseline,
         operationId: crypto.randomUUID(),
+        patch: { languages: [...view.members, { languageId: river, orthographyId: null }] },
       });
-      const original = await call<TextLanguageState>('units.language.get', source);
-      await call('units.updateText', { ...translated, text: 'riverbank field notes' });
-      await page.getByRole('link', { name: 'Transcription', exact: true }).click();
-      await page.getByRole('button', { name: 'Parallel view' }).click();
-      const view = page.locator('.desktop-paired-reading');
-      await view.locator('.desktop-paired-reading__source-header summary').click();
-      await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
-      const row = view.locator(`[data-paired-unit="${unitId}"]`);
-      const target = row.locator(
-        '.desktop-paired-reading__translation .desktop-paired-reading__cell',
-      );
-      await expect(target).toHaveText('riverbank field notes');
-      if ((await row.getAttribute('data-selected')) !== 'true') {
-        await row.locator('.desktop-paired-reading__source .desktop-paired-reading__cell').click();
-      }
-      await expect(row).toHaveAttribute('data-selected', 'true');
-      const box = await target.evaluate((node) => {
-        const text = node.querySelector('span')!.firstChild!;
-        const range = document.createRange();
-        range.setStart(text, 0);
-        range.setEnd(text, 9);
-        const rect = range.getBoundingClientRect();
-        return { x: rect.left, right: rect.right, y: rect.top + rect.height / 2 };
-      });
-      await page.mouse.move(box.x + 1, box.y);
-      await page.mouse.down();
-      await page.mouse.move(box.right - 1, box.y, { steps: 10 });
-      await page.mouse.up();
-      expect(await page.evaluate(() => document.getSelection()?.toString())).toBe('riverbank');
-      await expect(row.locator('.desktop-paired-reading__input')).toHaveCount(0);
-      await page.mouse.click((box.x + box.right) / 2, box.y, { button: 'right' });
-      await page.getByRole('menuitem', { name: 'Mark language…' }).click();
-      const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
-      await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('riverbank');
-      await mark.getByRole('combobox', { name: 'Set language' }).selectOption(river);
-      await mark.getByRole('button', { name: 'Save' }).click();
-      await expect(mark).toBeHidden();
-      await expect(target.locator('[data-language-state="confirmed"]')).toHaveText('riverbank');
-      expect(await call('units.language.get', source)).toEqual(original);
-      const saved = await call<TextLanguageState>('units.language.get', translated);
-      expect(saved.ranges).toMatchObject([
-        { start: 0, end: 9, languageId: river, state: 'confirmed' },
-      ]);
-      await app.close();
-      app = await launch('translation-language-reopen');
-      await stubFolderDialog(app, project);
-      await rememberChosenSession(app);
-      const reopened = await app.firstWindow();
-      await reopened.locator('main').getByRole('button', { name: openProject }).click();
-      const reopenedSession = await chosenSessionId(app);
-      expect(await desktopCall(reopened, reopenedSession, 'units.language.get', source)).toEqual(
-        original,
-      );
-      expect(
-        await desktopCall(reopened, reopenedSession, 'units.language.get', translated),
-      ).toEqual(saved);
-    } finally {
-      await app.close();
-      rmSync(project, { recursive: true, force: true });
     }
+    const source = { unitId, textLayerId: layerId };
+    const translated = { unitId, textLayerId: translation.id };
+    const { basis } = await call<TextLanguageState>('units.language.get', source);
+    await call('units.language.mark', {
+      ...source,
+      basis,
+      start: 0,
+      end: 1,
+      languageId: river,
+      operationId: crypto.randomUUID(),
+    });
+    const original = await call<TextLanguageState>('units.language.get', source);
+    await call('units.updateText', { ...translated, text: 'riverbank field notes' });
+    await page.getByRole('link', { name: 'Transcription', exact: true }).click();
+    await page.getByRole('button', { name: 'Parallel view' }).click();
+    const view = page.locator('.desktop-paired-reading');
+    await view.locator('.desktop-paired-reading__source-header summary').click();
+    await view.getByRole('menuitemradio', { name: 'Transcription', exact: true }).click();
+    const row = view.locator(`[data-paired-unit="${unitId}"]`);
+    const target = row.locator(
+      '.desktop-paired-reading__translation .desktop-paired-reading__cell',
+    );
+    await expect(target).toHaveText('riverbank field notes');
+    if ((await row.getAttribute('data-selected')) !== 'true') {
+      await row.locator('.desktop-paired-reading__source .desktop-paired-reading__cell').click();
+    }
+    await expect(row).toHaveAttribute('data-selected', 'true');
+    const box = await target.evaluate((node) => {
+      const text = node.querySelector('span')!.firstChild!;
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, 9);
+      const rect = range.getBoundingClientRect();
+      return { x: rect.left, right: rect.right, y: rect.top + rect.height / 2 };
+    });
+    await page.mouse.move(box.x + 1, box.y);
+    await page.mouse.down();
+    await page.mouse.move(box.right - 1, box.y, { steps: 10 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => document.getSelection()?.toString())).toBe('riverbank');
+    await expect(row.locator('.desktop-paired-reading__input')).toHaveCount(0);
+    await page.mouse.click((box.x + box.right) / 2, box.y, { button: 'right' });
+    await page.getByRole('menuitem', { name: 'Mark language…' }).click();
+    const mark = page.getByRole('dialog', { name: 'Mark language', exact: true });
+    await expect(mark.getByRole('textbox', { name: 'Selected text' })).toHaveValue('riverbank');
+    await mark.getByRole('combobox', { name: 'Set language' }).selectOption(river);
+    await mark.getByRole('button', { name: 'Save' }).click();
+    await expect(mark).toBeHidden();
+    await expect(target.locator('[data-language-state="confirmed"]')).toHaveText('riverbank');
+    expect(await call('units.language.get', source)).toEqual(original);
+    const saved = await call<TextLanguageState>('units.language.get', translated);
+    expect(saved.ranges).toMatchObject([
+      { start: 0, end: 9, languageId: river, state: 'confirmed' },
+    ]);
+    await app.close();
+    app = await launch('translation-language-reopen');
+    await stubFolderDialog(app, project);
+    await rememberChosenSession(app);
+    const reopened = await app.firstWindow();
+    await reopened.locator('main').getByRole('button', { name: openProject }).click();
+    const reopenedSession = await chosenSessionId(app);
+    expect(await desktopCall(reopened, reopenedSession, 'units.language.get', source)).toEqual(
+      original,
+    );
+    expect(
+      await desktopCall(reopened, reopenedSession, 'units.language.get', translated),
+    ).toEqual(saved);
+  } finally {
+    await app.close();
+    rmSync(project, { recursive: true, force: true });
+  }
   });
-}
 
 test('mixed spellings retain exact text and one orthography through undo, redo and reopen', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-spellings-'));

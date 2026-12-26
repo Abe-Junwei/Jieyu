@@ -21,11 +21,10 @@ function hostFor(handler: (method: string, args: Record<string, unknown>) => unk
   } as unknown as DesktopReadHost;
 }
 
-function renderAlignment(host: DesktopReadHost, manuscriptId: string | null = 'm', enabled = true) {
+function renderAlignment(host: DesktopReadHost, manuscriptId: string | null = 'm') {
   return renderHook(
     ({ id }: { id: string | null }) =>
       useDesktopSourceAlignment({
-        enabled,
         sessionId: 's',
         manuscriptId: id,
         host,
@@ -337,7 +336,6 @@ describe('useDesktopSourceAlignment', () => {
     const { result, rerender } = renderHook(
       ({ watch }: { watch: string }) =>
         useDesktopSourceAlignment({
-          enabled: true,
           sessionId: 's',
           manuscriptId: 'm',
           host,

@@ -1,4 +1,3 @@
-import { sourceAlignmentFlagEnabled } from '../../src/desktop/sourceAlignmentFlag';
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -81,10 +80,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
           operationId,
         });
       };
-      if (!sourceAlignmentFlagEnabled(process.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED)) {
-        await expect(begin('disabled')).rejects.toThrow('source alignment is disabled');
-        return;
-      }
       const pending = await begin('first-begin');
       const save = {
         manuscriptId: manuscript.id,

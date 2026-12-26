@@ -34,14 +34,13 @@ function workspace() {
 }
 
 export function useDesktopSourceAlignment(input: {
-  enabled: boolean;
   sessionId: string | null;
   manuscriptId: string | null;
   host: DesktopReadHost | null;
   refresh: () => Promise<unknown>;
   watch: unknown;
 }) {
-  const { sessionId, manuscriptId, enabled } = input;
+  const { sessionId, manuscriptId } = input;
   const call = input.host?.desktopCall;
   const client = useMemo(() => call && createDesktopClient({ desktopCall: call }), [call]);
   // Each pending write retains the session and manuscript that accepted the gesture.
@@ -156,34 +155,33 @@ export function useDesktopSourceAlignment(input: {
     state.drag = null;
     render();
   }
-  const gesture: SourceAlignmentGesture | null =
-    state.row && enabled
-      ? {
-          begin(x) {
-            if (state.finishing) return;
-            const base = offset();
-            state.drag = { x, base, offset: base };
+  const gesture: SourceAlignmentGesture | null = state.row
+    ? {
+        begin(x) {
+          if (state.finishing) return;
+          const base = offset();
+          state.drag = { x, base, offset: base };
+          render();
+        },
+        move(x, zoom) {
+          if (state.drag) {
+            state.drag.offset = dragOffset(state.drag.base, state.drag.x, x, zoom);
             render();
-          },
-          move(x, zoom) {
-            if (state.drag) {
-              state.drag.offset = dragOffset(state.drag.base, state.drag.x, x, zoom);
-              render();
-            }
-          },
-          end() {
-            if (!state.drag) return;
-            const value = state.drag.offset;
-            state.drag = null;
-            enqueue(value);
-            render();
-          },
-          cancel: cancelGesture,
-          nudge(delta) {
-            if (!state.drag) enqueue(keyboardOffset(offset(), delta));
-          },
-        }
-      : null;
+          }
+        },
+        end() {
+          if (!state.drag) return;
+          const value = state.drag.offset;
+          state.drag = null;
+          enqueue(value);
+          render();
+        },
+        cancel: cancelGesture,
+        nudge(delta) {
+          if (!state.drag) enqueue(keyboardOffset(offset(), delta));
+        },
+      }
+    : null;
   const dragging = state.drag !== null;
   useEffect(() => {
     if (!dragging) return;
@@ -209,15 +207,7 @@ export function useDesktopSourceAlignment(input: {
       state.follow = null;
       state.failed = false;
     }
-    if (
-      !row ||
-      !client ||
-      !sessionId ||
-      holding() ||
-      state.failed ||
-      (kind === 'complete' && !enabled)
-    )
-      return;
+    if (!row || !client || !sessionId || holding() || state.failed) return;
     state.finishing = true;
     state.version++;
     setActionError(null);
@@ -247,7 +237,6 @@ export function useDesktopSourceAlignment(input: {
   }
   return {
     pending: !!state.row,
-    recoveryOnly: !!state.row && !enabled,
     alignment: state.row,
     displayOffsetMs: offset(),
     dragging,

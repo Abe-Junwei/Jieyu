@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from '@playwright/test';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
-import { dashboardEnabled, projectAssetsEnabled } from './desktop-flags';
+import { dashboardEnabled } from './desktop-flags';
 
 const takeLayers = `
   SELECT layers.id FROM layers
@@ -137,18 +137,16 @@ for (const [index, locale] of (['en-US', 'zh-CN'] as const).entries()) {
           await expect(page.locator('.dashboard-item')).toHaveCount(0);
           await expect(progress).toHaveText(fixture.progress[index]!);
           const materials = page.getByRole('tab', { name: /^(Project materials|项目资料)$/ });
-          if (projectAssetsEnabled) {
-            await materials.click();
-            await expect(materials).toHaveAttribute('aria-selected', 'true');
-            await expect(progress).toHaveText(fixture.progress[index]!);
-            await expect(stats).toHaveText(fixture.duration[index]!);
-            if (fixture.name === 'partial-progress') {
-              await page.screenshot({
-                path: testInfo.outputPath(`materials-${locale}-960-140.png`),
-                animations: 'disabled',
-                scale: 'css',
-              });
-            }
+          await materials.click();
+          await expect(materials).toHaveAttribute('aria-selected', 'true');
+          await expect(progress).toHaveText(fixture.progress[index]!);
+          await expect(stats).toHaveText(fixture.duration[index]!);
+          if (fixture.name === 'partial-progress') {
+            await page.screenshot({
+              path: testInfo.outputPath(`materials-${locale}-960-140.png`),
+              animations: 'disabled',
+              scale: 'css',
+            });
           }
         } finally {
           await app.close();

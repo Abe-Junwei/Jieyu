@@ -4,7 +4,6 @@ import { dirname } from 'node:path';
 import type Database from 'better-sqlite3';
 import { getManuscript, type Manuscript } from './manuscripts';
 import { manuscriptSource } from './manuscriptSource';
-import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { manuscriptAudioDuration } from './manuscriptMedia';
 import type { SourceAlignmentPlan } from './sourceAlignmentPlan';
 import type { RemovedUnit } from './unitSpan';
@@ -88,10 +87,6 @@ interface AlignmentRow {
   original_asset_id: string | null;
   offset_ms: number;
   revision: number;
-}
-
-export function assertInteractions(): void {
-  if (!sourceAlignmentInteractionsEnabled()) throw new Error('source alignment is disabled');
 }
 
 function assertOffset(offsetMs: number): void {
@@ -278,7 +273,6 @@ export function beginSourceAlignment(
   input: { manuscriptId: string; assetId: string; expectedLifecycle: number },
   folder?: string,
 ): { alignment: SourceAlignment; manuscript: Manuscript; undo: SourceAlignmentUndo } {
-  assertInteractions();
   return db.transaction(() => {
     const current = getManuscript(db, input.manuscriptId);
     if (!current || current.deletedAt !== null) throw new Error('manuscript is missing');
@@ -353,7 +347,6 @@ export function saveSourceAlignmentOffset(
   db: Db,
   input: { manuscriptId: string; alignmentId: string; offsetMs: number; expectedRevision: number },
 ): { alignment: SourceAlignment; changed: boolean; undo: SourceAlignmentUndo } {
-  assertInteractions();
   assertOffset(input.offsetMs);
   return db.transaction(() => {
     const { current, row, alignment } = requirePending(

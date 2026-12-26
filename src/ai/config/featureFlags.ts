@@ -1,4 +1,3 @@
-import { sourceAlignmentFlagEnabled } from '../../desktop/sourceAlignmentFlag';
 import { sqliteStoragePortFlagEnabled } from '../../desktop/skeleton/sqliteStoragePortFlag';
 
 // 系统功能开关 | System feature flags
@@ -131,9 +130,6 @@ const corpusLibraryPageEnabledFromEnv = readOptionalBooleanFlag(
 const lexiconAttachmentsEnabledFromEnv = readOptionalBooleanFlag(
   import.meta.env.VITE_LEXICON_ATTACHMENTS_ENABLED,
 );
-const desktopTranscriptionWorkspaceEnabledFromEnv = readOptionalBooleanFlag(
-  import.meta.env.VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED,
-);
 
 const aiAgentLoopReliabilityFlagsDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' ||
@@ -159,84 +155,14 @@ export function resolveAiAgentRuntimeV2Enabled(): boolean {
 const aiToolWriteGateDefaultEnabled =
   featureFlagDeploymentEnvironment === 'dogfood' || featureFlagDeploymentEnvironment === 'staging';
 
-const desktopFieldworkPanelsEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_FIELDWORK_PANELS_ENABLED) ?? true;
-
-const desktopAssetImportFieldsEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED) ?? true;
-const desktopLanguageDisplayEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LANGUAGE_DISPLAY_ENABLED) ?? true;
-
-const desktopProjectInfoLayoutEnabled =
-  desktopFieldworkPanelsEnabled &&
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_LAYOUT_ENABLED) !== false;
-
-const desktopParticipantsEnabled =
-  desktopProjectInfoLayoutEnabled &&
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PARTICIPANTS_ENABLED) !== false;
-const desktopLayerRecordsEnabled =
-  readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LAYER_RECORDS_ENABLED) ?? true;
-
 // Explicit legacy builds keep their original choice unless a narrower switch overrides it.
 const videoAnnotation = readOptionalBooleanFlag(
   import.meta.env.VITE_DESKTOP_VIDEO_ANNOTATION_ENABLED,
 );
 
 export const featureFlags = {
-  desktopProjectCloseEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_CLOSE_ENABLED) ?? true,
-  desktopOperationHistoryV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED) ?? true,
   // Proxy generation and package exchange remain opt-in.
   desktopVideoAnnotationEnabled: videoAnnotation ?? false,
-  desktopSilentVideoEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_SILENT_VIDEO_ENABLED) ??
-    videoAnnotation ??
-    true,
-  desktopVideoFramesEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_FRAMES_ENABLED) ??
-    videoAnnotation ??
-    true,
-  desktopVideoSyncV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_VIDEO_SYNC_V1_ENABLED) ?? true,
-  desktopWaveformPlaybackScrollV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED) ??
-    true,
-  desktopPairedReadingV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PAIRED_READING_V1_ENABLED) ?? true,
-  desktopReplayHotkeysV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_REPLAY_HOTKEYS_V1_ENABLED) ?? true,
-  desktopPlaybackControlsV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED) ?? true,
-  // UI only. Format and file protection remain active when this flag is off.
-  desktopOrthographyConversionEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED) ?? true,
-  desktopOrthographyRulesEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ORTHOGRAPHY_RULES_ENABLED) ?? true,
-  desktopParticipantsEnabled,
-  desktopInterlocutorsEnabled:
-    desktopParticipantsEnabled &&
-    desktopLayerRecordsEnabled &&
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_INTERLOCUTORS_ENABLED) !== false,
-  desktopProjectInfoLayoutEnabled,
-  desktopFieldworkPanelsEnabled,
-  desktopAssetImportFieldsEnabled,
-  desktopAssetNamingEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_ASSET_NAMING_ENABLED) ?? true,
-  desktopLanguageDisplayEnabled,
-  desktopDistributionOnlineEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DISTRIBUTION_ONLINE_ENABLED) ??
-    desktopProjectInfoLayoutEnabled,
-  desktopProjectInfoTabsEnabled:
-    desktopFieldworkPanelsEnabled ||
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_INFO_TABS_ENABLED) === true,
-  desktopProjectAssetsV1Enabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED) ?? true,
-  // New align / save / complete interactions only. Cancel and format checks stay on.
-  desktopSourceAlignmentV1Enabled: sourceAlignmentFlagEnabled(
-    import.meta.env.VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED,
-  ),
-  desktopHelpEnabled: readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_HELP_ENABLED) ?? true,
   aiChatEnabled: true,
   voiceAgentEnabled: true,
   /** AI 聊天灰度模式开关 | AI chat gray mode toggle */
@@ -400,28 +326,6 @@ export const featureFlags = {
   /** Desktop model-response candidates. Default off; one-week dogfood before enabling. */
   desktopModelCandidatesEnabled:
     readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_MODEL_CANDIDATES_ENABLED) ?? false,
-  /**
-   * 4ws slice 1: independent desktop transcription workspace shell (board 27).
-   * On unless `VITE_DESKTOP_TRANSCRIPTION_WORKSPACE_ENABLED=false`.
-   */
-  desktopTranscriptionWorkspaceEnabled: desktopTranscriptionWorkspaceEnabledFromEnv ?? true,
-  desktopTranscriptionAutoSegmentEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_AUTO_SEGMENT_ENABLED) ??
-    true,
-  desktopLocalDraftEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_LOCAL_DRAFT_ENABLED) ?? true,
-  desktopDenseTimelineEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_DENSE_TIMELINE_ENABLED) ?? true,
-  desktopPendingVirtualizationEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_PENDING_VIRTUALIZATION_ENABLED) ?? true,
-  desktopTranscriptionUntimedEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED) ?? true,
-  desktopTextLanguagesEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TEXT_LANGUAGES_ENABLED) ?? true,
-  desktopLayerRecordsEnabled,
-  desktopTranscriptionBatchEditingEnabled:
-    readOptionalBooleanFlag(import.meta.env.VITE_DESKTOP_TRANSCRIPTION_BATCH_EDITING_ENABLED) ??
-    true,
   /**
    * M5-C / C8：桌面项目字段管理。默认关闭，不进旧标注页。
    * Env `VITE_PROJECT_CUSTOM_FIELDS_ENABLED=true` opens it on the folder library page.

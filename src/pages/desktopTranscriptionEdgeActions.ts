@@ -2,7 +2,6 @@ import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
 import { readCardFormSelection, type FormTextSelection } from '../utils/desktopFormTextSelection';
 import { viewFailure } from './desktopTranscriptionViewHost';
 import { contextTargetIds } from './desktopTranscriptionMenuContext';
-import { featureFlags } from '../ai/config/featureFlags';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import type { Dispatch, PointerEvent as ReactPointerEvent, SetStateAction } from 'react';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
@@ -204,9 +203,11 @@ export function createEdgeActions(ctx: {
   ) => {
     const session = call();
     if (!session) return;
-    const targets = featureFlags.desktopTranscriptionBatchEditingEnabled
-      ? segmentMenuTargets(unitId, frozenIds ?? live.current.selectedUnitIds, menuIds(unitId))
-      : [unitId];
+    const targets = segmentMenuTargets(
+      unitId,
+      frozenIds ?? live.current.selectedUnitIds,
+      menuIds(unitId),
+    );
     if (targets.length === 0) return;
     const skip = explicitSkip ?? !targets.every((id) => live.current.skipped(id));
     setUi((current) => ({ ...current, menu: null }));
@@ -660,9 +661,7 @@ export function createEdgeActions(ctx: {
                 .find((layer) => layer.id === layerId)
                 ?.units.find((unit) => unit.id === id)?.text,
           ),
-          skipped: featureFlags.desktopTranscriptionBatchEditingEnabled
-            ? targets.every((id) => live.current.skipped(id))
-            : live.current.skipped(unitId),
+          skipped: targets.every((id) => live.current.skipped(id)),
           targetCount: selected.length,
           unitIds: selected,
           invalidTargets: targets.length === 0,

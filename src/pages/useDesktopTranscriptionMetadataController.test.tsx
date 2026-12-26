@@ -74,7 +74,6 @@ function setup() {
     locale: 'en-US' as const,
     sessionId,
     manuscriptId: manuscript.id,
-    enabled: true,
     desktopCall: async (_session: string, method: string, args: unknown) => call(method, args),
     selectedUnitIds: [unit.id],
     refresh: async () => undefined,

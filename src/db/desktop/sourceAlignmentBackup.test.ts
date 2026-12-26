@@ -50,11 +50,9 @@ vi.mock('node:fs', async (importOriginal) => {
   return { ...fs, createWriteStream: vi.fn(fs.createWriteStream) };
 });
 
-const FLAG = 'VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED';
 const dirs: string[] = [];
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   resetDesktopSessions();
   while (dirs.length > 0) rmSync(dirs.pop()!, { recursive: true, force: true });
 });
@@ -70,7 +68,6 @@ function makeTempDir(prefix: string): string {
 }
 
 function setupDeletableAlignment(managed = false) {
-  vi.stubEnv(FLAG, '1');
   const folder = realpathSync(makeTempDir('jieyu-align-backup-proj-'));
   const backupDir = makeTempDir('jieyu-align-backup-root-');
   const sessionId = openDesktopSession(folder, [folder]).sessionId;
@@ -313,24 +310,6 @@ describe('source alignment ADR-0174 §4 pre-deletion backup', () => {
       .prepare('SELECT operation_id FROM edit_receipts WHERE operation_id=?')
       .get('op-aborted');
     expect(receipt).toBeUndefined();
-  });
-
-  it('rejects completion with backup while the feature flag is off, before any backup is made', async () => {
-    const f = setupDeletableAlignment();
-    vi.stubEnv(FLAG, 'false');
-    await expect(
-      completeSourceAlignmentWithBackup({
-        sessionId: f.sessionId,
-        backupDir: f.backupDir,
-        operationId: 'op-flag-off',
-        manuscriptId: f.manuscript.id,
-        alignmentId: f.align.id,
-        expectedRevision: 0,
-        confirmedDigest: f.preview.previewDigest,
-      }),
-    ).rejects.toThrow('source alignment is disabled');
-    expect(await listSourceAlignmentBackups({ backupDir: f.backupDir })).toEqual([]);
-    expect(f.db.prepare('SELECT id FROM units WHERE id=?').get(f.removed.id)).toBeDefined();
   });
 
   it('rotates only after 4th published backup succeeds, ignores failed staging dirs, and respects read leases', async () => {

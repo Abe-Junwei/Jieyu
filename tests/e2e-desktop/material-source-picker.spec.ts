@@ -7,7 +7,6 @@ import type { AssetSnapshot, ProjectAssetRow } from '../../src/db/desktop/projec
 import type { Manuscript } from '../../src/db/desktop/manuscripts';
 import type { DesktopReadHost } from '../../src/desktop/projectReadHost';
 import { dashboardEnabled } from './desktop-flags';
-import { assetNamingEnabled } from './asset-flags';
 import {
   launch,
   stubFolderDialog,
@@ -134,7 +133,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       let form = await openAsset(original.id);
       await expect(
         form.getByLabel(zh ? '转写稿名称（必填）' : 'Transcript name (required)'),
-      ).toHaveValue(assetNamingEnabled ? 'clip-01' : 'clip');
+      ).toHaveValue('clip-01');
       await form.getByRole('button', { name: original.display_name, exact: true }).click();
       let picker = page.getByRole('dialog', {
         name: zh ? '选择转写媒体' : 'Choose transcription media',

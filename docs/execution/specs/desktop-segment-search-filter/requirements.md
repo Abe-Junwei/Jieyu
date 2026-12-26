@@ -40,7 +40,7 @@ source_of_truth: desktop-segment-search-filter-spec
 - [ ] 切换文稿或重开项目后条件清空。
 - [ ] 无命中时显示空状态和「清除条件」。
 - [ ] 悬停片段行时弹出预览，显示该段的完整时间、说话人、所选范围内各层全文（命中高亮）、确定度与备注；移开即收起，不抢焦点。
-- [ ] 不加 feature flag，功能默认上线。说话人筛选随之与 `desktopTranscriptionBatchEditingEnabled` 脱钩。
+- [x] 不加 feature flag，功能默认上线。说话人筛选已随默认构建开放。
 
 ## 4. 受影响代码地图
 

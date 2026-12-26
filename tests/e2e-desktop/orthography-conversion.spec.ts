@@ -22,10 +22,7 @@ for (const locale of ['zh-CN', 'en-US'] as const)
     const copy = mkdtempSync(join(tmpdir(), 'jieyu-conversion-'));
     cpSync(folder, copy, { recursive: true });
     rmSync(join(copy, '.jieyu.lock'), { force: true, recursive: true });
-    const disabled = /^(0|false)$/i.test(
-      process.env.VITE_DESKTOP_ORTHOGRAPHY_CONVERSION_ENABLED?.trim() ?? '',
-    );
-    const edited = !scale && !disabled && zh ? await editMixedText(copy) : null;
+    const edited = !scale && zh ? await editMixedText(copy) : null;
     const app = await launch('conversion', undefined, undefined, undefined, locale);
     try {
       await stubFolderDialog(app, copy);
@@ -48,7 +45,7 @@ for (const locale of ['zh-CN', 'en-US'] as const)
           expect.objectContaining({ id: edited.id, text: mixedSource }),
         );
       }
-      const long = !scale && !disabled && !zh;
+      const long = !scale && !zh;
       if (long)
         await call('units.createUntimed', {
           layerId,
@@ -137,10 +134,6 @@ for (const locale of ['zh-CN', 'en-US'] as const)
       await expect(
         page.getByRole('menuitem', { name: /添加正字法转写|Add orthographic transcription/ }),
       ).toBeVisible();
-      if (disabled) {
-        await expect(command).toHaveCount(0);
-        return;
-      }
       await command.click();
       const modal = page.getByRole('dialog', {
         name: /转换正字法|转换预览|Convert orthography|Conversion preview/,

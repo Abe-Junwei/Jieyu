@@ -1,7 +1,6 @@
 import { IconTipTrigger } from '../components/ui/IconTip';
 import { JIEYU_ICON_INLINE } from '../utils/jieyuIcon';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useRef, useState } from 'react';
 import { PanelButton } from '../components/ui/PanelButton';
 import { useLocale, t } from '../i18n';
@@ -91,8 +90,6 @@ export function OnlineMap({
         map.on('click', (e) => {
           const point = { latitude: e.lngLat.lat, longitude: e.lngLat.wrap().lng };
           if (latest.current.pick) latest.current.pick(point);
-          else if (!featureFlags.desktopProjectInfoLayoutEnabled && latest.current.draft)
-            latest.current.change(point);
         });
         // A layer choice made during startup must be applied once the raster source exists.
         map.once('style.load', () => {
@@ -116,9 +113,7 @@ export function OnlineMap({
     source.setTiles([scheme + '://' + connectionKey + '/{z}/{x}/{y}']);
   }, [connectionKey, view]);
   const points = draft ? [...places.filter((p) => p.id !== draft.id), draft] : places;
-  const numbered = featureFlags.desktopProjectInfoLayoutEnabled
-    ? places.filter((p) => p.latitude !== null && p.longitude !== null)
-    : places;
+  const numbered = places.filter((p) => p.latitude !== null && p.longitude !== null);
   const coords = JSON.stringify(
     points.map((p) => [
       p.id,
@@ -149,7 +144,7 @@ export function OnlineMap({
       button.id = 'map-place-' + id;
       button.setAttribute('aria-label', t(locale, 'app.directory.place') + ' ' + n);
       button.setAttribute('aria-pressed', String(id === selected));
-      if (featureFlags.desktopProjectInfoLayoutEnabled && selected === id && description) {
+      if (selected === id && description) {
         const tag = document.createElement('span');
         tag.className = 'place-pin-label';
         tag.textContent = description;
@@ -167,14 +162,9 @@ export function OnlineMap({
         latest.current.change({ latitude: p.lat, longitude: p.lng });
       });
       markers.push(marker);
-      if (featureFlags.desktopProjectInfoLayoutEnabled || !selected || selected === id)
-        bounds.extend([lng, lat]);
+      bounds.extend([lng, lat]);
     }
-    if (
-      !featureFlags.desktopProjectInfoLayoutEnabled ||
-      fitted.current?.map !== map ||
-      fitted.current.overview !== overview
-    ) {
+    if (fitted.current?.map !== map || fitted.current.overview !== overview) {
       if (!bounds.isEmpty()) map.fitBounds(bounds, { maxZoom: 12, padding: 48, animate: false });
       fitted.current = { map, overview };
     }
@@ -193,11 +183,7 @@ export function OnlineMap({
             showAll((n) => n + 1);
           }}
         >
-          {featureFlags.desktopProjectInfoLayoutEnabled ? (
-            <JieyuIcon name="Maximize" className={JIEYU_ICON_INLINE} />
-          ) : (
-            t(locale, 'app.directory.all')
-          )}
+          <JieyuIcon name="Maximize" className={JIEYU_ICON_INLINE} />
         </PanelButton>
       </IconTipTrigger>
     </>

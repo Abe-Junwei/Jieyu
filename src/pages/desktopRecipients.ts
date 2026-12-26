@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { speakerAssignmentBasis, type AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
 import { segmentMenuTargets } from './desktopTranscriptionSegmentMenu';
 import type { AssignmentChange, AssignmentUnit } from '../desktop/speakerAssignmentBasis';
@@ -83,9 +82,7 @@ export function assignmentSelection(
   const layer = input.layers.find((row) => row.units.some((unit) => unit.id === unitId));
   const unitIds = segmentMenuTargets(
     unitId,
-    featureFlags.desktopTranscriptionBatchEditingEnabled
-      ? (frozenIds ?? input.selectedUnitIds)
-      : [unitId],
+    frozenIds ?? input.selectedUnitIds,
     layer?.units.map((unit) => unit.id) ?? [],
   );
   const person = (id: string) => input.speakers.find((p) => p.id === id);

@@ -1,21 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
-
 /** One native element per manuscript/source; WaveSurfer owns its clock and disposal. */
 export function useDesktopVideoController(
   url: string | null,
   manuscriptId?: string,
   videoOnly = false,
 ) {
-  const enabled = videoOnly || featureFlags.desktopVideoSyncV1Enabled;
   const element = useMemo(() => {
-    if (!enabled || !url || !manuscriptId) return undefined;
+    if (!url || !manuscriptId) return undefined;
     const video = document.createElement('video');
     video.playsInline = true;
     video.preload = 'metadata';
     video.dataset.testid = 'desktop-sync-video';
     return video;
-  }, [enabled, url, manuscriptId]);
+  }, [url, manuscriptId]);
   const [facts, setFacts] = useState<{
     element: HTMLVideoElement;
     video: boolean;
@@ -71,7 +68,6 @@ export function useDesktopVideoController(
     !!element && (videoOnly || (facts?.element === element && facts.video)) && fallback !== element;
   return {
     videoOnly,
-    enabled,
     element,
     available,
     visible: available && hidden !== element,

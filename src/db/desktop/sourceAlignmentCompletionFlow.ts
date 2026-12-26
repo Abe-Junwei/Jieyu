@@ -3,7 +3,6 @@ import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { hasFieldDelivery, inspectEditReceipt } from './editReceipts';
 import type { Manuscript } from './manuscripts';
 import {
-  assertInteractions,
   type SourceAlignmentBackupResult,
   type SourceAlignmentPreview,
 } from './manuscriptSourceAlignment';
@@ -77,7 +76,6 @@ function completionReceiptPayload(
 export async function completeSourceAlignmentWithBackup(
   input: CompleteSourceAlignmentWithBackupInput,
 ): Promise<CompleteSourceAlignmentWithBackupOutcome> {
-  assertInteractions();
   return withProjectWriteBarrier(input.sessionId, async () => {
     const project = requireDesktopSession(input.sessionId);
     const folder = desktopSessionFolder(input.sessionId);

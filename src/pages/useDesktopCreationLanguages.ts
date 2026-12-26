@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   chooseCreationChild,
   creationDisplayDraft,
@@ -30,15 +29,13 @@ export function useDesktopCreationLanguages() {
     varieties: CreationVarieties;
   }>({ lists: { object: [], working: [] }, varieties: {} });
   const [displayValues, setDisplayValues] = useState(new Map<string, string>());
-  const display = featureFlags.desktopLanguageDisplayEnabled
-    ? creationDisplayDraft({ lists, varieties }, displayValues)
-    : null;
+  const display = creationDisplayDraft({ lists, varieties }, displayValues);
   const [localLanguages, setLocalLanguages] = useState<CreationCatalogLanguage[]>([]);
   return {
     lists,
     varieties,
     localLanguages,
-    display: display && {
+    display: {
       ...display,
       values: displayValues,
       change: (id: string, value: string) =>

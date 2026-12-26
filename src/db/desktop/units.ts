@@ -13,7 +13,6 @@ import {
   type TextReplacement,
 } from './textLanguageRanges';
 import { readUnitTextBasis, sameTextBasis } from './unitTextIdentity';
-import { rejectDisabledLayerEdit, rejectDisabledUnitEdit } from './sourceAlignmentGuard';
 import { rejectPendingLayerEdit, rejectPendingUnitEdit } from './sourceAlignmentGuard';
 import {
   mapFormRanges,
@@ -242,7 +241,6 @@ export function createUnit(
   input: UnitCreate,
   afterUnitInsert?: () => void,
 ): Unit {
-  rejectDisabledLayerEdit(db, input.layerId);
   if (input.startMs !== null) rejectPendingLayerEdit(db, input.layerId);
   assertUnitSpan(input.startMs, input.endMs);
   assertCreateInsideMedia(db, input.layerId, input.startMs, input.endMs);
@@ -495,7 +493,6 @@ export function updateUnitText(
   afterSnapshot?: () => void,
   remember?: (undo: UnitTextUndo) => void,
 ): Unit {
-  rejectDisabledUnitEdit(db, input.unitId);
   const context = resolveUnitTextContext(db, input.unitId, input.textLayerId);
   const digest =
     input.operationId === undefined

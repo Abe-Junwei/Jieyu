@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { openProject, readExistingProjectIdentity } from './openProject';
@@ -30,12 +30,10 @@ import {
 const roots: string[] = [];
 afterEach(() => {
   resetDesktopSessions();
-  vi.unstubAllEnvs();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 function setup() {
-  vi.stubEnv('VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED', '1');
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-alignment-')));
   roots.push(root);
   const folder = join(root, 'source'),

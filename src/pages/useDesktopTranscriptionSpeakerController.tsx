@@ -1,12 +1,6 @@
 import { useInterlocutorAssignment } from './useInterlocutorAssignment';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopUnitRecordDialog, type ParticipantPrompt } from './DesktopUnitRecordDialog';
-import {
-  assignmentConflicts,
-  assignmentSelection,
-  recipientMenu,
-  type AssignmentInput,
-} from './desktopRecipients';
+import { assignmentSelection, recipientMenu, type AssignmentInput } from './desktopRecipients';
 import type { AssignmentChange } from '../desktop/speakerAssignmentBasis';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
@@ -103,63 +97,7 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
     )
       return;
     setPrompt(null);
-    if (featureFlags.desktopInterlocutorsEnabled) {
-      await assignment.apply(unitId, frozenIds ?? input.selectedUnitIds, change, true);
-      return;
-    }
-    const api = createDesktopClient({ desktopCall: now.desktopCall });
-    const edit = selection(unitId, frozenIds, change);
-    if (!edit) return;
-    try {
-      if (change === null) await api.clearSpeaker(now.sessionId, edit);
-      else await api.assignSpeaker(now.sessionId, { ...edit, ...change });
-      if (
-        live.current.sessionId === now.sessionId &&
-        live.current.manuscriptId === now.manuscriptId
-      ) {
-        await live.current.refresh();
-      }
-    } catch (error) {
-      if (
-        change &&
-        error instanceof Error &&
-        error.message.includes('speaker recipient conflict')
-      ) {
-        if (
-          live.current.sessionId !== sessionId ||
-          live.current.manuscriptId !== manuscriptId ||
-          live.current.viewScope !== viewScope
-        )
-          return;
-        if (edit.unitIds.length === 1 && !change.confirm)
-          setPrompt({
-            speaker: 'speakerId' in change,
-            confirm: () => void run(unitId, { ...change, confirm: true }, edit.unitIds),
-          });
-        else {
-          const conflicts = assignmentConflicts(input, edit.unitIds, change);
-          if (conflicts.length > 0)
-            setPrompt({
-              conflicts,
-              locate: (row) => {
-                setPrompt(null);
-                live.current.selectUnit?.(row);
-              },
-            });
-          else failure(error, t(now.locale, 'app.desktopTranscription.speakerAssignmentStale'));
-        }
-        return;
-      }
-      failure(
-        error,
-        t(
-          now.locale,
-          error instanceof Error && error.message.includes('same speaker intervals overlap')
-            ? 'app.desktopTranscription.speakerOverlap'
-            : 'app.desktopTranscription.layerActionFailed',
-        ),
-      );
-    }
+    await assignment.apply(unitId, frozenIds ?? input.selectedUnitIds, change, true);
   }
   function requestNew(unitId: string, frozenIds?: readonly string[]) {
     const now = live.current;
@@ -224,9 +162,8 @@ export function useDesktopTranscriptionSpeakerController(input: Input) {
       if (input.beforeMetadata) input.beforeMetadata(ids, go);
       else go();
     });
-    if (featureFlags.desktopInterlocutorsEnabled)
-      menu.apply = (change, resume, dismiss) =>
-        assignment.apply(id, ids, change, false, resume, dismiss);
+    menu.apply = (change, resume, dismiss) =>
+      assignment.apply(id, ids, change, false, resume, dismiss);
     return menu;
   }
   return {

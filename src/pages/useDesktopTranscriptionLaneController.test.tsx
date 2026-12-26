@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { emitDesktopDomainEvent } from '../desktop/desktopDomainEvents';
-import { featureFlags } from '../ai/config/featureFlags';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useDesktopTranscriptionLaneController } from './useDesktopTranscriptionLaneController';
@@ -115,25 +114,19 @@ it('waits for the body leave guard before cycling foreground and selection', () 
 });
 
 it('recovers the roster in place after initial and history refresh failures', async () => {
-  const prior = featureFlags.desktopInterlocutorsEnabled;
-  Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
-  try {
-    const run = setup(true);
-    const menu = () => run.result.current.recipients('unit', ['unit']);
-    async function recover() {
-      await waitFor(() => expect(menu().retryRoster).toBeTypeOf('function'));
-      expect(run.result.current.nameOf('speaker')).toBe('');
-      act(() => menu().retryRoster?.());
-      await waitFor(() => expect(run.result.current.nameOf('speaker')).toBe('白玛'));
-      expect(menu().rosterLoading).toBe(false);
-    }
-    await recover();
-    run.input.desktopCall.mockRejectedValueOnce(new Error('temporary lock lookup failure'));
-    await act(async () => {
-      await emitDesktopDomainEvent({ type: 'history.moved', sessionId: 'session' });
-    });
-    await recover();
-  } finally {
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: prior });
+  const run = setup(true);
+  const menu = () => run.result.current.recipients('unit', ['unit']);
+  async function recover() {
+    await waitFor(() => expect(menu().retryRoster).toBeTypeOf('function'));
+    expect(run.result.current.nameOf('speaker')).toBe('');
+    act(() => menu().retryRoster?.());
+    await waitFor(() => expect(run.result.current.nameOf('speaker')).toBe('白玛'));
+    expect(menu().rosterLoading).toBe(false);
   }
+  await recover();
+  run.input.desktopCall.mockRejectedValueOnce(new Error('temporary lock lookup failure'));
+  await act(async () => {
+    await emitDesktopDomainEvent({ type: 'history.moved', sessionId: 'session' });
+  });
+  await recover();
 });

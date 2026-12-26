@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,6 @@ import { openDesktopSession, requireDesktopSession, closeDesktopSession } from '
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import type { AssetSnapshot } from './projectAssets';
 
-afterEach(() => vi.unstubAllEnvs());
 type Db = ReturnType<typeof fixture>['db'];
 function status(db: Db, id: string) {
   return db
@@ -177,7 +176,6 @@ it('links a material and revokes the grant in the same reversible step', () => {
 it.each(['cancel', 'complete', 'restart', 'stale'])(
   'loses eligibility during source alignment and handles %s',
   (kind) => {
-    vi.stubEnv('VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED', '1');
     const { f, id, assetId, read, step } = setup(true);
     const layer = f.call<{ id: string }>('layers.create', {
       manuscriptId: id,

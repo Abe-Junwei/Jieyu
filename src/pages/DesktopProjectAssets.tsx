@@ -1,6 +1,5 @@
 import { useImportResultFocus } from './useImportResultFocus';
 import { NamingPresetMenu } from './NamingPresetMenu';
-import { featureFlags } from '../ai/config/featureFlags';
 import { ProjectAssetImportFlow } from './ProjectAssetImportFlow';
 import { useDashboardBatchSelection } from './useDashboardBatchSelection';
 import { MotionRows } from '../components/ui/MotionRows';
@@ -148,13 +147,13 @@ export function DesktopProjectAssets({
           <JieyuIcon name="FolderOpen" />
           {t(locale, model.choosing ? 'app.assets.copying' : 'app.assets.import')}
         </PanelButton>
-        {featureFlags.desktopAssetNamingEnabled && (
+        {
           <NamingPresetMenu
             key={sessionId}
             {...{ host, sessionId }}
             disabled={model.choosing || model.importBlocked}
           />
-        )}
+        }
       </DesktopDashboardToolbar>
       {batch.dialog}
       <ProjectAssetImportFlow

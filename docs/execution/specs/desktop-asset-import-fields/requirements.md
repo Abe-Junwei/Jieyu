@@ -30,7 +30,7 @@ source_of_truth: desktop-asset-import-fields-spec
 - [x] 从资料列表导入成功后回到列表；其他入口保持原返回路径。
 - [x] 检查中取消无业务写入；失败保留草稿；未知结果只查原操作号。
 - [x] 撤销新建导入移除本次记录；重做恢复原采集和原语言，不按当时项目语言重算。
-- [x] 关闭导入界面开关时仍提交同一新合同，采集可空。
+- [x] 导入提交同一新合同，采集可空。
 
 ## 4. 受影响代码地图
 
@@ -42,4 +42,4 @@ source_of_truth: desktop-asset-import-fields-spec
 | 输入检查 | `src/db/desktop/desktopInputChecks.ts` | 修改 |
 | 导入事务 | `src/db/desktop/projectAssetImport.ts` | 修改 |
 | 资料读写 | `src/db/desktop/projectAssets.ts` | 修改 |
-| 开关 | `src/ai/config/featureFlags.ts` | `VITE_DESKTOP_ASSET_IMPORT_FIELDS_ENABLED`；`0` / `false` 关闭 |
+| 开关 | 无 | 导入字段已随默认构建开放 |

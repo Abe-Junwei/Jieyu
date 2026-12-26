@@ -706,7 +706,6 @@ it('tracks the real imported and local flag defaults without executing them', as
   const { flagChanges } = await import('./guide-flags.mjs');
   const read = (file: string) => readFileSync(resolve(file), 'utf8');
   for (const [path, key] of [
-    ['src/desktop/sourceAlignmentFlag.ts', 'desktopSourceAlignmentV1Enabled'],
     ['src/desktop/skeleton/sqliteStoragePortFlag.ts', 'sqliteStoragePortEnabled'],
   ]) {
     const changed = (f: string) =>

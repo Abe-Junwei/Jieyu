@@ -88,16 +88,6 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         .toBe(30);
       await expect(play()).toBeEnabled();
       const menu = () => page.getByTestId('desktop-wave-scroll');
-      const scrollOverride = process.env.VITE_DESKTOP_WAVEFORM_PLAYBACK_SCROLL_V1_ENABLED;
-      if (['0', 'false'].includes(scrollOverride?.trim().toLowerCase() ?? '')) {
-        await expect(menu()).toHaveCount(0);
-        await expect(page.getByTestId('desktop-wave-scroll-return')).toHaveCount(0);
-        await play().click();
-        await expect
-          .poll(() => transcriptionMedia(page).evaluate((a: HTMLMediaElement) => a.currentTime))
-          .toBeGreaterThan(0.2);
-        return;
-      }
       const factor = locale === 'zh-CN' ? 1.02 : 1;
       const status = () => page.getByTestId('desktop-wave-scroll-status');
       const wave = () => page.getByTestId('desktop-waveform');
@@ -391,48 +381,30 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       expect((await sample()).left).toBeCloseTo(paused, 0);
       await pause().click();
       await returnToPlayhead();
-      const playbackOverride = process.env.VITE_DESKTOP_PLAYBACK_CONTROLS_V1_ENABLED;
-      if (!['0', 'false'].includes(playbackOverride?.trim().toLowerCase() ?? '')) {
-        await seek(11);
-        await frames(3);
-        await page
-          .locator('.timeline-annotation')
-          .filter({ hasText: 'Scroll target' })
-          .first()
-          .click({ position: { x: 8, y: 36 } });
-        await wave().hover({ position: { x: 30, y: 30 } });
-        await page
-          .locator('.desktop-tx-range-controls')
-          .getByRole('button', { name: /Loop selection|循环选区/ })
-          .click();
-        await wheel(-100);
-        const loopingLeft = (await sample()).left;
-        await frames(160);
-        const loopingTime = await audio().evaluate((a: HTMLAudioElement) => a.currentTime);
-        expect(loopingTime).toBeGreaterThanOrEqual(10);
-        expect(loopingTime).toBeLessThan(12);
-        expect((await sample()).left).toBeCloseTo(loopingLeft, 0);
-        await wave().hover({ position: { x: 30, y: 30 } });
-        await page
-          .locator('.desktop-tx-range-controls')
-          .getByRole('button', { name: /Stop looping selection|关闭选区循环/ })
-          .click();
-      } else {
-        await page
-          .getByRole('button', { name: /Enable global loop playback|开启全局循环播放/ })
-          .click();
-        await seek(29.5);
-        await play().click();
-        await wheel(-100);
-        const loopingLeft = (await sample()).left;
-        await frames(90);
-        expect(await audio().evaluate((a: HTMLAudioElement) => a.currentTime)).toBeLessThan(2);
-        expect((await sample()).left).toBeCloseTo(loopingLeft, 0);
-        await page
-          .getByRole('button', { name: /Disable global loop playback|关闭全局循环播放/ })
-          .click();
-        await pause().click();
-      }
+      await seek(11);
+      await frames(3);
+      await page
+        .locator('.timeline-annotation')
+        .filter({ hasText: 'Scroll target' })
+        .first()
+        .click({ position: { x: 8, y: 36 } });
+      await wave().hover({ position: { x: 30, y: 30 } });
+      await page
+        .locator('.desktop-tx-range-controls')
+        .getByRole('button', { name: /Loop selection|循环选区/ })
+        .click();
+      await wheel(-100);
+      const loopingLeft = (await sample()).left;
+      await frames(160);
+      const loopingTime = await audio().evaluate((a: HTMLAudioElement) => a.currentTime);
+      expect(loopingTime).toBeGreaterThanOrEqual(10);
+      expect(loopingTime).toBeLessThan(12);
+      expect((await sample()).left).toBeCloseTo(loopingLeft, 0);
+      await wave().hover({ position: { x: 30, y: 30 } });
+      await page
+        .locator('.desktop-tx-range-controls')
+        .getByRole('button', { name: /Stop looping selection|关闭选区循环/ })
+        .click();
       await returnToPlayhead();
       for (const mode of [/^(Spectrogram|语谱)$/, /^(Split view|分屏)$/, /^(Waveform|波形)$/]) {
         await page.getByTestId('desktop-view').locator('summary').click();

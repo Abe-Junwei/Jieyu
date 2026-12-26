@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { callDesktopFixture as call } from '../../test/desktopLayerFixture';
 import { declareFixtureRoles } from '../../test/desktopConfiguredFixture';
 import { getManuscript, type Manuscript } from './manuscripts';
@@ -23,10 +23,8 @@ import type { Unit } from './units';
 import { diagnoseAlignmentRow } from '../../pages/desktopSourceAlignment';
 import { planSourceAlignment } from './sourceAlignmentPlan';
 
-const FLAG = 'VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED';
 const roots: string[] = [];
 afterEach(() => {
-  vi.unstubAllEnvs();
   resetDesktopSessions();
   for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
@@ -105,7 +103,6 @@ function frames(sessionId: string) {
 }
 
 it('rejects a stale selection after another source association changes the manuscript lifecycle', () => {
-  vi.stubEnv(FLAG, 'true');
   const f = fixture();
   const id = f.manuscript.id;
   const candidate = call(f.sessionId, 'manuscripts.attachMediaPreview', {
@@ -151,9 +148,6 @@ it('associates, saves and cancels a pending alignment without dropping interleav
       operationId,
     }) as Alignment;
   };
-  vi.stubEnv(FLAG, 'false');
-  expect(() => begin(f.manuscript.id, f.b.assetId, 'off')).toThrow('source alignment is disabled');
-  vi.stubEnv(FLAG, '1');
   putUnitTimeDraft(f.db, {
     unitId: f.unit.id,
     edge: 'start',
@@ -273,11 +267,9 @@ it('associates, saves and cancels a pending alignment without dropping interleav
   expect(save(1000, 1, 'align-save-same')).toMatchObject({ offsetMs: 1000, revision: 1 });
   expect(() => save(1000, 0, 'align-stale')).toThrow('source alignment revision is stale');
   expect(unitOf(f.sessionId, f.unit.id)).toMatchObject({ startMs: 100, endMs: 200 });
-  vi.stubEnv(FLAG, 'false');
-  expect(() => save(1200, 1, 'align-disabled')).toThrow('source alignment is disabled');
   expect(() =>
     call(f.sessionId, 'units.moveEdge', { unitId: f.unit.id, edge: 'end', time: 250 }),
-  ).toThrow('source alignment is disabled');
+  ).toThrow('manuscript source alignment is pending');
   const cancelled = call(f.sessionId, 'manuscripts.cancelSourceAlignment', {
     manuscriptId: f.manuscript.id,
     alignmentId: started.id,
@@ -310,9 +302,8 @@ it('associates, saves and cancels a pending alignment without dropping interleav
   expect(getManuscript(f.db, f.manuscript.id)?.assetId).toBe(f.a.assetId);
 });
 
-it('reopens, exchanges and rejects an unresolved pending target, then cancels with the flag off', () => {
+it('reopens, exchanges and rejects an unresolved pending target, then cancels', () => {
   const f = fixture();
-  vi.stubEnv(FLAG, '1');
   call(f.sessionId, 'units.updateText', { unitId: f.unit.id, text: 'during' });
   const current = getManuscript(f.db, f.manuscript.id);
   const started = call(f.sessionId, 'manuscripts.beginSourceAlignment', {
@@ -367,7 +358,6 @@ it('reopens, exchanges and rejects an unresolved pending target, then cancels wi
     .prepare('UPDATE manuscripts SET asset_id=? WHERE id=?')
     .run(f.b.assetId, f.manuscript.id);
   restored.close();
-  vi.stubEnv(FLAG, 'false');
   const again = openDesktopSession(f.folder, [f.folder]);
   const db = requireDesktopSession(again.sessionId).db;
   expect(db.prepare('SELECT offset_ms FROM manuscript_source_alignments').get()).toEqual({
@@ -390,7 +380,6 @@ it('reopens, exchanges and rejects an unresolved pending target, then cancels wi
 
 it('completes an in-range shift and undoes it without dropping text written while pending', () => {
   const f = fixture();
-  vi.stubEnv(FLAG, '1');
   const current = getManuscript(f.db, f.manuscript.id);
   const started = call(f.sessionId, 'manuscripts.beginSourceAlignment', {
     manuscriptId: f.manuscript.id,
@@ -468,7 +457,6 @@ it('completes an in-range shift and undoes it without dropping text written whil
 });
 
 function start(f: ReturnType<typeof fixture>): Alignment {
-  vi.stubEnv(FLAG, '1');
   return call(f.sessionId, 'manuscripts.beginSourceAlignment', {
     manuscriptId: f.manuscript.id,
     assetId: f.b.assetId,
@@ -596,7 +584,7 @@ it('cancel can restore original unavailable qualification', () => {
   ).not.toThrow();
 });
 
-it('rejects direct structural writes and flag-off body or playback without changing history', () => {
+it('rejects direct structural writes without changing history', () => {
   const f = fixture();
   start(f);
   call(f.sessionId, 'units.updateText', { unitId: f.unit.id, text: 'pending work' });
@@ -611,16 +599,7 @@ it('rejects direct structural writes and flag-off body or playback without chang
     }),
   ).toThrow('manuscript source alignment is pending');
   expect(frames(f.sessionId).map((frame) => frame.frameId)).toEqual(before);
-  vi.stubEnv(FLAG, 'false');
-  expect(() => call(f.sessionId, 'units.updateText', { unitId: f.unit.id, text: 'wrong' })).toThrow(
-    'source alignment is disabled',
-  );
   expect(unitOf(f.sessionId, f.unit.id).text).toBe('pending work');
-  bindDesktopMediaSession(f.sessionId);
-  expect(() => desktopMediaPlayUrl(f.sessionId, f.b.mediaId)).toThrow(
-    'source alignment is disabled',
-  );
-  expect(frames(f.sessionId).map((frame) => frame.frameId)).toEqual(before);
 });
 
 it('accepts the exact probed audio endpoint but rejects shorter endpoints on undo and redo', async () => {
@@ -778,10 +757,9 @@ it('allows a normal manuscript sharing the pending target to play with its own s
     assetId: f.b.assetId,
   }) as Manuscript;
   start(f);
-  vi.stubEnv(FLAG, 'false');
   bindDesktopMediaSession(f.sessionId);
-  expect(() => desktopMediaPlayUrl(f.sessionId, f.b.mediaId, false, f.manuscript.id)).toThrow(
-    'source alignment is disabled',
+  expect(desktopMediaPlayUrl(f.sessionId, f.b.mediaId, false, f.manuscript.id).url).toMatch(
+    /^jieyu-media:/,
   );
   expect(desktopMediaPlayUrl(f.sessionId, f.b.mediaId, false, normal.id).url).toMatch(
     /^jieyu-media:/,
@@ -934,7 +912,6 @@ it('retains multiple point identities and labels through complete, undo and redo
 
 it('reads the pending alignment back after it is stored', () => {
   const f = fixture();
-  vi.stubEnv(FLAG, '1');
   const current = getManuscript(f.db, f.manuscript.id);
   const begun = call(f.sessionId, 'manuscripts.beginSourceAlignment', {
     manuscriptId: f.manuscript.id,

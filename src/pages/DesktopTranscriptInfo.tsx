@@ -1,5 +1,4 @@
 import { useEffect, useState, type ComponentProps } from 'react';
-import { featureFlags } from '../ai/config/featureFlags';
 import { createDesktopClient, type AssetCatalogItem } from '../app/desktopProjectReadPageAccess';
 import { readOpenProjectSession } from '../desktop/openProjectSession';
 import { useToast } from '../contexts/ToastContext';
@@ -48,8 +47,6 @@ export function DesktopTranscriptInfo(props: ComponentProps<typeof DesktopMetada
       active = false;
     };
   }, [host, id, locale, sessionId, showToast, target]);
-  if (!featureFlags.desktopFieldworkPanelsEnabled || !featureFlags.desktopProjectAssetsV1Enabled)
-    return <DesktopMetadataDialog {...props} />;
   if (!target)
     return <DesktopMetadataDialog {...props} onSource={setTarget} returnToSource={returning} />;
   if (!item)

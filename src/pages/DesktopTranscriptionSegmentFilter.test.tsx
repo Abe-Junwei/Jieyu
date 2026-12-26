@@ -1,5 +1,4 @@
 /** @vitest-environment jsdom */
-import { featureFlags } from '../ai/config/featureFlags';
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -279,33 +278,27 @@ it('clears both note choices with Any and returns focus when the popover closes'
   expect(document.activeElement).toBe(trigger);
 });
 
-it('keeps speaker and recipient chips independent when the feature is enabled', () => {
-  const saved = featureFlags.desktopInterlocutorsEnabled;
-  try {
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: true });
-    function Panel() {
-      const [value, setValue] = useState<SegmentFilterCriteria>({ ...criteria, speakers: ['ada'] });
-      return (
-        <DesktopTranscriptionSegmentFilter
-          {...props({
-            criteria: value,
-            onCriteria: setValue,
-            recipientCounts: new Map([['ada', 2]]),
-          })}
-        />
-      );
-    }
-    render(<Panel />);
-    fireEvent.click(screen.getByRole('button', { name: '筛选' }));
-    const recipient = screen.getByRole('checkbox', { name: 'Ada2' });
-    fireEvent.click(recipient);
-    expect(recipient).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: '受话人 Ada' }));
-    expect(recipient).not.toBeChecked();
-    expect(screen.getByRole('button', { name: '说话人 Ada' })).toBeTruthy();
-  } finally {
-    Object.assign(featureFlags, { desktopInterlocutorsEnabled: saved });
+it('keeps speaker and recipient chips independent', () => {
+  function Panel() {
+    const [value, setValue] = useState<SegmentFilterCriteria>({ ...criteria, speakers: ['ada'] });
+    return (
+      <DesktopTranscriptionSegmentFilter
+        {...props({
+          criteria: value,
+          onCriteria: setValue,
+          recipientCounts: new Map([['ada', 2]]),
+        })}
+      />
+    );
   }
+  render(<Panel />);
+  fireEvent.click(screen.getByRole('button', { name: '筛选' }));
+  const recipient = screen.getByRole('checkbox', { name: 'Ada2' });
+  fireEvent.click(recipient);
+  expect(recipient).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '受话人 Ada' }));
+  expect(recipient).not.toBeChecked();
+  expect(screen.getByRole('button', { name: '说话人 Ada' })).toBeTruthy();
 });
 
 it('searches normalized person codes even when display names match', () => {

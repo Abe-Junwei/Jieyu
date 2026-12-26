@@ -48,13 +48,13 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
     hasRanges: input.layers.some((l) => l.units.some((u) => u.languageRanges?.length)),
   });
   const toast = useToast();
-  const { sessionId, manuscriptId, desktopCall, enabled } = input;
+  const { sessionId, manuscriptId, desktopCall } = input;
   useEffect(() => {
     setRequest(null);
   }, [sessionId, manuscriptId]);
   const queried = useQuery({
     queryKey: [...desktopQueryKeys.unitNotes(sessionId ?? '', manuscriptId), 'transcription'],
-    enabled: enabled && sessionId !== null && manuscriptId !== null && desktopCall !== undefined,
+    enabled: sessionId !== null && manuscriptId !== null && desktopCall !== undefined,
     staleTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
@@ -178,7 +178,6 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
               (go) => beforeMetadata(ids, go),
             )
           : [];
-      if (!enabled) return [...recordItem, ...languageItems];
       if (bodyLayerId === undefined) return [note];
       return [
         ...recordItem,
@@ -234,10 +233,10 @@ export function useDesktopTranscriptionMetadataController(input: Input) {
       const layer = index?.layer;
       const unit = index?.units.get(unitId);
       return {
-        ...(enabled && unit?.selfCertainty != null ? { selfCertainty: unit.selfCertainty } : {}),
+        ...(unit?.selfCertainty != null ? { selfCertainty: unit.selfCertainty } : {}),
         ...record.paint(unit, layer, beforeMetadata),
         ...languages.paint(unitId, textLayerId, unit?.languageRanges, beforeMetadata),
-        noteCount: enabled ? scoped(unitId, textLayerId).length : 0,
+        noteCount: scoped(unitId, textLayerId).length,
         onNoteClick: () => open(unitId, textLayerId, true),
       };
     },

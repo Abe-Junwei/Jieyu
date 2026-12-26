@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-24T14:02:33.123Z",
-  "aggregate": "9ee53ad10b438a2cf3ea38039582d33adbe85c2b548eb6350b526dac8d114798",
+  "aggregate": "ee8c526b2495d9db0a862acc7a6ef1f6ba99ef790cf9816ed5211a13b70907e7",
   "fileHashes": {
     "src/styles/ai-hub.css": "0416c21652ce93ad37a02264f323dfa9da120b6d5da0e4818bfc3934267c082c",
     "src/styles/ai-sidebar-entry.css": "32aa417a9e8594b2eebcd24f63c18f66dec3f88c0443c8bde7409e9a4f6596f7",
@@ -42,12 +42,12 @@
     "src/styles/pages/desktop-fieldwork-batch.css": "9d2da4ae75b4ecde963aed6da5c3ac74b00ef5a96aa0193a92f79de0080231bf",
     "src/styles/pages/desktop-fieldwork.css": "c4f30a2e95d53b982c721d23badc6239448e9e42c297b2a8f6d776a3c6964103",
     "src/styles/pages/desktop-help-updates.css": "7a5e9dedc1c0003055b600597a0472ff57cc8dc744fe71662d8391dda183e06c",
-    "src/styles/pages/desktop-language-directory.css": "106a20708de58849f7348b77f269b082d26ae110c05ee4087dea9ae1ccc7984e",
+    "src/styles/pages/desktop-language-directory.css": "d2f63df36cc15d0520dcfec8b551bf7c94494bc633b49ba06ea0754f2ad8e42d",
     "src/styles/pages/desktop-media-picker.css": "db1e6173b4a94cf99f4fc2402d92c350bf87d06f2bf99b53d41db9e6d84e7560",
     "src/styles/pages/desktop-media-qualification.css": "a5d511acc0a1a4dfd5c0ad56390a5c12b10da5a9b7c353a198b3e0673c8981f4",
     "src/styles/pages/desktop-operation-history.css": "52f9ce57468083a8fcb30dd8d1687dc3ed6279115278bebc1aa7fea569b7dfab",
     "src/styles/pages/desktop-page-header.css": "58069b3dbd9e628e61bc5d9ed788ab7127891c184f5a6c340c407472c6807813",
-    "src/styles/pages/desktop-paired-reading.css": "236cfaecab2fe51f06131dcbf753930ff9967a4a1ec88b085b9dd1fc201450ce",
+    "src/styles/pages/desktop-paired-reading.css": "c5c562febfc71c19d26edb868944a416125a96c69886fa971e534419849fb45a",
     "src/styles/pages/desktop-project-assets.css": "a35171ba769bd11404895138e093aabe86498c563ce375c64b6b933a84e6d1e2",
     "src/styles/pages/desktop-project-center.css": "cdf2ec3c5801c2ab884af73b3b8e5889c6b5b20eae1311dcad2a81f032c24820",
     "src/styles/pages/desktop-project-close.css": "4605a09bd8d70731f02c6d669b0a48c5ed897f09784a1520e22bb8c4ec96f5ab",

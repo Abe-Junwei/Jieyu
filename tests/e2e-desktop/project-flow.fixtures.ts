@@ -16,15 +16,10 @@ import {
 import type { UnitTextBasis } from '../../src/db/desktop/unitTextIdentity';
 import { assetEmbeddedImportSubmit } from './asset-flags';
 import { dashboardEnabled } from './desktop-flags';
-import { batchInterlocutorsEnabled } from './fieldwork-flags';
 type FlowWindow = Window & { jieyuDesktop: Required<DesktopReadHost> };
 const packagedApp = process.env.JIEYU_PACKAGED_APP;
 // Only the product home harness exposes the history entry.
-export const historyUiEnabled =
-  dashboardEnabled &&
-  !['false', '0'].includes(
-    (process.env.VITE_DESKTOP_OPERATION_HISTORY_V1_ENABLED ?? '').trim().toLowerCase(),
-  );
+export const historyUiEnabled = dashboardEnabled;
 export const userDataOf = new WeakMap<ElectronApplication, string>();
 export async function launch(
   name: string,
@@ -333,9 +328,16 @@ export async function prepareManuscriptForm(page: Page) {
 
 export async function expandContextPane(page: Page) {
   const toggle = page.locator('.app-left-rail-pane-toggle');
+  const context = page.locator('.desktop-tx-context');
   await expect(toggle).toBeVisible();
-  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect
+    .poll(async () => {
+      if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+      return (
+        (await toggle.getAttribute('aria-expanded')) === 'true' && (await context.isVisible())
+      );
+    })
+    .toBe(true);
 }
 
 /** Retired read-page tools stay on the test harness after Dashboard became home. */
@@ -356,7 +358,7 @@ async function expandInterlocutorMenu(page: Page, name: RegExp, depth: number) {
   const item = page.getByRole('menuitem', { name });
   await item.press('ArrowRight');
   await expect(item).toHaveAttribute('aria-expanded', 'true', { timeout: 5_000 });
-  if (batchInterlocutorsEnabled && depth === 0) {
+  if (depth === 0) {
     await expect(page.getByRole('menuitem', { name: /^(Speaker|说话人)$/ })).toBeVisible({
       timeout: 5_000,
     });
@@ -376,24 +378,14 @@ export async function openInterlocutorRole(page: Page, role: 'speaker' | 'addres
   const roleItem = page.getByRole('menuitem', {
     name: role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
   });
-  if (batchInterlocutorsEnabled) {
-    await roleItem.press('ArrowRight');
-    const picker = page.locator('.interlocutor-picker').last();
-    await expect(picker).toBeVisible({ timeout: 5_000 });
-    await expect(picker.getByRole('searchbox')).toBeFocused({ timeout: 5_000 });
-    return;
-  }
-  await expandInterlocutorMenu(
-    page,
-    role === 'speaker' ? /^(Speaker|说话人)$/ : /^(Addressee|受话人)$/,
-    1,
-  );
+  await roleItem.press('ArrowRight');
+  const picker = page.locator('.interlocutor-picker').last();
+  await expect(picker).toBeVisible({ timeout: 5_000 });
+  await expect(picker.getByRole('searchbox')).toBeFocused({ timeout: 5_000 });
 }
 
 export async function openInterlocutorAssignment(page: Page, role: 'speaker' | 'addressee') {
   await openInterlocutorRole(page, role);
-  if (batchInterlocutorsEnabled) return;
-  await expandInterlocutorMenu(page, /^(Assign|指派)$/, 2);
 }
 
 export function interlocutorPerson(page: Page, name: string | RegExp) {
@@ -401,7 +393,6 @@ export function interlocutorPerson(page: Page, name: string | RegExp) {
     typeof name === 'string'
       ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`)
       : new RegExp(name.source.replace(/\$$/, '(?:\\s|$)'), name.flags);
-  if (!batchInterlocutorsEnabled) return page.getByRole('menuitem', { name: label });
   const picker = page.locator('.interlocutor-picker').last();
   return picker
     .getByRole('menuitemradio', { name: label })
@@ -409,7 +400,6 @@ export function interlocutorPerson(page: Page, name: string | RegExp) {
 }
 
 export function interlocutorClear(page: Page, role: 'speaker' | 'addressee') {
-  if (!batchInterlocutorsEnabled) return page.getByRole('menuitem', { name: /^(Clear|清除)$/ });
   return page.locator('.interlocutor-picker').last().getByRole('menuitem', {
     name: role === 'speaker' ? /^(Clear speaker|清除说话人)$/ : /^(Clear addressees|清除受话人)$/,
   });

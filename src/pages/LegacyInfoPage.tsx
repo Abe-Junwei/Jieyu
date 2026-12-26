@@ -8,7 +8,6 @@ import {
 } from './DesktopProjectInfoPage';
 import { DesktopLanguageDirectory, type DirectoryContext } from './DesktopLanguageDirectory';
 import { FormActionBar } from '../components/ui/FormLayout';
-import { featureFlags } from '../ai/config/featureFlags';
 import { ProjectBasicInfo } from './ProjectBasicInfo';
 import { t, useLocale } from '../i18n';
 export function LegacyInfoPage({
@@ -19,7 +18,6 @@ export function LegacyInfoPage({
   setTab,
   formRoot,
   basic,
-  languages,
   custom,
   feedback,
   save,
@@ -31,7 +29,6 @@ export function LegacyInfoPage({
   setTab: (tab: ProjectInfoTab) => void;
   formRoot: RefObject<HTMLDivElement | null>;
   basic: ReactNode;
-  languages: ReactNode;
   custom: ReactNode;
   feedback: ReactNode;
   save: () => void;
@@ -46,11 +43,10 @@ export function LegacyInfoPage({
     disabled: model.busy || !loaded || !!model.conflict,
     onSave: save,
   };
-  const directory = featureFlags.desktopFieldworkPanelsEnabled;
   const [openSchemeDetail, setOpenSchemeDetail] = useState(false);
   const [selectedNode, selectNode] = useState('');
   const directoryPanel =
-    directory && tab !== 'basic' && tab !== 'custom' ? (
+    tab !== 'basic' && tab !== 'custom' ? (
       <DesktopLanguageDirectory
         key={model.historyVersion}
         {...{ host, sessionId, tab, model, selectedNode, selectNode }}
@@ -65,7 +61,7 @@ export function LegacyInfoPage({
     <DesktopProjectInfoPage
       root={formRoot}
       tab={tab}
-      directory={directory}
+      directory
       setTab={(next) => {
         if (model.recordOpen) return;
         setOpenSchemeDetail(false);
@@ -94,15 +90,13 @@ export function LegacyInfoPage({
       loaded={loaded}
       hasCustom={model.definitions.length > 0}
       sections={{
-        basic: directory ? (
+        basic: (
           <ProjectBasicInfo host={host} sessionId={sessionId} active={tab === 'basic'}>
             {basic}
           </ProjectBasicInfo>
-        ) : (
-          basic
         ),
         custom,
-        languages: directory ? tab === 'languages' && directoryPanel : languages,
+        languages: tab === 'languages' && directoryPanel,
         orthographies: tab === 'orthographies' && directoryPanel,
         distribution: tab === 'distribution' && directoryPanel,
         usage: tab === 'usage' && directoryPanel,

@@ -5,11 +5,10 @@ import { mkdirSync, renameSync } from 'node:fs';
 import { capturePanelThemes } from './panel-theme-capture';
 import { launch, stubFolderDialog } from './project-flow.fixtures';
 import { createParticipantProject } from './participant-project';
-import { projectInfoLayout, participantsEnabled } from './fieldwork-flags';
 import { assetImportedName, assetImportNameField, assetImportSubmit } from './asset-flags';
 import { dashboardEnabled } from './desktop-flags';
 
-if (dashboardEnabled && projectInfoLayout) {
+if (dashboardEnabled) {
   for (const locale of ['zh-CN', 'en-US'] as const)
     test(`Qing empty project artwork follows desktop state ${locale}`, async () => {
       const zh = locale === 'zh-CN';
@@ -194,35 +193,28 @@ if (dashboardEnabled && projectInfoLayout) {
         await scene('orthography');
         await capturePanelThemes(panel, 'qing-orthography');
         await chooseTab('people');
-        await scene('people', participantsEnabled ? 'people' : 'readonly');
-        if (participantsEnabled) {
-          await expect(
-            page
-              .locator('.participant-empty-detail')
-              .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true }),
-          ).toBeVisible();
-          await capturePanelThemes(panel, 'qing-people');
-          await win.evaluate((w) => w.setContentSize(740, 770));
-          await page.evaluate(() =>
-            document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
-          );
-          await expect(page.locator('.participant-empty-single')).toBeVisible();
-          await scene('people', 'people-narrow');
-          await capturePanelThemes(panel, 'qing-people-narrow');
-          await page
-            .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true })
-            .click();
-          await page.locator('.participant-content [data-form-command=cancel]').click();
-          await page.evaluate(() =>
-            document.documentElement.style.removeProperty('--ui-font-scale'),
-          );
-          await win.evaluate((w) => w.setContentSize(1420, 900));
-        } else {
-          await expect(
-            page.getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true }),
-          ).toHaveCount(0);
-          await capturePanelThemes(panel, 'qing-readonly');
-        }
+        await scene('people', 'people');
+        await expect(
+          page
+            .locator('.participant-empty-detail')
+            .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true }),
+        ).toBeVisible();
+        await capturePanelThemes(panel, 'qing-people');
+        await win.evaluate((w) => w.setContentSize(740, 770));
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty('--ui-font-scale', '1.4'),
+        );
+        await expect(page.locator('.participant-empty-single')).toBeVisible();
+        await scene('people', 'people-narrow');
+        await capturePanelThemes(panel, 'qing-people-narrow');
+        await page
+          .getByRole('button', { name: zh ? '新建参与者' : 'New participant', exact: true })
+          .click();
+        await page.locator('.participant-content [data-form-command=cancel]').click();
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty('--ui-font-scale'),
+        );
+        await win.evaluate((w) => w.setContentSize(1420, 900));
         await go('/lexicon');
         await scene('dictionary');
         await capturePanelThemes(panel, 'qing-dictionary');
@@ -244,13 +236,6 @@ if (dashboardEnabled && projectInfoLayout) {
         await scene('bridge');
         await capturePanelThemes(panel, 'qing-bridge');
         await go('/transcription');
-        if (
-          /^(0|false)$/i.test(process.env.VITE_DESKTOP_TRANSCRIPTION_UNTIMED_ENABLED?.trim() ?? '')
-        ) {
-          await scene('recording');
-          await capturePanelThemes(panel, 'qing-recording');
-          return;
-        }
         await scene('transcript', 'transcription');
         await capturePanelThemes(panel, 'qing-transcription');
         await page

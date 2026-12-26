@@ -1,6 +1,5 @@
-import { silentVideo } from './video-flags';
+
 import { capturePanelThemes } from './panel-theme-capture';
-import { fieldwork } from './fieldwork-flags';
 import type { MetadataSnapshot } from '../../src/db/desktop/metadataSnapshot';
 import { randomUUID, createHash } from 'node:crypto';
 import { test, expect, type Locator } from '@playwright/test';
@@ -16,16 +15,7 @@ import {
 } from './project-flow.fixtures';
 import type { AssetSnapshot } from '../../src/db/desktop/projectAssets';
 import { dashboardEnabled } from './desktop-flags';
-import {
-  assetImportedName,
-  assetImportFieldsEnabled,
-  assetImportNameField,
-  assetImportSubmit,
-  assetEmbeddedImportSubmit,
-  assetNamingEnabled,
-  assetReuseSubmit,
-  assetReusedNotice,
-} from './asset-flags';
+import { assetImportedName, assetImportNameField, assetImportSubmit, assetEmbeddedImportSubmit, assetReuseSubmit, assetReusedNotice } from './asset-flags';
 
 // Keep the default audit captures and opt into both palettes for filename reviews.
 async function captureFilenamePanel(panel: Locator, scope: string) {
@@ -72,13 +62,7 @@ const silentVideoFixture = Buffer.from(
 
 for (const locale of ['en-US', 'zh-CN'] as const)
   test(`1d2 asset library UI import duplicate edit preview and reopen ${locale}`, async () => {
-    test.skip(
-      !dashboardEnabled ||
-        ['0', 'false'].includes(
-          process.env.VITE_DESKTOP_PROJECT_ASSETS_V1_ENABLED?.trim().toLowerCase() ?? '',
-        ),
-      'Requires the project home harness and the asset UI',
-    );
+    test.skip(!dashboardEnabled, 'Requires the project home harness and the asset UI');
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;
     if (!seed) throw new Error('project seed missing');
     const root = mkdtempSync(join(tmpdir(), 'jieyu-assets-ui-flow-')),
@@ -237,7 +221,7 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       const plateName = assetImportedName('Synthetic plate', '.png');
       const independentName = assetImportedName('Independent provenance', '.png');
       const documentName = assetImportedName('Synthetic document', '.txt');
-      const reviewedName = assetNamingEnabled ? 'Reviewed plate.png' : 'Reviewed plate';
+      const reviewedName = 'Reviewed plate.png';
       if (process.env.JIEYU_PANEL_THEME_AUDIT === '1') {
         await app.evaluate((main) => {
           const dialog = (main as unknown as { dialog: { showOpenDialog: () => Promise<unknown> } })
@@ -285,10 +269,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.evaluate(() => document.documentElement.style.removeProperty('--ui-font-scale'));
       await capturePanelThemes(dialog, 'asset-import-fields');
       await dialog.getByRole('textbox', { name: assetImportNameField }).fill('Synthetic plate');
-      if (assetImportFieldsEnabled) {
-        await dialog.getByText(/^(Basic information|基本信息)$/).click();
-        await dialog.getByText(/^(License and access|许可与访问)$/).click();
-      }
+      await dialog.getByText(/^(Basic information|基本信息)$/).click();
+      await dialog.getByText(/^(License and access|许可与访问)$/).click();
       await dialog
         .getByRole('textbox', { name: /^(Source \(optional\)|来源（可选）)$/ })
         .fill('Synthetic field visit');
@@ -312,16 +294,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       expect(original.source_text).toBe('Synthetic field visit');
       expect(original.access_text).toBeNull();
       dialog = await importFile();
-      if (assetImportFieldsEnabled) {
-        await expect(
-          dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
-        ).not.toBeChecked();
-        await expect(dialog.getByRole('button', { name: saveImport })).toBeDisabled();
-        await dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }).check();
-      } else
-        await expect(
-          dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
-        ).toBeChecked();
+      await expect(
+  dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }),
+).not.toBeChecked();
+      await expect(dialog.getByRole('button', { name: saveImport })).toBeDisabled();
+      await dialog.getByRole('radio', { name: /^(Reuse existing asset|复用已有资料)/ }).check();
       await dialog.getByRole('button', { name: assetReuseSubmit }).click();
       await expect(dialog).toHaveCount(0);
       expect(
@@ -462,13 +439,11 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await info
         .getByRole('textbox', { name: /^(File name \(required\)|文件名（必填）)$/ })
         .fill('Reviewed plate');
-      if (fieldwork) {
-        const access = info.locator('#asset-accessText');
-        await expect(access).toBeHidden();
-        await access.locator('xpath=ancestor::details').locator('summary').press('Enter');
-        await expect(access).toBeVisible();
-        await expect(info.locator('#asset-licenseText')).toHaveValue('Research example');
-      }
+      const access = info.locator('#asset-accessText');
+      await expect(access).toBeHidden();
+      await access.locator('xpath=ancestor::details').locator('summary').press('Enter');
+      await expect(access).toBeVisible();
+      await expect(info.locator('#asset-licenseText')).toHaveValue('Research example');
       await info
         .getByRole('textbox', { name: /^(Access restriction \(optional\)|访问限制（可选）)$/ })
         .fill('Project only');
@@ -495,10 +470,8 @@ for (const locale of ['en-US', 'zh-CN'] as const)
         .getByRole('button', { name: /^(Asset information|资料信息)$/ })
         .click();
       await expect(info).toBeVisible();
-      if (fieldwork) {
-        await expect(info.locator('#asset-accessText')).toBeVisible();
-        await expect(info.locator('#asset-accessText')).toHaveValue('Project only');
-      }
+      await expect(info.locator('#asset-accessText')).toBeVisible();
+      await expect(info.locator('#asset-accessText')).toHaveValue('Project only');
       const bounds = await info.boundingBox();
       expect(bounds!.height).toBeLessThanOrEqual(640 * 0.85 + 1);
       await expect(
@@ -560,19 +533,17 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await page.getByRole('button', { name: documentName, exact: true }).click();
       const documentPreview = page.getByRole('dialog', { name: /^(Preview asset|预览资料)$/ });
       await capturePanelThemes(documentPreview, 'asset-document-preview');
-      if (fieldwork) {
-        await documentPreview
-          .getByRole('button', { name: /^(Asset information|资料信息)$/ })
-          .click();
-        const otherInfo = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
-        const otherAccess = otherInfo.locator('#asset-accessText');
-        await expect(otherAccess).toBeVisible();
-        await expect(otherAccess).toHaveValue('');
-        await expect(otherInfo.locator('#asset-description')).toBeHidden();
-        await otherInfo.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
-        await expect(otherInfo).toHaveCount(0);
-        await page.getByRole('button', { name: documentName, exact: true }).click();
-      }
+      await documentPreview
+        .getByRole('button', { name: /^(Asset information|资料信息)$/ })
+        .click();
+      const otherInfo = page.getByRole('dialog', { name: /^(Asset information|资料信息)$/ });
+      const otherAccess = otherInfo.locator('#asset-accessText');
+      await expect(otherAccess).toBeVisible();
+      await expect(otherAccess).toHaveValue('');
+      await expect(otherInfo.locator('#asset-description')).toBeHidden();
+      await otherInfo.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
+      await expect(otherInfo).toHaveCount(0);
+      await page.getByRole('button', { name: documentName, exact: true }).click();
       await expect(
         documentPreview.getByText(
           /^(This file type has no embedded preview\.|此文件类型不支持内嵌预览)/,
@@ -799,59 +770,57 @@ test('project assets filters and plays an imported silent video after reopening'
     ).toBeVisible();
     let chosen = '',
       original = '';
-    if (fieldwork) {
-      const session = await chosenSessionId(app);
-      const { id } = await desktopCall<{ id: string }>(page, session, 'project.get', {});
-      const current = await desktopCall<MetadataSnapshot>(page, session, 'project.metadata.get', {
+    const session = await chosenSessionId(app);
+    const { id } = await desktopCall<{ id: string }>(page, session, 'project.get', {});
+    const current = await desktopCall<MetadataSnapshot>(page, session, 'project.metadata.get', {
+      id,
+    });
+    const draftId = randomUUID();
+    const result = await desktopCall<MetadataSnapshot>(page, session, 'project.metadata.update', {
+      id,
+      expectedRevision: current.revision,
+      operationId: randomUUID(),
+      patch: {
+        objectLanguages: [
+          ...current.objectLanguages,
+          { languageId: draftId, orthographyId: null },
+        ],
+        workingLanguages: current.workingLanguages,
+        newLanguages: [
+          { draftId, definition: { name: { und: 'Valley / Field' }, sourceType: 'user-custom' } },
+        ],
+      },
+    });
+    chosen = result.objectLanguages.at(-1)!.languageId;
+    await page.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
+    await page.getByRole('button', { name: 'Asset information', exact: true }).click();
+    const info = page.getByRole('dialog', { name: 'Asset information' });
+    const languages = info.locator('[data-asset-language-fields]');
+    original = current.objectLanguages[0]!.languageId;
+    const addLanguage = info.getByRole('button', { name: 'Select project languages' });
+    await addLanguage.click();
+    const picker = page.getByRole('dialog', { name: 'Select project languages' });
+    const choices = picker.getByRole('checkbox');
+    for (const id of [original, chosen]) {
+      const index = await choices.evaluateAll(
+        (nodes, wanted) => nodes.findIndex((n) => (n as HTMLInputElement).value === wanted),
         id,
-      });
-      const draftId = randomUUID();
-      const result = await desktopCall<MetadataSnapshot>(page, session, 'project.metadata.update', {
-        id,
-        expectedRevision: current.revision,
-        operationId: randomUUID(),
-        patch: {
-          objectLanguages: [
-            ...current.objectLanguages,
-            { languageId: draftId, orthographyId: null },
-          ],
-          workingLanguages: current.workingLanguages,
-          newLanguages: [
-            { draftId, definition: { name: { und: 'Valley / Field' }, sourceType: 'user-custom' } },
-          ],
-        },
-      });
-      chosen = result.objectLanguages.at(-1)!.languageId;
-      await page.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
-      await page.getByRole('button', { name: 'Asset information', exact: true }).click();
-      const info = page.getByRole('dialog', { name: 'Asset information' });
-      const languages = info.locator('[data-asset-language-fields]');
-      original = current.objectLanguages[0]!.languageId;
-      const addLanguage = info.getByRole('button', { name: 'Select project languages' });
-      await addLanguage.click();
-      const picker = page.getByRole('dialog', { name: 'Select project languages' });
-      const choices = picker.getByRole('checkbox');
-      for (const id of [original, chosen]) {
-        const index = await choices.evaluateAll(
-          (nodes, wanted) => nodes.findIndex((n) => (n as HTMLInputElement).value === wanted),
-          id,
-        );
-        expect(index).toBeGreaterThanOrEqual(0);
-        await choices.nth(index).check();
-      }
-      await picker.getByRole('button', { name: 'Confirm' }).click();
-      const tags = languages.locator('.token-item');
-      await expect(tags).toHaveCount(2);
-      const bound = tags.filter({ hasText: 'Valley / Field' });
-      await expect(bound).toHaveAttribute('data-language-id', chosen);
-      await expect(info.getByRole('heading', { name: 'Languages' })).toHaveCount(0);
-      await expect(languages.getByRole('searchbox')).toHaveCount(0);
-      await expect(languages.getByRole('combobox', { name: /Orthograph/ })).toHaveCount(0);
-      await addLanguage.focus();
-      await capturePanelThemes(info, 'media-language-video');
-      await info.getByRole('button', { name: 'Save', exact: true }).click();
-      await expect(info).toHaveCount(0);
+      );
+      expect(index).toBeGreaterThanOrEqual(0);
+      await choices.nth(index).check();
     }
+    await picker.getByRole('button', { name: 'Confirm' }).click();
+    const tags = languages.locator('.token-item');
+    await expect(tags).toHaveCount(2);
+    const bound = tags.filter({ hasText: 'Valley / Field' });
+    await expect(bound).toHaveAttribute('data-language-id', chosen);
+    await expect(info.getByRole('heading', { name: 'Languages' })).toHaveCount(0);
+    await expect(languages.getByRole('searchbox')).toHaveCount(0);
+    await expect(languages.getByRole('combobox', { name: /Orthograph/ })).toHaveCount(0);
+    await addLanguage.focus();
+    await capturePanelThemes(info, 'media-language-video');
+    await info.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(info).toHaveCount(0);
     await app.close();
     app = await launch('video-preview-reopen', profile);
     const reopened = await app.firstWindow();
@@ -860,27 +829,25 @@ test('project assets filters and plays an imported silent video after reopening'
     await filter.selectOption('video');
     await expect(reopened.locator('.desktop-asset-item')).toHaveCount(1);
     await reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
-    if (fieldwork) {
-      await reopened.getByRole('button', { name: 'Asset information', exact: true }).click();
-      const info = reopened.getByRole('dialog', { name: 'Asset information' });
-      const restored = info.locator('[data-asset-language-fields] .token-item');
-      await expect(restored.filter({ hasText: 'Valley / Field' })).toHaveAttribute(
-        'data-language-id',
-        chosen,
-      );
-      await expect(restored).toHaveCount(2);
-      expect(
-        await restored.evaluateAll((nodes) =>
-          nodes.map((n) => n.getAttribute('data-language-id')).sort(),
-        ),
-      ).toEqual([original, chosen].sort());
-      await expect(
-        info.locator('[data-asset-language-fields]').getByRole('combobox', { name: /Orthograph/ }),
-      ).toHaveCount(0);
-      await info.getByRole('button', { name: 'Cancel', exact: true }).click();
-      if (!(await reopened.getByRole('dialog', { name: 'Video preview' }).isVisible()))
-        await reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
-    }
+    await reopened.getByRole('button', { name: 'Asset information', exact: true }).click();
+    const reopenedInfo = reopened.getByRole('dialog', { name: 'Asset information' });
+    const restored = reopenedInfo.locator('[data-asset-language-fields] .token-item');
+    await expect(restored.filter({ hasText: 'Valley / Field' })).toHaveAttribute(
+      'data-language-id',
+      chosen,
+    );
+    await expect(restored).toHaveCount(2);
+    expect(
+      await restored.evaluateAll((nodes) =>
+        nodes.map((n) => n.getAttribute('data-language-id')).sort(),
+      ),
+    ).toEqual([original, chosen].sort());
+    await expect(
+      reopenedInfo.locator('[data-asset-language-fields]').getByRole('combobox', { name: /Orthograph/ }),
+    ).toHaveCount(0);
+    await reopenedInfo.getByRole('button', { name: 'Cancel', exact: true }).click();
+    if (!(await reopened.getByRole('dialog', { name: 'Video preview' }).isVisible()))
+      await reopened.getByRole('button', { name: 'Silent field clip.webm', exact: true }).click();
     const dialog = reopened.getByRole('dialog', { name: 'Video preview' });
     const video = dialog.locator('video');
     await expect(dialog.getByText(/0:02.*64 × 36/)).toBeVisible();
@@ -888,7 +855,7 @@ test('project assets filters and plays an imported silent video after reopening'
     await expect(dialog.locator('.dialog-footer')).toHaveCSS('border-top-width', '1px');
     await expect(
       dialog.getByRole('button', { name: 'Create manuscript from this asset…' }),
-    ).toHaveCount(silentVideo ? 1 : 0);
+    ).toHaveCount(1);
     await video.evaluate((element: HTMLVideoElement) => {
       element.muted = true;
       return element.play();
@@ -913,7 +880,7 @@ test('project assets filters and plays an imported silent video after reopening'
 
 test('silent video transcript saves and reopens from both creation entries', async () => {
   test.skip(
-    !silentVideo || !dashboardEnabled,
+    !dashboardEnabled,
     'requires video annotation and the project home harness',
   );
   const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER;

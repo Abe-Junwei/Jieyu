@@ -2,18 +2,16 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { callDesktopFixture } from '../../test/desktopLayerFixture';
 import { openDesktopSession, requireDesktopSession, resetDesktopSessions } from './projectSession';
 import { getManuscript, type Manuscript } from './manuscripts';
 import type { SourceAlignment, SourceAlignmentPreview } from './manuscriptSourceAlignment';
 import type { Unit } from './units';
 
-const FLAG = 'VITE_DESKTOP_SOURCE_ALIGNMENT_V1_ENABLED';
 const dirs: string[] = [];
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   resetDesktopSessions();
   while (dirs.length > 0) rmSync(dirs.pop()!, { recursive: true, force: true });
 });
@@ -44,7 +42,6 @@ function addAudio(
 }
 
 function setupFixture(origDuration = 620, targetDuration = 10) {
-  vi.stubEnv(FLAG, '1');
   const folder = mkdtempSync(join(tmpdir(), 'jieyu-source-align-p3-'));
   dirs.push(folder);
   const sessionId = openDesktopSession(folder, [folder]).sessionId;
@@ -499,39 +496,5 @@ describe('source alignment P3 completion preview, transaction, undo/redo, and re
 
     call(f.sessionId, 'units.redo', { manuscriptId: f.manuscript.id });
     expect(unitOf(f.sessionId, u.id)?.sourceRangeReviewRequired).toBe(false);
-  });
-
-  it('rejects range-review clearing while the feature flag is off', () => {
-    const f = setupFixture(20, 10);
-    const u = call<Unit>(f.sessionId, 'units.create', {
-      layerId: f.parentLayer.id,
-      startMs: 0,
-      endMs: 12_000,
-      text: 'clip me',
-    });
-    const align = call<SourceAlignment>(f.sessionId, 'manuscripts.beginSourceAlignment', {
-      manuscriptId: f.manuscript.id,
-      assetId: f.target.assetId,
-      expectedLifecycle: f.manuscript.lifecycleGeneration,
-      operationId: 'begin-off',
-    });
-    const preview = call<SourceAlignmentPreview>(
-      f.sessionId,
-      'manuscripts.previewSourceAlignmentCompletion',
-      { manuscriptId: f.manuscript.id, alignmentId: align.id, expectedRevision: 0 },
-    );
-    call(f.sessionId, 'manuscripts.completeSourceAlignment', {
-      manuscriptId: f.manuscript.id,
-      alignmentId: align.id,
-      expectedRevision: 0,
-      confirmedDigest: preview.previewDigest,
-      backup: { state: 'not-required' },
-      operationId: 'complete-off',
-    });
-    vi.stubEnv(FLAG, 'false');
-    expect(() =>
-      call(f.sessionId, 'units.clearSourceRangeReview', { unitId: u.id, operationId: 'clear-off' }),
-    ).toThrow('source alignment is disabled');
-    expect(unitOf(f.sessionId, u.id)?.sourceRangeReviewRequired).toBe(true);
   });
 });

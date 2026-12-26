@@ -1,7 +1,6 @@
 import { expectInlineChoices } from './inline-choice-layout';
 import { expectFormType, expectMaterialType } from './form-typography';
 import { capturePanelThemes, expectPanelFocus } from './panel-theme-capture';
-import { fieldwork, participantsEnabled } from './fieldwork-flags';
 import { interruptSave, type IpcHost } from './fieldwork-interrupt';
 import { expect, test, type ElectronApplication } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -17,7 +16,6 @@ import {
   restoreStartupSession,
   stubFolderDialog,
 } from './project-flow.fixtures';
-import { assetNamingEnabled } from './asset-flags';
 import { dashboardEnabled } from './desktop-flags';
 
 type Held = { releaseSource?: () => void };
@@ -44,7 +42,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       !dashboardEnabled,
       'Requires the dashboard harness',
     );
-    test.skip(!fieldwork, 'Fieldwork UI is off');
+
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-fieldwork-'));
     const folder = join(root, 'project');
@@ -77,7 +75,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const read = () =>
         desktopCall<MetadataSnapshot>(page, session, 'manuscripts.metadata.get', { id });
       // Seed through the public API before opening an editor without roster controls.
-      const hidden = !participantsEnabled;
+      const hidden = false;
       if (hidden) {
         const { id: personId } = await desktopCall<{ id: string }>(
           page,
@@ -386,13 +384,10 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(notes).toHaveValue(longNote);
       await expect(dialog.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await view.click();
-      const splitName = assetNamingEnabled;
       const sourceName = other.source!.displayName;
-      const editableName = splitName
-        ? sourceName.slice(0, sourceName.lastIndexOf('.'))
-        : sourceName;
+      const editableName = sourceName.slice(0, sourceName.lastIndexOf('.'));
       await expect(asset.locator('#asset-displayName')).toHaveValue(editableName);
-      if (splitName) await expect(asset.locator('#asset-suffix')).toHaveText('.wav');
+      await expect(asset.locator('#asset-suffix')).toHaveText('.wav');
       const captureDate = asset.locator('#capture-startDate');
       await expect(asset.locator('#asset-description')).toBeHidden();
       const captureGroup = captureDate.locator('xpath=ancestor::details');
@@ -497,7 +492,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await asset.locator('#capture-longitude').fill('-0.0000005');
       // Check the full panel under normal motion after the reduced-motion checks above.
       await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
-      const rosterEnabled = locale === 'en-US' && participantsEnabled;
+      const rosterEnabled = locale === 'en-US';
       const roster = (scope: typeof asset) => scope.locator('.metadata-groups');
       const checkActions = async (fields: typeof asset) => {
         const rows = fields.locator('.material-person .form-list-row:visible');
@@ -726,7 +721,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(restored.locator('time')).toHaveAttribute('datetime', initial.createdAt!);
       await restored.getByRole('button', { name: /^(View source material|查看来源资料)$/ }).click();
       await expect(reopened.locator('#asset-displayName')).toHaveValue(editableName);
-      if (splitName) await expect(reopened.locator('#asset-suffix')).toHaveText('.wav');
+      await expect(reopened.locator('#asset-suffix')).toHaveText('.wav');
       const restoredDate = reopened.locator('#capture-startDate');
       await expect(restoredDate).toHaveValue('1996-02-29');
       await expect(restoredDate).toBeHidden();

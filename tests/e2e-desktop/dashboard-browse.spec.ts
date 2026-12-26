@@ -1,6 +1,5 @@
 import { checkControlEdges } from './control-edges';
 import { capturePanelThemes } from './panel-theme-capture';
-import { tabbed } from './fieldwork-flags';
 import { test, expect } from '@playwright/test';
 import { cpSync, mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -218,33 +217,31 @@ test('1d-1 Dashboard browse cards list search and stable manuscript opening', as
     await expect(page.locator('.dashboard-pane-backdrop')).toHaveCount(0, { timeout: 3000 });
     await expect(projectInfo).toHaveAttribute('aria-current', 'page');
     await expect(
-      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+      page.getByRole('region', { name: 'Project details', exact: true }),
     ).toBeVisible();
     await page
-      .getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true })
-      .getByRole('button', { name: tabbed ? 'Close' : 'Cancel', exact: true })
+      .getByRole('region', { name: 'Project details', exact: true })
+      .getByRole('button', { name: 'Close', exact: true })
       .click();
     await expect(
-      page.getByRole(tabbed ? 'region' : 'dialog', { name: 'Project details', exact: true }),
+      page.getByRole('region', { name: 'Project details', exact: true }),
     ).toHaveCount(0);
     await expect(projectInfo).toBeFocused();
     await expect(projectInfo).not.toHaveAttribute('aria-current', 'page');
     await expect(overview).toHaveAttribute('aria-current', 'page');
-    if (tabbed) {
-      await projectInfo.click();
-      const name = page.locator('#metadata-name');
-      await name.fill('Unsaved draft');
-      await overview.click();
-      const prompt = page.getByRole('dialog');
-      await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
-      await expect(name).toHaveValue('Unsaved draft');
-      await expect(projectInfo).toHaveAttribute('aria-current', 'page');
-      await overview.click();
-      await prompt.getByRole('button', { name: 'Discard changes', exact: true }).click();
-      await expect(overview).toHaveAttribute('aria-current', 'page');
-      await expect(overview).toBeFocused();
-      await expect(page.locator('.dashboard-items')).toBeVisible();
-    }
+    await projectInfo.click();
+    const name = page.locator('#metadata-name');
+    await name.fill('Unsaved draft');
+    await overview.click();
+    const prompt = page.getByRole('dialog');
+    await prompt.getByRole('button', { name: 'Keep editing', exact: true }).click();
+    await expect(name).toHaveValue('Unsaved draft');
+    await expect(projectInfo).toHaveAttribute('aria-current', 'page');
+    await overview.click();
+    await prompt.getByRole('button', { name: 'Discard changes', exact: true }).click();
+    await expect(overview).toHaveAttribute('aria-current', 'page');
+    await expect(overview).toBeFocused();
+    await expect(page.locator('.dashboard-items')).toBeVisible();
     await toggle.click();
     await expect(page.locator('.app-side-pane[role="dialog"]')).toBeVisible();
     await page.keyboard.press('Escape');

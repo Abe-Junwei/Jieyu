@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { subscribeDesktopDomainEvents } from '../desktop/desktopDomainEvents';
 import type { AssignmentSpeaker } from '../desktop/speakerAssignmentBasis';
-import { featureFlags } from '../ai/config/featureFlags';
 
 type Person = AssignmentSpeaker & {
   name: string;
@@ -24,7 +23,7 @@ export function useDesktopSpeakerRoster(sessionId: string | null, manuscriptId: 
   const speakers = result ?? emptyRoster;
   const [rosterRevision, refreshRoster] = useState(0);
   useEffect(() => {
-    if (!featureFlags.desktopInterlocutorsEnabled || !sessionId) return;
+    if (!sessionId) return;
     return subscribeDesktopDomainEvents((event) => {
       if (
         event.sessionId === sessionId &&
@@ -64,7 +63,8 @@ export function visibleRoster(listed: Person[]) {
       manuscriptLastUsed,
     }) => ({
       id,
-      ...(featureFlags.desktopInterlocutorsEnabled ? { code, menuName: name } : {}),
+      ...(code !== undefined ? { code } : {}),
+      menuName: name,
       ...(searchName ? { searchName } : {}),
       ...(manuscriptLastUsed !== undefined ? { manuscriptLastUsed } : {}),
       name: duplicate.has(name) && code ? name + ' · ' + code : name,

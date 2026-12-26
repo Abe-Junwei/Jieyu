@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import type { BatchRead, BatchKind } from '../../src/db/desktop/fieldworkBatchTypes';
 import type { historyState } from '../../src/db/desktop/sessionHistory';
 import { capturePanelThemes } from './panel-theme-capture';
-import { fieldwork, participantsEnabled } from './fieldwork-flags';
 import { setFontScale } from './participant-layout';
 import { dashboardEnabled } from './desktop-flags';
 import {
@@ -20,7 +19,7 @@ import {
   stubFolderDialog,
 } from './project-flow.fixtures';
 
-if (dashboardEnabled && fieldwork && participantsEnabled)
+if (dashboardEnabled)
   for (const locale of ['zh-CN', 'en-US'] as const) {
     test('fieldwork batch selection, conflict, replay and reopen ' + locale, async () => {
       const root = mkdtempSync(join(tmpdir(), 'jieyu-batch-'));

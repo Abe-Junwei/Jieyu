@@ -1,6 +1,5 @@
 import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { SaveOutcomeToast } from '../components/desktop/SaveOutcomeToast';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopMediaQualification } from './DesktopMediaQualification';
 import { DesktopMediaPicker } from './DesktopMediaPicker';
 import { DesktopAssetChecking } from './DesktopAssetChecking';
@@ -224,10 +223,7 @@ export function DesktopManuscriptCreationDialog({
                         !filter.visible(entry.language.draftId)
                       )
                         return null;
-                      if (
-                        featureFlags.desktopFieldworkPanelsEnabled &&
-                        model.allowed[role].length === 1
-                      )
+                      if (model.allowed[role].length === 1)
                         return (
                           <div
                             key={entry.language.draftId}

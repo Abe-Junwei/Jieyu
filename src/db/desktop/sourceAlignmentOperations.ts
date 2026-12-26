@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { clearsHistory, desktopOperations, type DesktopOperations } from './operationContract';
 import { sourceEditScopes } from './historyInvalidation';
-import { rejectDisabledSourceEdit, rejectPendingSourceEdit } from './sourceAlignmentGuard';
+import { rejectPendingSourceEdit } from './sourceAlignmentGuard';
 
 /** Run before an operation can invalidate history, including scoped and legacy entry points. */
 export function assertSourceAlignmentOperation(
@@ -20,7 +20,6 @@ export function assertSourceAlignmentOperation(
   for (const scope of scopes) {
     if (!scope.startsWith('manuscript/')) continue;
     const id = scope.slice(11);
-    rejectDisabledSourceEdit(db, id);
     if (
       method.startsWith('layers.') &&
       (clearsHistory(desktopOperations[method].undo) ||

@@ -21,7 +21,6 @@ import { DesktopWaveControlFace } from './DesktopWaveControlFace';
 import { JieyuIcon } from '../components/ui/JieyuIcon';
 import { t, tf, useLocale, type Locale } from '../i18n';
 import { JIEYU_ICON_INLINE, JIEYU_ICON_WAVE } from '../utils/jieyuIcon';
-import { featureFlags } from '../ai/config/featureFlags';
 import { useDesktopTranscriptionAutoSegmentController } from './useDesktopTranscriptionAutoSegmentController';
 import {
   timelineZoomPercentFromSlider,
@@ -321,14 +320,12 @@ export function DesktopPlaybackControls({
   videoOnly?: boolean;
 }) {
   if (!hasMedia)
-    return history ||
-      (featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId) ? (
+    return history || read.model?.manuscriptId ? (
       <div className="desktop-tx-bar" data-testid="desktop-playback-bar">
-        {featureFlags.desktopTranscriptionUntimedEnabled && read.model?.manuscriptId && actions}
+        {read.model?.manuscriptId && actions}
         {history}
       </div>
     ) : null;
-  const fixedSeek = playback.scopedControls && featureFlags.desktopReplayHotkeysV1Enabled;
   const seekLabel = (action: 'replayBack' | 'seekForward') => {
     const label = t(
       locale,
@@ -362,56 +359,28 @@ export function DesktopPlaybackControls({
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={
-          fixedSeek ? seekLabel('replayBack') : t(locale, 'transcription.wave.toolbar.rewind10')
-        }
+        label={seekLabel('replayBack')}
         disabled={!playback.isReady}
-        onClick={fixedSeek ? playback.replay?.replayBack : () => playback.seekBySeconds(-10)}
+        onClick={playback.replay?.replayBack}
       >
-        <JieyuIcon
-          name={fixedSeek ? 'Rewind' : 'SkipBack'}
-          aria-hidden
-          className={JIEYU_ICON_WAVE}
-        />
+        <JieyuIcon name="Rewind" aria-hidden className={JIEYU_ICON_WAVE} />
       </IconTipButton>
       <IconTipButton
         className="desktop-tx-icon"
-        label={
-          fixedSeek ? seekLabel('seekForward') : t(locale, 'transcription.wave.toolbar.forward10')
-        }
+        label={seekLabel('seekForward')}
         disabled={!playback.isReady}
-        onClick={fixedSeek ? playback.replay?.seekForward : () => playback.seekBySeconds(10)}
+        onClick={playback.replay?.seekForward}
       >
-        <JieyuIcon
-          name={fixedSeek ? 'FastForward' : 'SkipForward'}
-          aria-hidden
-          className={JIEYU_ICON_WAVE}
-        />
+        <JieyuIcon name="FastForward" aria-hidden className={JIEYU_ICON_WAVE} />
       </IconTipButton>
       <DesktopRateControl
         locale={locale}
         disabled={noAudio}
         rate={playback.playbackRate}
         onChange={playback.setPlaybackRate}
-        defaultRate={playback.scopedControls ? playback.defaultRate : undefined}
-        onSaveDefault={playback.scopedControls ? playback.saveDefaultRate : undefined}
+        defaultRate={playback.defaultRate}
+        onSaveDefault={playback.saveDefaultRate}
       />
-      {!playback.scopedControls && (
-        <IconTipButton
-          className="desktop-tx-icon"
-          disabled={noAudio}
-          aria-pressed={playback.loop}
-          label={t(
-            locale,
-            playback.loop
-              ? 'transcription.wave.toolbar.globalLoopOff'
-              : 'transcription.wave.toolbar.globalLoopOn',
-          )}
-          onClick={() => playback.setLoop(!playback.loop)}
-        >
-          <JieyuIcon name="Repeat" aria-hidden className={JIEYU_ICON_WAVE} />
-        </IconTipButton>
-      )}
       {!videoOnly && (
         <label className="desktop-tx-volume">
           <JieyuIcon name="Volume2" aria-hidden className={JIEYU_ICON_WAVE} />
@@ -455,7 +424,7 @@ export function DesktopPlaybackControls({
           <JieyuIcon name="Rows3" aria-hidden className={JIEYU_ICON_INLINE} />
         </IconTipButton>
       )}
-      {featureFlags.desktopTranscriptionAutoSegmentEnabled && !noAudio && !videoOnly ? (
+      {!noAudio && !videoOnly ? (
         <DesktopAutoSegmentButton read={read} desktopCall={desktopCall} playback={playback} />
       ) : null}
       {actions}

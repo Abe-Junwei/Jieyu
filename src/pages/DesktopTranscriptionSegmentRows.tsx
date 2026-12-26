@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { SelfCertaintyIcon } from '../components/SelfCertaintyIcon';
 import { NoteDocumentIcon } from '../components/NoteDocumentIcon';
@@ -188,7 +187,7 @@ function SegmentPreview(props: {
         </dd>
         <dt>{t(props.locale, 'app.desktopTranscription.segmentSpeaker')}</dt>
         <dd>{props.speaker}</dd>
-        {featureFlags.desktopInterlocutorsEnabled && (
+        {
           <>
             <dt>{t(props.locale, 'workspace.annotation.addressee')}</dt>
             <dd>
@@ -206,11 +205,9 @@ function SegmentPreview(props: {
                   t(props.locale, 'app.interlocutorFilter.blank')}
             </dd>
           </>
-        )}
+        }
       </dl>
-      {featureFlags.desktopInterlocutorsEnabled && props.row.parentUnitId && (
-        <p>{t(props.locale, 'app.interlocutor.inherited')}</p>
-      )}
+      {props.row.parentUnitId && <p>{t(props.locale, 'app.interlocutor.inherited')}</p>}
       {props.row.preview.map((layer) => (
         <section key={layer.layerId} className="desktop-tx-segment__preview-layer">
           <p className="desktop-tx-segment__group">{layer.layerName}</p>

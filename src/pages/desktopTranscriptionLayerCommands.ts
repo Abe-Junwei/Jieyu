@@ -1,4 +1,3 @@
-import { featureFlags } from '../ai/config/featureFlags';
 import { preferredMenuHost } from './desktopTranscriptionMenuContext';
 import { t, tf, type Locale } from '../i18n';
 import { layerLabel } from './DesktopTranscriptionLayerRows';
@@ -115,14 +114,12 @@ export function layerCommandItems(input: {
         : {}),
     },
     { id: 'rename', label: t(input.locale, 'app.desktopTranscription.layerRename') },
-    ...(featureFlags.desktopLayerRecordsEnabled
-      ? [
-          {
-            id: 'metadata' as const,
-            label: t(input.locale, 'app.desktopTranscription.layerProperties'),
-          },
-        ]
-      : []),
+    ...[
+      {
+        id: 'metadata' as const,
+        label: t(input.locale, 'app.desktopTranscription.layerProperties'),
+      },
+    ],
   ];
   if (input.drag !== undefined) {
     const reason = input.drag.attachReason(layer.id);

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import type { MetadataSnapshot } from '../app/desktopProjectReadPageAccess';
-import { featureFlags } from '../ai/config/featureFlags';
-
 import { StrictMode } from 'react';
 import { ToastProvider } from '../contexts/ToastContext';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { beforeAll, afterEach, expect, it, onTestFinished } from 'vitest';
+import { beforeAll, afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { DesktopAssetReconnect } from './DesktopAssetReconnect';
@@ -365,14 +363,6 @@ it.each(['lexeme'] as const)(
 it.each([false, true])(
   'stages an asset participant, preserving the draft on definition conflict and reopening on success (stale=%s)',
   async (stale) => {
-    const { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled } = featureFlags;
-    Object.assign(featureFlags, {
-      desktopParticipantsEnabled: true,
-      desktopFieldworkPanelsEnabled: true,
-    });
-    onTestFinished(() => {
-      Object.assign(featureFlags, { desktopParticipantsEnabled, desktopFieldworkPanelsEnabled });
-    });
     const f = await fixture();
     const imported = show(f, { kind: 'import', candidate: f.candidate });
     confirmImport();
@@ -432,56 +422,39 @@ it.each([false, true])(
   },
 );
 
-it.each([false, true])(
-  'places only assigned sensitivity labels with the access fields (grouped=%s)',
-  async (grouped) => {
-    const { desktopFieldworkPanelsEnabled } = featureFlags;
-    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: grouped });
-    onTestFinished(() => {
-      Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
-    });
-    const f = await fixture();
-    const saved = f.call<AssetSnapshot>('assets.import', {
-      candidateId: f.candidate.candidateId,
-      operationId: crypto.randomUUID(),
-      choice: { kind: 'new', information: { displayName: 'Test document' } },
-      association: null,
-    });
-    const assetId = saved.asset.id;
-    const unmarked = show(f, { kind: 'edit', assetId });
-    await screen.findByDisplayValue('Test document');
-    expect(screen.queryByText('Sensitivity')).toBeNull();
-    unmarked.unmount();
+it('places only assigned sensitivity labels with the access fields', async () => {
+  const f = await fixture();
+  const saved = f.call<AssetSnapshot>('assets.import', {
+    candidateId: f.candidate.candidateId,
+    operationId: crypto.randomUUID(),
+    choice: { kind: 'new', information: { displayName: 'Test document' } },
+    association: null,
+  });
+  const assetId = saved.asset.id;
+  const unmarked = show(f, { kind: 'edit', assetId });
+  await screen.findByDisplayValue('Test document');
+  expect(screen.queryByText('Sensitivity')).toBeNull();
+  unmarked.unmount();
 
-    requireDesktopSession(f.sessionId)
-      .db.prepare(
-        "INSERT INTO asset_sensitivity VALUES (?,'identity'), (?,'confidential-agreement')",
-      )
-      .run(assetId, assetId);
-    show(f, { kind: 'edit', assetId });
-    const identity = await screen.findByText('Identity document');
-    const agreement = screen.getByText('Confidentiality agreement');
-    const license = screen.getByLabelText('License (optional)');
-    expect(
-      agreement.compareDocumentPosition(license) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(screen.queryByText('Consent evidence')).toBeNull();
-    if (grouped) {
-      const access = screen.getByText('Access and sharing').closest('details')!;
-      expect(access).toContainElement(identity);
-      expect(access).toContainElement(agreement);
-      expect(access).toContainElement(license);
-      expect(access.querySelector('summary')).toHaveTextContent('Sensitivity');
-    }
-  },
-);
+  requireDesktopSession(f.sessionId)
+    .db.prepare("INSERT INTO asset_sensitivity VALUES (?,'identity'), (?,'confidential-agreement')")
+    .run(assetId, assetId);
+  show(f, { kind: 'edit', assetId });
+  const identity = await screen.findByText('Identity document');
+  const agreement = screen.getByText('Confidentiality agreement');
+  const license = screen.getByLabelText('License (optional)');
+  expect(
+    agreement.compareDocumentPosition(license) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.queryByText('Consent evidence')).toBeNull();
+  const access = screen.getByText('Access and sharing').closest('details')!;
+  expect(access).toContainElement(identity);
+  expect(access).toContainElement(agreement);
+  expect(access).toContainElement(license);
+  expect(access.querySelector('summary')).toHaveTextContent('Sensitivity');
+});
 
 it('keeps hidden document bindings when adding a language and reopening the project', async () => {
-  const { desktopFieldworkPanelsEnabled } = featureFlags;
-  Object.assign(featureFlags, { desktopFieldworkPanelsEnabled: true });
-  onTestFinished(() => {
-    Object.assign(featureFlags, { desktopFieldworkPanelsEnabled });
-  });
   const f = await fixture(),
     folder = dirname(f.sourcePath);
   const { id } = f.call<{ id: string }>('project.get');
@@ -544,11 +517,6 @@ it('keeps hidden document bindings when adding a language and reopening the proj
 });
 
 it('shows conflicts below the file name and keeps a lowercase extension after reopening', async () => {
-  const old = featureFlags.desktopAssetNamingEnabled;
-  Object.assign(featureFlags, { desktopAssetNamingEnabled: true });
-  onTestFinished(() => {
-    Object.assign(featureFlags, { desktopAssetNamingEnabled: old });
-  });
   const f = await fixture();
   const saved = f.call<AssetSnapshot>('assets.import', {
     candidateId: f.candidate.candidateId,

@@ -1,6 +1,5 @@
 import { useToast } from '../contexts/ToastContext';
 import { ModalToastHost } from '../contexts/ToastPresentationContext';
-import { featureFlags } from '../ai/config/featureFlags';
 import { DesktopVideoExchange } from './DesktopVideoExchange';
 import { DesktopVideoProxyControls } from './DesktopVideoProxyControls';
 import type { useDesktopVideoProxy } from './useDesktopVideoProxy';
@@ -128,157 +127,149 @@ export function DesktopVideoWorkspace({
           {children}
         </div>
       </div>
-      {video.enabled && (
-        <>
-          <div
-            ref={layout.separator}
-            hidden={!video.visible}
-            role="separator"
-            tabIndex={0}
-            aria-label={t(locale, 'transcription.video.resize')}
-            aria-orientation={layout.mode === 'top' ? 'horizontal' : 'vertical'}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={layout.percent}
-            className="desktop-video-separator"
-            {...layout.separatorProps}
-          />
-          <section
-            ref={panel}
-            className="desktop-video-panel"
-            hidden={!video.visible}
-            aria-label={t(locale, 'transcription.video.title')}
-          >
-            <header>
-              <span>{t(locale, 'transcription.video.title')}</span>
-              <div className="desktop-video-actions">
-                {video.visible && proxy?.exchange && (
-                  <DesktopVideoExchange
-                    key={sourceUrl ?? ''}
-                    locale={locale}
-                    exchange={proxy.exchange}
-                  />
-                )}
-                <details
-                  ref={menu}
-                  className="desktop-video-layout"
-                  onToggle={(event) => setMenuOpen(event.currentTarget.open)}
+      <div
+        ref={layout.separator}
+        hidden={!video.visible}
+        role="separator"
+        tabIndex={0}
+        aria-label={t(locale, 'transcription.video.resize')}
+        aria-orientation={layout.mode === 'top' ? 'horizontal' : 'vertical'}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={layout.percent}
+        className="desktop-video-separator"
+        {...layout.separatorProps}
+      />
+      <section
+        ref={panel}
+        className="desktop-video-panel"
+        hidden={!video.visible}
+        aria-label={t(locale, 'transcription.video.title')}
+      >
+        <header>
+          <span>{t(locale, 'transcription.video.title')}</span>
+          <div className="desktop-video-actions">
+            {video.visible && proxy?.exchange && (
+              <DesktopVideoExchange
+                key={sourceUrl ?? ''}
+                locale={locale}
+                exchange={proxy.exchange}
+              />
+            )}
+            <details
+              ref={menu}
+              className="desktop-video-layout"
+              onToggle={(event) => setMenuOpen(event.currentTarget.open)}
+            >
+              <IconTipTrigger label={t(locale, 'transcription.video.layout')} suspended={menuOpen}>
+                <summary aria-label={t(locale, 'transcription.video.layout')}>
+                  <JieyuIcon name="PanelsTopLeft" aria-hidden className={JIEYU_ICON_INLINE} />
+                </summary>
+              </IconTipTrigger>
+              <div
+                role="toolbar"
+                aria-label={t(locale, 'transcription.video.layout')}
+                className="desktop-video-layout__choices"
+                onKeyDown={(event) => {
+                  const buttons = Array.from(
+                    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]'),
+                  );
+                  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                  if (index >= 0 && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+                    event.preventDefault();
+                    const next =
+                      (index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) %
+                      buttons.length;
+                    buttons[next]?.focus();
+                    const mode = MODES[next]?.[0];
+                    if (mode) layout.setMode(mode);
+                  } else if (event.key === 'Escape') {
+                    if (menu.current) menu.current.open = false;
+                    menu.current?.querySelector('summary')?.focus();
+                  }
+                }}
+              >
+                <div
+                  className="desktop-video-layout__modes"
+                  role="radiogroup"
+                  aria-label={t(locale, 'transcription.video.layout')}
                 >
-                  <IconTipTrigger
-                    label={t(locale, 'transcription.video.layout')}
-                    suspended={menuOpen}
-                  >
-                    <summary aria-label={t(locale, 'transcription.video.layout')}>
-                      <JieyuIcon name="PanelsTopLeft" aria-hidden className={JIEYU_ICON_INLINE} />
-                    </summary>
-                  </IconTipTrigger>
-                  <div
-                    role="toolbar"
-                    aria-label={t(locale, 'transcription.video.layout')}
-                    className="desktop-video-layout__choices"
-                    onKeyDown={(event) => {
-                      const buttons = Array.from(
-                        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]'),
-                      );
-                      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-                      if (index >= 0 && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
-                        event.preventDefault();
-                        const next =
-                          (index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) %
-                          buttons.length;
-                        buttons[next]?.focus();
-                        const mode = MODES[next]?.[0];
-                        if (mode) layout.setMode(mode);
-                      } else if (event.key === 'Escape') {
-                        if (menu.current) menu.current.open = false;
-                        menu.current?.querySelector('summary')?.focus();
-                      }
-                    }}
-                  >
-                    <div
-                      className="desktop-video-layout__modes"
-                      role="radiogroup"
-                      aria-label={t(locale, 'transcription.video.layout')}
-                    >
-                      {MODES.map(([mode, icon]) => (
-                        <IconTipButton
-                          key={mode}
-                          label={t(locale, `transcription.video.${mode}`)}
-                          className={`desktop-tx-icon${layout.mode === mode ? ' is-on' : ''}`}
-                          role="radio"
-                          tabIndex={layout.mode === mode ? 0 : -1}
-                          aria-checked={layout.mode === mode}
-                          onClick={() => choose(mode)}
-                        >
-                          <JieyuIcon name={icon} aria-hidden className={JIEYU_ICON_INLINE} />
-                        </IconTipButton>
-                      ))}
-                    </div>
-                    <span className="desktop-video-layout__divider" />
+                  {MODES.map(([mode, icon]) => (
                     <IconTipButton
-                      label={t(locale, 'transcription.video.reset')}
-                      className="desktop-tx-icon"
-                      onClick={layout.reset}
+                      key={mode}
+                      label={t(locale, `transcription.video.${mode}`)}
+                      className={`desktop-tx-icon${layout.mode === mode ? ' is-on' : ''}`}
+                      role="radio"
+                      tabIndex={layout.mode === mode ? 0 : -1}
+                      aria-checked={layout.mode === mode}
+                      onClick={() => choose(mode)}
                     >
-                      <JieyuIcon name="RotateCcw" aria-hidden className={JIEYU_ICON_INLINE} />
+                      <JieyuIcon name={icon} aria-hidden className={JIEYU_ICON_INLINE} />
                     </IconTipButton>
-                  </div>
-                </details>
+                  ))}
+                </div>
+                <span className="desktop-video-layout__divider" />
                 <IconTipButton
-                  label={t(locale, 'transcription.video.hide')}
+                  label={t(locale, 'transcription.video.reset')}
                   className="desktop-tx-icon"
-                  onClick={video.hide}
+                  onClick={layout.reset}
                 >
-                  <JieyuIcon name="X" aria-hidden className={JIEYU_ICON_INLINE} />
+                  <JieyuIcon name="RotateCcw" aria-hidden className={JIEYU_ICON_INLINE} />
                 </IconTipButton>
               </div>
-            </header>
-            {proxy && video.visible && (
-              <DesktopVideoProxyControls
-                proxy={proxy}
-                sourceName={sourceName}
-                locale={locale}
-                failed={video.failed}
-                audioFallback={audioFallback}
-              />
-            )}
-            {featureFlags.desktopVideoFramesEnabled && video.available && (
-              <DesktopVideoFrameControls
-                video={video.element}
-                url={sourceUrl ?? null}
-                locale={locale}
-                seek={playback.seekTo}
-                edit={frameEdit}
-              />
-            )}
-            <div ref={host} className="desktop-video-frame" />
-            {!playback.isReady && !video.failed && (
-              <p className="desktop-video-feedback" role="status">
-                {t(locale, 'transcription.video.loading')}
-              </p>
-            )}
-            {video.failed && !proxyCentered && (
-              <div className="desktop-video-feedback" role="alert">
-                <p>{t(locale, 'transcription.video.failed')}</p>
-                {audioFallback}
-              </div>
-            )}
-            {fullscreen && <ModalToastHost />}
-            <DesktopVideoTransport
-              playback={playback}
-              videoOnly={video.videoOnly}
-              locale={locale}
-              disabled={!playback.isReady || video.failed}
-              fullscreen={fullscreen}
-              canFullscreen={
-                !!document.fullscreenEnabled &&
-                typeof panel.current?.requestFullscreen === 'function'
-              }
-              onFullscreen={toggleFullscreen}
-            />
-          </section>
-        </>
-      )}
+            </details>
+            <IconTipButton
+              label={t(locale, 'transcription.video.hide')}
+              className="desktop-tx-icon"
+              onClick={video.hide}
+            >
+              <JieyuIcon name="X" aria-hidden className={JIEYU_ICON_INLINE} />
+            </IconTipButton>
+          </div>
+        </header>
+        {proxy && video.visible && (
+          <DesktopVideoProxyControls
+            proxy={proxy}
+            sourceName={sourceName}
+            locale={locale}
+            failed={video.failed}
+            audioFallback={audioFallback}
+          />
+        )}
+        {video.available && (
+          <DesktopVideoFrameControls
+            video={video.element}
+            url={sourceUrl ?? null}
+            locale={locale}
+            seek={playback.seekTo}
+            edit={frameEdit}
+          />
+        )}
+        <div ref={host} className="desktop-video-frame" />
+        {!playback.isReady && !video.failed && (
+          <p className="desktop-video-feedback" role="status">
+            {t(locale, 'transcription.video.loading')}
+          </p>
+        )}
+        {video.failed && !proxyCentered && (
+          <div className="desktop-video-feedback" role="alert">
+            <p>{t(locale, 'transcription.video.failed')}</p>
+            {audioFallback}
+          </div>
+        )}
+        {fullscreen && <ModalToastHost />}
+        <DesktopVideoTransport
+          playback={playback}
+          videoOnly={video.videoOnly}
+          locale={locale}
+          disabled={!playback.isReady || video.failed}
+          fullscreen={fullscreen}
+          canFullscreen={
+            !!document.fullscreenEnabled && typeof panel.current?.requestFullscreen === 'function'
+          }
+          onFullscreen={toggleFullscreen}
+        />
+      </section>
     </div>
   );
 }

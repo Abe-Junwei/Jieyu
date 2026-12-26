@@ -15,7 +15,6 @@ import { readCardFormSelection } from '../utils/desktopFormTextSelection';
 import { TimelinePeoplePreview } from './TimelinePeoplePreview';
 import { TimelineOverlapControls } from './TimelineOverlapControls';
 import { JieyuIcon } from './ui/JieyuIcon';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   memo,
   useLayoutEffect,
@@ -198,10 +197,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
   const keptMultiline = useRef(false);
   if (!rendersInlineEditor) keptMultiline.current = false;
   const multiline =
-    textFlow === 'wrap' ||
-    draft.includes('\n') ||
-    keptMultiline.current ||
-    (featureFlags.desktopTranscriptionUntimedEnabled && resizable === false);
+    textFlow === 'wrap' || draft.includes('\n') || keptMultiline.current || resizable === false;
   if (rendersInlineEditor && multiline) keptMultiline.current = true;
   const summary = peopleSummary(locale, speakerName, recipientLabel, people);
   const preview = summary ? [summary, draft || title].filter(Boolean).join('\n') : draft;
@@ -262,7 +258,7 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
         data-density-editor={(densityAnchor && isActive) || undefined}
         data-density-anchor={(densityAnchor && !isActive) || undefined}
         data-text-flow={textFlow}
-        data-layer-records={featureFlags.desktopLayerRecordsEnabled ? '' : undefined}
+        data-layer-records={''}
         data-selection-member={isSelected && isSelectionMember ? 'true' : undefined}
         data-row-note={noteCount && onNoteClick ? 'true' : undefined}
         data-row-certainty={selfCertainty || selfCertaintyAmbiguous ? 'true' : undefined}
@@ -415,15 +411,11 @@ export const TimelineAnnotationItem = memo(function TimelineAnnotationItem({
             {overlapCycleIndicator.index}/{overlapCycleIndicator.total}
           </button>
         ) : null}
-        {featureFlags.desktopLayerRecordsEnabled ? (
+        {
           <TimelineSegmentPeople
             {...{ locale, speaker: speakerName, people, recipientLabel, onOpenRecord }}
           />
-        ) : speakerName ? (
-          <span className="timeline-annotation-speaker-name" data-testid="speaker-name">
-            <span className="timeline-annotation-speaker-name-text">{speakerName}</span>
-          </span>
-        ) : null}
+        }
         <TimelineSegmentLanguageReviews
           ranges={languageRanges}
           locale={locale}

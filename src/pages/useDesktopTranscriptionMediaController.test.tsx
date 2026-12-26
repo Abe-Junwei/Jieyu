@@ -42,7 +42,6 @@ vi.mock('../hooks/media/useWaveSurfer', () => ({
 }));
 
 import { useDesktopTranscriptionMediaController } from './useDesktopTranscriptionMediaController';
-import { featureFlags } from '../ai/config/featureFlags';
 
 const units = [
   { id: 'u-a', startTime: 0.4, endTime: 0.8, text: 'two' },
@@ -63,10 +62,16 @@ function press(key: string, init: KeyboardEventInit = {}) {
 describe('useDesktopTranscriptionMediaController', () => {
   it('routes waveform double click and overlay requests through the same callback', () => {
     const fit = vi.fn();
-    const { result } = renderHook(() => useDesktopTranscriptionMediaController({
-      mediaUrl: 'blob:test-audio', units, selectedUnitId: 'u-a',
-      tierContainerRef: { current: null }, onSelectUnit: vi.fn(), onRegionDblClick: fit,
-    }));
+    const { result } = renderHook(() =>
+      useDesktopTranscriptionMediaController({
+        mediaUrl: 'blob:test-audio',
+        units,
+        selectedUnitId: 'u-a',
+        tierContainerRef: { current: null },
+        onSelectUnit: vi.fn(),
+        onRegionDblClick: fit,
+      }),
+    );
     act(() => waveOptions.current?.onRegionDblClick?.('u-b', 0, 99));
     expect(fit).toHaveBeenCalledWith('u-b');
     fit.mockClear();
@@ -258,24 +263,15 @@ it('does not stretch a short text paragraph to fill the viewport', () => {
 });
 
 it('disables both native scrolling options via the shared option and synchronizes its visual clock', () => {
-  const previous = Object.getOwnPropertyDescriptor(
-    featureFlags,
-    'desktopWaveformPlaybackScrollV1Enabled',
-  )!;
-  Object.defineProperty(featureFlags, 'desktopWaveformPlaybackScrollV1Enabled', { value: true });
-  try {
-    renderHook(() =>
-      useDesktopTranscriptionMediaController({
-        mediaUrl: 'blob:scroll-owner',
-        units,
-        selectedUnitId: null,
-        tierContainerRef: { current: null },
-        onSelectUnit: vi.fn(),
-      }),
-    );
-    expect(waveOptions.current?.autoScrollDuringPlayback).toBe(false);
-    expect(waveOptions.current?.syncPlaybackClock).toBe(true);
-  } finally {
-    Object.defineProperty(featureFlags, 'desktopWaveformPlaybackScrollV1Enabled', previous);
-  }
+  renderHook(() =>
+    useDesktopTranscriptionMediaController({
+      mediaUrl: 'blob:scroll-owner',
+      units,
+      selectedUnitId: null,
+      tierContainerRef: { current: null },
+      onSelectUnit: vi.fn(),
+    }),
+  );
+  expect(waveOptions.current?.autoScrollDuringPlayback).toBe(false);
+  expect(waveOptions.current?.syncPlaybackClock).toBe(true);
 });

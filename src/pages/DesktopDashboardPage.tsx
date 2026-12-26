@@ -12,7 +12,6 @@ import { t, tf, useLocale } from '../i18n';
 import { useDesktopDashboardController } from './useDesktopDashboardController';
 import { DesktopDashboardManuscripts } from './DesktopDashboardManuscripts';
 import { DesktopProjectAssets } from './DesktopProjectAssets';
-import { featureFlags } from '../ai/config/featureFlags';
 import {
   dashboardProjectProgress,
   dashboardRecordingDuration,
@@ -56,7 +55,7 @@ export function DesktopDashboardPage({
       items={(['manuscripts', 'assets'] as const).map((id) => ({
         id,
         label: t(locale, `app.workspace.${id}`),
-        disabled: id === 'assets' && !featureFlags.desktopProjectAssetsV1Enabled,
+        disabled: false,
       }))}
     />
   );
@@ -143,7 +142,7 @@ export function DesktopDashboardPage({
           }}
         />
       )}
-      {featureFlags.desktopProjectAssetsV1Enabled && search.get('attachments') && (
+      {search.get('attachments') && (
         <DesktopManuscriptAttachments
           key={`${sessionId}/${search.get('attachments')}`}
           {...{ host, sessionId }}

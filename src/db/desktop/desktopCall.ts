@@ -60,7 +60,6 @@ import {
 } from './projectAssetOperations';
 import { desktopExchangeHandlers } from './exchangeCommands';
 import { prepareHistoryInterruption, type ClearMethod } from './historyInvalidation';
-import { sourceAlignmentInteractionsEnabled } from './sourceAlignmentGuard';
 import { assertSourceAlignmentOperation } from './sourceAlignmentOperations';
 import { searchCustomReferences } from './customFieldReferences';
 import { captureManuscriptCreation } from './manuscriptCreationHistory';
@@ -2844,15 +2843,7 @@ const operationHandlers = {
     run: (
       ctx: ContractCtx,
       input: ReturnType<DesktopOperations['manuscripts.attachMediaPreview']['check']>,
-    ) =>
-      previewAttachMedia(
-        ctx.db,
-        input.id,
-        input.assetId,
-        input.intent,
-        ctx.folder,
-        sourceAlignmentInteractionsEnabled(),
-      ),
+    ) => previewAttachMedia(ctx.db, input.id, input.assetId, input.intent, ctx.folder, true),
   },
   'manuscripts.attachMedia': {
     run: (
