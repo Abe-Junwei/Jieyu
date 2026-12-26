@@ -117,6 +117,10 @@ jobs:
           scripts/check-ui-design-draft.test.ts scripts/check-design-registry.test.ts
           scripts/check-pixso-panel.test.ts scripts/build-od-design-tokens.test.ts
       - if: matrix.shard != 'docs'
+        # Limit simultaneous SQLite-heavy suites on each hosted runner.
+        # Keep all three matrix jobs and the per-test timeouts intact.
+        env:
+          VITEST_MAX_WORKERS: '2'
         run: npm run test:vitest -- --shard=${{ matrix.shard }}/3
 
   # Keep the required check present even when an upstream job fails or is skipped.
