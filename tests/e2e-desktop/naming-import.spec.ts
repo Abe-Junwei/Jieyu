@@ -314,6 +314,12 @@ for (const locale of ['en-US', 'zh-CN'] as const)
       await expect(
         page.locator('[data-asset-id]').filter({ has: button('Appendix.txt') }),
       ).toBeFocused();
+      // Hover or focus can pause the import toast. End that verified success
+      // before checking that cancel and a rejected rename produce no success.
+      await page.locator('.toast-success .transcription-toast-close').evaluateAll((buttons) => {
+        for (const close of buttons) (close as HTMLButtonElement).click();
+      });
+      await expect(page.locator('.toast-success')).toHaveCount(0);
       await stubFolderDialog(app, third);
       await button(label('Import asset', '导入资料')).click();
       await panel.getByRole('radio', { name: /independent|独立资料记录/ }).check();

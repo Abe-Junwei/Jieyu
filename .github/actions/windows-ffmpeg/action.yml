@@ -1,0 +1,46 @@
+name: Windows bundled FFmpeg
+description: Build or restore the UCRT64 tools and matching distribution notices
+runs:
+  using: composite
+  steps:
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          make diffutils
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-nasm
+          mingw-w64-ucrt-x86_64-zlib
+    - id: toolchain
+      shell: msys2 {0}
+      run: |
+        set -eo pipefail
+        packages=$(pacman -Q | LC_ALL=C sort | sha256sum)
+        echo "digest=${packages%% *}" >> "$GITHUB_OUTPUT"
+    - id: bundle
+      uses: actions/cache@v6
+      with:
+        key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-ucrt64-${{ steps.toolchain.outputs.digest }}-${{ hashFiles('scripts/build-desktop-ffmpeg.sh', '.github/actions/windows-ffmpeg/action.yml') }}
+        path: |
+          .tmp/desktop-ffmpeg/ffmpeg.exe
+          .tmp/desktop-ffmpeg/ffprobe.exe
+          .tmp/desktop-ffmpeg/notices
+          .tmp/desktop-ffmpeg/SHA256SUMS
+    - name: Build bundled FFmpeg
+      if: steps.bundle.outputs.cache-hit != 'true'
+      shell: msys2 {0}
+      run: |
+        set -e
+        bash scripts/build-desktop-ffmpeg.sh
+        cd .tmp/desktop-ffmpeg
+        sha256sum ffmpeg.exe ffprobe.exe notices/* > SHA256SUMS
+    - name: Verify bundled tools and notices
+      shell: msys2 {0}
+      run: |
+        set -e
+        cd .tmp/desktop-ffmpeg
+        sha256sum -c SHA256SUMS
+        cmp notices/build-desktop-ffmpeg.sh ../../scripts/build-desktop-ffmpeg.sh
+        ./ffprobe.exe -version
+        ./ffmpeg.exe -version
