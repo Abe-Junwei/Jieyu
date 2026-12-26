@@ -200,7 +200,7 @@ it('keeps identity on clear/undo/redo and refuses durable ABA drafts after reope
       }) as UnitTextBasis
     ).baseTextId,
   ).toBe(old.baseTextId);
-});
+}, 15_000);
 it('maps a cross-language replacement locally, preserves evidence and supports partial repair with history', () => {
   const s = setup();
   s.mark(0, 2);

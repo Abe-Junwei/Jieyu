@@ -38,7 +38,7 @@ fi
 printf 'run\tattempt\tjob\tresult\tcreated_to_start_s\truntime_s\tstarted_utc\n'
 fetch_jobs "$@" |
   jq -r '
-      def elapsed($a; $b): if $a and $b then ($b|fromdateiso8601) - ($a|fromdateiso8601) else "-" end;
+      def elapsed($a; $b): if $a and $b and $b >= $a and .conclusion != "skipped" then ($b|fromdateiso8601) - ($a|fromdateiso8601) else "-" end;
       .jobs[] | [.run_id, .run_attempt, .name, (.conclusion // .status),
         elapsed(.created_at; .started_at), elapsed(.started_at; .completed_at),
         (.started_at // "-")] | @tsv'
