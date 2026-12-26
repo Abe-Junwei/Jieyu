@@ -1027,7 +1027,7 @@
           }
         ],
         "exceptions": {
-          "42641206a513b504": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。",
+          "8ce6380758964858": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。",
           "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
           "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
           "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
@@ -6508,17 +6508,17 @@
   {
     "scope": "interlocutor-mixed",
     "spec": "tests/e2e-desktop/interlocutor-assignment.spec.ts",
-    "capturedAt": "2026-12-25T19:00:42.175Z",
+    "capturedAt": "2026-12-26T02:36:40.132Z",
     "light": {
-      "image": "3570c2eda9639f6c",
+      "image": "f17636d87e3ff96f",
       "focused": 8
     },
     "dark": {
-      "image": "a79909ca92c0fd38",
+      "image": "b2acfc4b8b96c080",
       "focused": 8
     },
     "files": {
-      "src/components/ContextMenu.tsx": "b408c038ab9da5d5",
+      "src/components/ContextMenu.tsx": "5cceef5e79ffe418",
       "src/pages/ParticipantSegmentLink.tsx": "122d5ec3067cf7d2",
       "src/pages/SegmentPeopleChoices.tsx": "561e79bf013f547e",
       "src/pages/SelectedInterlocutors.tsx": "c32232df0cb6fc38",
@@ -6830,7 +6830,7 @@
       }
     ],
     "exceptions": {
-      "42641206a513b504": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。",
+      "8ce6380758964858": "公共右键菜单本身负责方向键、焦点与子菜单。人物多选项用 menuitemcheckbox 暴露混合状态，保留现有按钮宿主。",
       "e2da36e1b8de439e": "公共 icon-btn 在标签栏末端靠右且不压缩，保留公共焦点与点击区。",
       "624389031d601821": "模块入口使用 PanelButton，标题和统计上下排列，允许多行增长并将箭头对齐行尾。",
       "7509f661945e26d1": "工作语言多选换行时让管理入口靠行尾，保留 PanelButton 外观。",
