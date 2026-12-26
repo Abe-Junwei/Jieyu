@@ -1,6 +1,6 @@
 name: CI
 
-# Slim PR/push gate. Heavy regressions (vertical-view shards, FF/WebKit E2E)
+# Slim PR/push gate. Heavy regressions (vertical-view shards)
 # run nightly via .github/workflows/nightly.yml. Milestone gates (M2–M14),
 # release-evidence, collaboration, timeline-CQRS, otel, build, ISO baselines
 # run on release tags / manual dispatch via .github/workflows/release-gates.yml.
@@ -38,7 +38,7 @@ jobs:
       - name: Docs link debt report
         run: npm run report:docs-link-debt
 
-  quality:
+  quality-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -78,12 +78,43 @@ jobs:
         run: npm run check:acceptance-1
       - name: Structural / contract / a11y / i18n checks
         run: npm run check:all
-      - name: Vitest suite
-        run: npm run test:vitest
       - name: Project-files script tests (node:sqlite, synthetic data)
         run: npm run test:project-files-scripts
       - name: Architecture hotspot report
         run: npm run report:architecture-hotspots
+
+  vitest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:vitest -- --shard=${{ matrix.shard }}/3
+
+  # Keep the required check present even when an upstream job fails or is skipped.
+  quality:
+    if: always()
+    needs: [quality-checks, vitest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all checks and every Vitest shard
+        env:
+          CHECKS: ${{ needs.quality-checks.result }}
+          VITEST: ${{ needs.vitest.result }}
+        run: |
+          echo "checks=$CHECKS vitest=$VITEST"
+          test "$CHECKS" = success && test "$VITEST" = success
 
   agent-evals-smoke:
     runs-on: ubuntu-latest
