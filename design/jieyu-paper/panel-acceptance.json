@@ -936,17 +936,17 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-23T16:23:34.441Z",
+    "capturedAt": "2026-12-26T02:53:26.698Z",
     "light": {
-      "image": "0f2d6d1382152c95",
+      "image": "823af03d883486ac",
       "focused": 1
     },
     "dark": {
-      "image": "35c6b2d9af75856c",
+      "image": "7282696b3950119e",
       "focused": 1
     },
     "files": {
-      "src/pages/DesktopTranscriptionWaveBand.tsx": "1ec5166614dcdedb",
+      "src/pages/DesktopTranscriptionWaveBand.tsx": "4b41ad11a6434bc6",
       "src/pages/DesktopTranscriptionWorkspacePage.tsx": "481ceea06be1e81b"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
