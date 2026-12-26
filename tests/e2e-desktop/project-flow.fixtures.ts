@@ -21,6 +21,13 @@ const packagedApp = process.env.JIEYU_PACKAGED_APP;
 // Only the product home harness exposes the history entry.
 export const historyUiEnabled = dashboardEnabled;
 export const userDataOf = new WeakMap<ElectronApplication, string>();
+// The Windows shell can appear well before the lazy home route is interactive.
+export async function waitForProjectOpenButton(page: Page, name: RegExp) {
+  const button = page.locator('main').getByRole('button', { name });
+  await expect(button).toBeEnabled({ timeout: 60_000 });
+  return button;
+}
+
 export async function launch(
   name: string,
   keepUserData?: string,
