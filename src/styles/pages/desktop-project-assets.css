@@ -4,7 +4,7 @@
   gap: 8px;
   margin: 12px 0 0;
   color: var(--text-secondary);
-  font-size: calc(13px * var(--ui-font-scale, 1));
+  font-size: var(--type-meta-tool-size);
   font-weight: 600;
   line-height: calc(20px * var(--ui-font-scale, 1));
 }

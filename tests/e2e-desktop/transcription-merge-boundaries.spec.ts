@@ -364,10 +364,13 @@ for (const scenario of cases) test(`merge boundaries ${scenario}`, async () => {
           await dialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click();
         } else {
           if (scenario === 'failed-write-retry' || scenario === 'unknown-outcome-retry') {
-            await expect(page.getByText(/^(没有合并|Could not merge)$/)).toBeVisible();
+            const message = scenario === 'unknown-outcome-retry'
+              ? /^(暂时无法确认合并结果|The merge result is unknown)/
+              : /^(没有合并|Could not merge)$/;
+            await expect(page.getByText(message)).toBeVisible();
             await expect(dialog).toBeVisible();
-            await expect(dialog.getByRole('alert')).toHaveText(/^(没有合并|Could not merge)$/);
-            await expect(page.locator('.transcription-toast').filter({ hasText: /^(没有合并|Could not merge)$/ })).toHaveCount(0);
+            await expect(dialog.getByRole('alert')).toHaveText(message);
+            await expect(page.locator('.transcription-toast').filter({ hasText: message })).toHaveCount(0);
             await capturePanelThemes(dialog, 'merge-write-error');
             if (scenario === 'failed-write-retry') expect(await state(page, session, manuscriptId)).toEqual(before);
             await dialog.locator('button.panel-button--primary').click();

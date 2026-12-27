@@ -177,9 +177,15 @@ export function DesktopMediaPicker(props: {
           </>
         )}
         {allowImport && model.chooseFailed && (
-          <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>
+          <PanelFeedback level="error" role="alert">
+            {t(locale, 'app.assets.chooseFailed')}
+          </PanelFeedback>
         )}
-        {props.error && <p role="alert">{props.error}</p>}
+        {props.error && (
+          <PanelFeedback level="error" role="alert">
+            {props.error}
+          </PanelFeedback>
+        )}
       </ModalPanel>
       {model.choosing && <DesktopAssetChecking onCancel={model.cancelChoose} />}
       {model.candidate && (

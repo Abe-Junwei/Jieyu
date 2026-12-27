@@ -68,8 +68,21 @@ for (const palette of ['qing', 'ink'])
         await page.screenshot({ path: test.info().outputPath(name + '.png') });
       }
       await stubFolderDialog(app, folder);
-      await page.locator('main').getByRole('button', { name: /^(Open folder|Open project…)$/ }).click();
+      await page
+        .locator('main')
+        .getByRole('button', { name: /^(Open folder|Open project…)$/ })
+        .click();
       await expect(page.getByRole('button', { name: 'Clip', exact: true })).toBeVisible();
+      // Enter before loading other routes that also import the shared reading styles.
+      for (const path of ['/assets/orthographies', '/assets/orthography-bridges']) {
+        await page.evaluate((route) => {
+          history.pushState({}, '', route);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }, path);
+        const title = page.locator('[data-testid="desktop-catalog-page"] .qing-empty-title');
+        await expect(title).toBeInViewport();
+        await expect.poll(() => title.evaluate((el) => el.clientWidth)).toBeGreaterThan(100);
+      }
       const session = await page.evaluate(
         async () =>
           (

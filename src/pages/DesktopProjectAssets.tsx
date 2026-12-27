@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { useImportResultFocus } from './useImportResultFocus';
 import { NamingPresetMenu } from './NamingPresetMenu';
 import { ProjectAssetImportFlow } from './ProjectAssetImportFlow';
@@ -180,7 +181,11 @@ export function DesktopProjectAssets({
           order={JSON.stringify(items.map((item) => item.asset.id))}
         />
         {model.choosing && <p role="status">{t(locale, 'app.assets.copyingHint')}</p>}
-        {model.chooseFailed && <p role="alert">{t(locale, 'app.assets.chooseFailed')}</p>}
+        {model.chooseFailed && (
+          <PanelFeedback level="error" role="alert">
+            {t(locale, 'app.assets.chooseFailed')}
+          </PanelFeedback>
+        )}
         {batch.notice}
         <DesktopCollectionState
           suppressIllustration={switching || model.choosing || model.chooseFailed}

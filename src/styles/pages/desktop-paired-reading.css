@@ -139,12 +139,22 @@
   gap: 4px;
   min-height: var(--control-28);
   color: var(--text-secondary);
-  font: calc(11px * var(--ui-font-scale, 1)) var(--font-mono);
+  font-family: var(--font-mono);
+  font-size: var(--type-code-time-size);
+  line-height: var(--type-code-time-line);
+  direction: ltr;
 }
 
 .desktop-paired-reading__row[data-playing='true'] .desktop-paired-reading__time,
 .desktop-paired-reading__row[data-playing='true'] .desktop-paired-reading__time .desktop-tx-icon {
   color: var(--mark-secondary);
+}
+
+.desktop-paired-reading__cell,
+.desktop-paired-reading__input {
+  font-family: var(--font-transcription);
+  font-size: var(--type-ipa-display-size);
+  line-height: 1.5;
 }
 
 .desktop-paired-reading__cell {
@@ -192,7 +202,6 @@
   width: 100%;
   box-sizing: border-box;
   resize: none;
-  font: inherit;
   padding: 5px 8px;
   border: 1px solid var(--focus-color);
   border-radius: var(--radius-sm);

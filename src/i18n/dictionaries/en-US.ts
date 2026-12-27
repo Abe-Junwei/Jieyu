@@ -2424,6 +2424,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.clipTimeUnknown': '—:—',
   'app.desktopTranscription.mergeSeconds': '{seconds} s',
   'app.desktopTranscription.mergeListen': 'Play',
+  'app.desktopTranscription.mergeUnknown': 'The merge result is unknown. Check the save result.',
+  'app.desktopTranscription.mergeNotSubmitted': 'The merge was not submitted. Review your changes and retry.',
   'app.desktopTranscription.mergeFailed': 'Could not merge',
   'app.desktopTranscription.mergeStale':
     'The segment changed, so the merge was not submitted. Review the updated preview.',
@@ -3288,6 +3290,7 @@ export const enUSDictionary = {
   'workspace.lexicon.edit.saved': 'Saved',
   'workspace.lexicon.edit.cancelCreate': 'Cancel new entry',
   'workspace.lexicon.edit.lemmaRequired': 'Lemma cannot be empty.',
+  'workspace.lexicon.edit.translationRequired': 'Enter a sense translation.',
   'workspace.lexicon.edit.saveFailed': 'Could not save the entry.',
   'workspace.lexicon.edit.delete': 'Delete entry',
   'workspace.lexicon.edit.deleteTitle': 'Delete entry',
