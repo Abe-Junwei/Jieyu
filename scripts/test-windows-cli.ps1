@@ -8,11 +8,21 @@ if (!$IsWindows -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
 $root = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Path $root | Out-Null
 $out = Join-Path $root 'output'
-$dest = Join-Path $root 'Jieyu CLI test'
+# NSIS moves the old files into its temporary directory during upgrade.
+# Use the same volume as the user profile, not the runner's separate workspace disk.
+$dest = Join-Path $env:LOCALAPPDATA ("Jieyu CLI test " + [IO.Path]::GetRandomFileName())
 $bin = Join-Path $dest 'bin'
 $hostExe = Join-Path $dest '解语.exe'
 $command = Join-Path $bin 'jieyu.exe'
 $seed = Join-Path $root 'seed.txt'
+$compiler = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+$test = Join-Path $root 'CliPathTest.exe'
+& $compiler /nologo /main:CliPathTest "/out:$test" (Join-Path $PWD 'build/cli/UserPath.cs') (Join-Path $PSScriptRoot 'CliPathTest.cs')
+& $test
+Add-Type -Path (Join-Path $PSScriptRoot 'CliInstallerTest.cs')
+$consoleTest = Join-Path $root 'CliConsoleTest.exe'
+& $compiler /nologo "/out:$consoleTest" (Join-Path $PSScriptRoot 'CliConsoleTest.cs')
+
 $env:JIEYU_DESKTOP_FLOW_OUT = $seed
 npx vitest run src/db/desktop/projectFlowSeed.test.ts
 Remove-Item Env:JIEYU_DESKTOP_FLOW_OUT
@@ -20,13 +30,6 @@ npm run build
 npx vite build --config electron/vite.config.ts
 npx vite build --config electron/vite.preload.config.ts
 npx electron-builder --config electron-builder.yml --win nsis --x64 --publish never "-c.directories.output=$out"
-$compiler = Join-Path $env:SystemRoot 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-$test = Join-Path $root 'CliPathTest.exe'
-& $compiler /nologo /main:CliPathTest "/out:$test" build/cli/UserPath.cs scripts/CliPathTest.cs
-& $test
-Add-Type -Path (Join-Path $PWD 'scripts/CliInstallerTest.cs')
-$consoleTest = Join-Path $root 'CliConsoleTest.exe'
-& $compiler /nologo "/out:$consoleTest" scripts/CliConsoleTest.cs
 $env:JIEYU_DESKTOP_USER_DATA = Join-Path $root 'profile'
 New-Item -ItemType Directory -Path $env:JIEYU_DESKTOP_USER_DATA | Out-Null
 Set-Content (Join-Path $env:JIEYU_DESKTOP_USER_DATA 'cli-locale') 'zh-CN' -NoNewline -Encoding utf8NoBOM
@@ -48,6 +51,7 @@ $uninstaller = Join-Path $dest 'Uninstall 解语.exe'
 $stateKey = 'HKCU:\Software\Jieyu\CLI'
 $project = (Get-Content -LiteralPath $seed -Raw).Trim()
 foreach ($mode in @('default','silent','interactive','reinstall')) {
+    Write-Host "Testing per-user installation ($mode)"
     $options = @('/S','/currentuser')
     if ($mode -eq 'silent') { $options += '/JIEYUCLI=1' }
     $options += "/D=$dest"
@@ -91,6 +95,7 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         if ((Read-UserPath) -cne $current) { throw 'Upgrade lost or duplicated the command' }
         if ((Get-ItemPropertyValue $stateKey JieyuCliOwnedPath) -cne $bin) { throw 'Upgrade lost ownership' }
         if ((Get-ItemProperty $stateKey).JieyuCliUpgradePath) { throw 'Upgrade intent not consumed' }
+        Write-Host "Upgrade preserved one owned PATH entry ($mode)"
         $env:Path = [CliInstallerTest]::FreshPath()
         if ((Get-Command jieyu.exe).Source -ne $command) { throw 'PATH command unavailable' }
         $result = jieyu.exe inspect $project --json | ConvertFrom-Json
@@ -105,6 +110,7 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
             if (Test-Path -LiteralPath $consoleLog) { Get-Content -LiteralPath $consoleLog }
             throw
         }
+        Write-Host 'Chinese stdout and stderr verified on code pages 936 and 65001'
         # The GUI executable must stay windowless even when called from a console.
         foreach ($verb in @('unknown','inspect','doctor','diagnose','export')) {
             $start = [Diagnostics.ProcessStartInfo]::new($command)
@@ -149,3 +155,4 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         }
     }
 }
+Write-Host 'All installation modes restored the original PATH and removed the launcher'
