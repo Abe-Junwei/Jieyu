@@ -1,5 +1,8 @@
 // Static inventory for planning. Never import this report as a runtime allowlist.
 import { execFileSync } from 'node:child_process';
+import { rendererSites, electronChannels, checkConsumers } from './cli-entrypoints.mjs';
+import { baseline, report, summarize } from './cli-baseline.mjs';
+import { checkGuide } from './cli-guide.mjs';
 import ts from 'typescript';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -66,6 +69,7 @@ const client = ts.createSourceFile(
   true,
 );
 const calls = new Map();
+const wrappers = new Map();
 function collectCalls(node) {
   if (ts.isCallExpression(node))
     for (const arg of node.arguments) {
@@ -73,10 +77,16 @@ function collectCalls(node) {
       const found = calls.get(arg.text) ?? [];
       found.push(node.expression.getText() + '@' + line(arg));
       calls.set(arg.text, found);
+      let owner = node.parent;
+      while (owner && !ts.isPropertyAssignment(owner) && !ts.isMethodDeclaration(owner))
+        owner = owner.parent;
+      if (owner) wrappers.set(arg.text, owner.name.getText());
     }
   ts.forEachChild(node, collectCalls);
 }
 collectCalls(client);
+
+const { sites, files: modules } = await rendererSites(wrappers, keys);
 function idEvidence(node) {
   const fn = checker.getTypeAtLocation(node).getProperty('check');
   const sig = checker.getTypeOfSymbolAtLocation(fn, node).getCallSignatures()[0];
@@ -157,8 +167,9 @@ const bridge = Object.entries(preload).map(([k, p]) => [
   line(p),
   [...p.getText().matchAll(/['"]((?:desktop|storage|skeleton):[\w-]+)['"]/g)].map((m) => m[1]),
 ]);
+const ipc = electronChannels(files);
 const hostKeys = [
-  ...new Set([...Object.keys(history.entries), ...bridge.flatMap((b) => b[2])]),
+  ...new Set([...ipc.keys(), ...Object.keys(history.entries), ...bridge.flatMap((b) => b[2])]),
 ].sort();
 function host(k) {
   if (!k.startsWith('desktop:')) return '内部适配或探针，禁止透传';
@@ -172,8 +183,19 @@ function host(k) {
   if (/creat|recent|startup/.test(k)) return '项目生命周期，独立身份与恢复合同';
   return '宿主协调，切片 4 转交，禁止任意 RPC';
 }
+const traces = JSON.parse(readFileSync('scripts/cli-traces.json', 'utf8'));
+const hostLedger = JSON.parse(readFileSync('scripts/cli-host.json', 'utf8'));
+assert.deepEqual(
+  rows.filter((r) => r.ref === '待追踪').map((r) => r.k),
+  Object.keys(traces).sort(),
+);
+const ledger = baseline({ history, sites, hostKeys, host: hostLedger, traces });
+checkConsumers(ledger, modules);
+checkGuide(ledger);
+console.log(summarize(ledger));
 const md = [
-  '基于 8db544a05。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。',
+  report(ledger),
+  '基于 b9fe34c2a。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。',
   '',
   '### 领域汇总',
   '',
@@ -211,7 +233,7 @@ const md = [
         r.id,
         r.contract,
         r.run,
-        r.ref,
+        traces[r.k] ? '见 P0 归并证据' : r.ref,
         r.output,
         r.trace,
         r.evidence,
@@ -224,7 +246,7 @@ const md = [
   '',
   '### 宿主通道',
   '',
-  '合并历史入口与 preload 字面通道，按通道去重。当前均不直接暴露为外部命令。行号见 electron/preload.ts。无直接映射项需循委托、标志位或内部路径核实。',
+  '合并历史入口、preload 与 Electron 收发字面通道，按通道去重。当前均不直接暴露为外部命令。行号见 electron/preload.ts。无直接映射项需循委托、标志位或内部路径核实。',
   '',
   '|通道|桥接属性与行号|建议|登记路径|',
   '|---|---|---|---|',
@@ -236,7 +258,9 @@ const md = [
         bridge
           .filter((b) => b[2].includes(k))
           .map((b) => b[0] + '@' + b[1])
-          .join(', ') || '间接',
+          .join(', ') ||
+          ipc.get(k) ||
+          '间接',
         host(k),
         (history.entries[k] ?? '事件或通知').replaceAll('|', '／'),
       ].join('|') +
@@ -263,10 +287,6 @@ if (process.argv.includes('--check')) assert.ok(original === updated, 'matrix dr
 else if (original !== updated) writeFileSync(dest, updated);
 console.log(
   calls.size,
-  count(
-    rows.filter((r) => r.lane === '写'),
-    (r) => r.id,
-  ),
   rows.length,
   Object.keys(history.cases).length,
   bridge.length,

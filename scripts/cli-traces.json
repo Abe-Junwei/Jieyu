@@ -1,0 +1,18 @@
+{
+  "bibliography.patch": "仅见合同测试，未发现正式界面入口。historyCoverage.records → desktop:call 合同 → patchBibliography，按预期修订改年份，撤销、重做、重开后 getBibliographyEntry 仍为新年份。书目域 P4 复核。",
+  "bibliography.redeliver": "内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverBibliography，读回书目标题及 confirmed，重开后送达状态保留。",
+  "conversations.redeliver": "内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverConversation，读回会话标题及 confirmed，重开后送达状态保留。",
+  "media.delete": "仅见合同测试。historyCoverage.media → deleteRecording，联动三篇文稿并验证撤销、重做及重开删除态。useDesktopAssetLifecycleController 的资料回收走 assets.delete，cliTraces 验证刷新后录音仍在，两者不能等同。媒体域 P5 复核。",
+  "media.previewDelete": "仅见合同测试。historyCoverage.media → previewRecordingDelete 返回三篇文稿和运行状态，无删除。useDesktopAssetLifecycleController 的资料预览走 assets.previewDelete，cliTraces 验证真实 client 分发。媒体域 P5 复核。",
+  "messages.clear": "仅见合同测试，无生产 client 包装。historyCoverage.records → clearConversationMessages，清除两条消息，撤销、重做并重开后 messages.list 为空。对话域 5b 复核。",
+  "messages.update": "仅见合同测试，无生产 client 包装。historyCoverage.records → updateMessageBody，按消息 ID 修改正文，撤销、重做并重开后 messages.list 读到更新结果。对话域 5b 复核。",
+  "modelRuns.finish": "宿主转写内部步骤。useDesktopModelCandidatesController → transcribeProject → projectTranscription 直调 finishModelRun，成功后预览候选，失败不返回正文。historyCoverage.runs 验证状态，projectTranscription.test 验证候选采纳后重开。",
+  "modelRuns.get": "宿主内部状态检查。projectTranscription 直调 getModelRun，非 running 时丢弃迟到结果。historyCoverage.runReads 查缺失 ID 返回 null，projectTranscription.test 验证停止后不返回候选。",
+  "modelRuns.interrupt": "打开项目的自动恢复。electron/main → recoverProjectTranscriptions 直调 interruptUnfinishedRuns。cliTraces 验证重开后运行中任务被打断，再重开为 interrupted，待处理数为零。",
+  "modelRuns.start": "宿主转写内部步骤。useDesktopModelCandidatesController → transcribeProject → projectTranscription 直调 startModelRun，运行 ID 用于目标指纹及结果校验。historyCoverage.runs 验证 running 且尚不可采纳。",
+  "modelRuns.stopManuscript": "内部调度合同，仅见测试调用。historyCoverage.runs → stopManuscriptTasks 按文稿打断运行并废弃候选，拒绝再次完成。projectTranscription.test 验证删除恢复后迟到响应无候选。转写域 5a 复核。",
+  "modelRuns.stopRecording": "内部调度合同，仅见测试调用。historyCoverage.runs → stopRecordingTasks 按录音打断运行，读回 interrupted 且废弃一条候选，后续完成和预览均被拒绝。转写域 5a 复核。",
+  "speakers.redeliver": "内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverSpeaker，读回姓名及 confirmed，重开后送达状态保留。",
+  "units.dropRedo": "兼容合同，historyCoverage.controls → dropSessionEdit 丢弃重做帧。现行 desktopTranscriptionEdgeActions.dropStale → client.dropHistory → history.drop → history.moved 与 reload，cliTraces 验证重做帧消失且重开后跳过标记仍为假。",
+  "units.dropUndo": "兼容合同，historyCoverage.controls → dropSessionEdit 丢弃撤销帧。现行 desktopTranscriptionEdgeActions.dropStale → client.dropHistory → history.drop → history.moved 与 reload，cliTraces 验证撤销帧消失且重开后跳过标记仍为真。"
+}

@@ -39,17 +39,17 @@ source_of_truth: desktop-cli-contract-access-spec
 
 实施前按阶段补具体新增文件与测试命令、协议版本及必要格式 ADR。本目录不冻结未经实验的传输设计。
 
-## 4. 1e-2 静态审计结果
+## 4. 1e-2 业务能力审计
 
-以 [矩阵](design.md#能力矩阵) 为索引。运行 `node scripts/audit-desktop-cli.mjs --check` 可比对源代码。脚本用 TypeScript 解析实际 spec、展开处理器对象与检查器返回类型，核对历史登记及所有场景键。调用证据区分直接参数、字面量、间接路径。分流按风险优先归一个主类，不能据此生成权限。所有数字均为 8db544a05 的快照。
+以 [矩阵](design.md#能力矩阵) 为索引。运行 `node scripts/audit-desktop-cli.mjs --check` 可比对源代码。脚本用 TypeScript 解析实际 spec、展开处理器对象与检查器返回类型，核对历史登记及所有场景键。调用证据区分直接参数、字面量、间接路径。分流按风险优先归一个主类，不能据此生成权限。P0 对照主线 b9fe34c2a，较首程 8db544a05 无产品代码差异。
 
 |核对对象|发现|落地缺口|
 |---|---|---|
 |34 个方法前缀|274 个合同键、274 个 handler、312 个场景，20 个方法有多个场景|验收按场景判断，不能用单个成功分支证明整个方法可开放|
 |正式历史策略|read 115、undoable 122、preserve 23、history 13、replace-on-success 1|历史只管撤销。read 中也有文件发布、资源释放和本机路径|
-|调用证据|243 个在 client.ts 有直接方法参数，15 个仅在补充扫描中命中字面量，16 个待追踪|类型引用、测试及历史登记均不能证明有可见 UI。动态分发须从调用方拦截实际方法、输入类别与结果，禁记正文|
+|调用证据|243 个在 client.ts 有直接方法参数，15 个仅在补充扫描中命中字面量，16 个补查见下表后|类型引用、测试及历史登记均不能证明有可见 UI。动态分发须从调用方拦截实际方法、输入类别与结果，禁记正文|
 |103 个 W 候选|首条线索为 receipted 93、once 6、待查 4。类型必填 27、可选 66、未声明 10。两个正向条件相交仅 22|22 是优先检查池，独立写已验收数为零。类型可选须入口强制，未声明须核对通用对象解析器|
-|宿主边界|69 个 preload 属性，合并 63 条历史入口与桥接字面通道后为 68 条，含通知|不与 274 相加。追踪委托、窗口授权、建库进程、文件和网络。CLI 四条聚合另计|
+|宿主边界|69 个 preload 属性，原 68 条通道加上委托模块中的 desktop:flush-close，共 69 条，含通知|不与 274 相加。追踪委托、窗口授权、建库进程、文件和网络。CLI 四条聚合另计|
 
 ### 4.1 输入到读回的关键差异
 
@@ -64,7 +64,7 @@ source_of_truth: desktop-cli-contract-access-spec
 |assets.import、imports.reconcile、exchange.importFile|client.ts:343 起跟踪票据，导入预检和已提交核实分离，exchangeCommands.ts 消费 grant。附件完成清理可迟于数据库提交|原文件摘要和范围变化使预演失效。分别返回业务回执、文件交付与清理状态，不把清理失败解释为整批未提交|
 |模型及查询|现有 corpus.query、analysis 和 modelRuns 方法有独立历史义务。当前方法名不能保证已具备专业检索或持久候选能力|切片 2、3 交类型和资格，4 交协调及正式查询，5a 交持久候选，5b 只消费同一合同|
 
-16 个待追踪项按下一步归并。核媒体旧入口 media.delete、media.previewDelete 与资料回收路径；核 bibliography.patch、messages.clear/update 的调用来源；核 bibliography、conversations、speakers 的 redeliver 是否只供恢复；核 modelRuns 的 start/get/finish/interrupt/stopManuscript/stopRecording 是否只由内部调度；核 units.dropUndo/dropRedo 与会话历史替代关系。先记录合成项目触发动作与接收 handler，仍无生产入口时保留为内部待判，禁止按名称补命令或删代码。
+补查的 16 项均未作为独立用户任务重复计数。三种 redeliver 属于重投，六个 modelRuns 合同属于调度、状态或恢复，两个丢帧合同归并至全局 history.drop。书目编辑、消息更新与清除、录音删除及预览仅查到合同测试，保留 P4、P5、5b 复核依据。完整证据见[归并与排除](#归并与排除)。没有据此删除处理器。
 
 ### 4.2 宿主复合能力与缺口
 
@@ -101,10 +101,24 @@ source_of_truth: desktop-cli-contract-access-spec
 
 |首批任务|现有代码锚点|目标与反例|
 |---|---|---|
-|列出文稿|manuscripts.list、manuscripts.metadata.get|按项目列稳定 ID 和多语标题。重名不合并，删除态与正式结果分开|
-|列出片段|units.list、units.get、units.language.get|限定文稿和层范围，保留顺序及无时间片段，排除未生效草稿。过期范围不返回混合版本|
-|读取说话人|speakers.list、participants.detail|分清项目目录、文稿分配、人物身份。只返回获准字段，不能用同名推定身份|
-|新增单个说话人|speakers.create、speakerHistory.ts、editReceipts.ts|只创建单个目录对象，不分配、不导入、不中途保存草稿。核对 ID、名称、编号、人员关系与回执|
+|列出文稿|manuscripts.list、manuscripts.metadata.get|按项目列稳定 ID 和单个 und 键的原文标题，保留混排和空白。重名不合并，删除态与正式结果分开|
+|列出片段|units.list、units.get、units.language.get|限定文稿和层范围，保留顺序及无时间片段，只投影 text，排除 draftText。过期范围不返回混合版本|
+|读取说话人|speakers.list、participants.detail|传文稿 ID 仍返回整个目录。成员按 manuscriptLastUsed !== undefined 判别，保留空串。只返回获准字段，不能用同名推定身份|
+|新增单个说话人|participants.save#create 对照 speakers.create、speakerHistory.ts、editReceipts.ts|只创建单个目录对象，不分配、不导入、不中途保存草稿。核对 ID、名称、编号、人员关系与回执|
+
+#### P0 复核与复算（2026-12-27）
+
+- 分母按当前默认桌面交付范围冻结。正式图形入口按结果、对象和风险拆分。同类目录筛选作为列表参数核对，独立计算匹配结果的片段检索、词条查找另计。首程 4 条命令按预览与落盘、两种导出等拆成 6 项，单独统计。见[逐域汇总](#p0-业务结果基线)。CLI 结果须可核实，尚无智能体自主完成率证据。
+- 从 src/main.desktop.tsx 的 Rolldown 模块图查值引用和方法字符串，逐项对照 client、直接调用、正式菜单、宿主与历史场景。仅分派表、旧测试壳、同名属性、历史 read 都不能证明可调用。代码位置是线索，场景列对应方法证据，额外 UI 分支须另验，不继承相邻测试的通过状态。对照 featureFlags.ts，候选、旧字段管理和视频代理交换默认关闭，仍计实际使用的字段定义、引用、无音轨建稿和逐帧标注。
+- 对照 [任务划分](../../../../scripts/cli-results.mjs)、[排除与归并依据](../../../../scripts/cli-exclusions.mjs)、[宿主及非 IPC 路径](../../../../scripts/cli-host.json)、[补查](../../../../scripts/cli-traces.json)与[指南反查](../../../../scripts/cli-guide.mjs)。56 个指南场景各登记一个核对点，不进入分母。未映射为零仅指登记集合闭合；搜不到新界面、动态拼接或未登记的非 IPC 任务时仍须人工复核。工程规范 §5.6 的登记义务持续有效。
+- 复审合并同级层按钮和拖动排序、普通文件名导入。片段、层内文本、词、语素和分析节点的笔记分开计。正式切分只按时间或无时间段落执行，不计底层显式文本切点。旧移动边界回调只由 LegacyProjectReadHarness 消费。资料菜单只发起回收，恢复和永久清理由项目中心计。补录文稿说话人范围、文稿语言、人员同意与媒体控制。将两项清理、两项人员同意、七项地图服务设置或潜在位置外发、放弃草稿关闭列为受限。后两类按最高潜在影响保守规划，实际确认范围待实现时复核，不改变现有运行时。
+- [首批夹具](../../../../src/db/desktop/agentParity.test.ts)和[调用追踪](../../../../src/db/desktop/cliTraces.test.ts)使用合成项目、真实分发与 SQLite，在同进程关闭会话并重开连接。正式人员表单走 participants.save，旧测试面板才直接调用 speakers.create。两条路径均读回未分配的目录记录。P2 只验证最小新增结果，不能代替完整人员表单、同意变更或新增并分配。机密身份以别名返回，联系方式和原名哨兵不可见。
+- 反例运行 `node --test scripts/cli-baseline.test.mjs`。先审查未映射、重复结果和范围变化，再运行 `node scripts/audit-desktop-cli.mjs` 更新生成段，以 `--check` 复算。合同证据运行 `npm run check:desktop-history-coverage` 与 `npx vitest run src/db/desktop/{agentParity,cliTraces,historyCoverage}.test.ts src/desktop/cli`。
+- macOS 定向 Electron 通过人员档案、资料导入与重开、写者 IPC 双向跳转和说话人轨道重开。转写页日志出现 ResizeObserver 通知未送达的未捕获错误，未改动产品代码。未逐任务人工操作或重跑双平台安装包。业务登记不代替逐项端到端验收。
+
+重开证据按实际副作用核对。领域场景从矩阵的测试文件及分支查找，首批试点同时核对上述夹具。单纯读请求复查相同范围，临时会话状态按释放或失效核对，设备设置核对本机偏好，持久编辑核对关闭重开后的业务对象，文件交付另查目标文件及覆盖保护。测试索引不代表这些分支均已由 GUI 到 CLI 逐条跑通。
+
+本轮运行 `npx vitest run src/db/desktop --maxWorkers=4 --testTimeout=60000`，首次出现六项超时。保持超时设置在防休眠环境重跑，1,922 项通过。仅 projectFlowSeed 依赖流程环境，已在定向 Electron 启动时运行通过。另跑 25 个文件的 661 项专项测试，含重复覆盖，不累加。针对导入、人员、关闭与恢复等宿主路径，参考 projectCreationHost、projectCenterHost、recentProjectsHost、projectClose 和 DesktopSettingsBackups 测试。未声称未执行分支已有进程重启证明。
 
 ### P1 发现协议
 
@@ -130,7 +144,495 @@ source_of_truth: desktop-cli-contract-access-spec
 
 <!-- cli-audit:start -->
 
-基于 8db544a05。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。
+### P0 业务结果基线
+
+正式图形界面任务中，具备完整同结果 CLI 证据的有 0/253（0.00%）。首程命令的独有或局部结果单列在 cli 域。下表合计为桌面产品全部入口的可程序化率。inspect 只读数量，不能顶替完整仪表盘。旧交换面板不算正式图形入口。
+
+基准 b9fe34c2a。分子仅含首程已验收的命令结果。分母为已验收、普通缺口和受限待验之和。无任务域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。
+
+|域|已验收|应覆盖|普通缺口|受限待验|归并与排除|未映射|覆盖率|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|alignment|0|1|1|0|1|0|0.00%|
+|analysis|0|9|9|0|4|0|0.00%|
+|assets|0|22|22|0|9|0|0.00%|
+|attachments|0|4|4|0|1|0|0.00%|
+|bibliography|0|0|0|0|2|0|—|
+|bridges|0|3|3|0|1|0|0.00%|
+|catalog|0|6|6|0|4|0|0.00%|
+|center|0|10|8|2|0|0|0.00%|
+|cli|6|6|0|0|0|0|100.00%|
+|conversations|0|0|0|0|4|0|—|
+|corpus|0|1|1|0|0|0|0.00%|
+|creation|0|6|6|0|1|0|0.00%|
+|customFields|0|2|2|0|18|0|0.00%|
+|deletion|0|0|0|0|1|0|—|
+|exchange|0|0|0|0|8|0|—|
+|fieldwork|0|4|4|0|0|0|0.00%|
+|files|0|0|0|0|3|0|—|
+|help|0|0|0|0|1|0|—|
+|history|0|5|5|0|3|0|0.00%|
+|imports|0|0|0|0|1|0|—|
+|layers|0|18|18|0|8|0|0.00%|
+|lexicon|0|9|9|0|2|0|0.00%|
+|manuscripts|0|15|15|0|11|0|0.00%|
+|map|0|9|2|7|0|0|0.00%|
+|material|0|1|1|0|0|0|0.00%|
+|materialTerms|0|1|1|0|0|0|0.00%|
+|media|0|7|7|0|9|0|0.00%|
+|messages|0|0|0|0|4|0|—|
+|metadata|0|2|2|0|0|0|0.00%|
+|model|0|0|0|0|1|0|—|
+|modelRuns|0|0|0|0|11|0|—|
+|naming|0|7|7|0|0|0|0.00%|
+|notes|0|16|16|0|2|0|0.00%|
+|orthographies|0|3|3|0|0|0|0.00%|
+|participants|0|9|7|2|0|0|0.00%|
+|points|0|5|5|0|1|0|0.00%|
+|project|0|7|7|0|0|0|0.00%|
+|recent|0|4|4|0|1|0|0.00%|
+|recordings|0|9|9|0|0|0|0.00%|
+|references|0|0|0|0|1|0|—|
+|session|0|6|5|1|4|0|0.00%|
+|settings|0|6|6|0|2|0|0.00%|
+|skeleton|0|0|0|0|1|0|—|
+|sources|0|0|0|0|3|0|—|
+|speakers|0|8|8|0|3|0|0.00%|
+|storage|0|0|0|0|1|0|—|
+|units|0|34|34|0|19|0|0.00%|
+|video|0|0|0|0|2|0|—|
+|workspace|0|4|4|0|0|0|0.00%|
+|合计|6|259|241|12|148|0|2.32%|
+
+任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2–P5 均未获入口授权。
+
+#### 已验收
+
+|ID|业务结果或归并原因|依据与依赖|
+|---|---|---|
+|cli.inspect|读取版本、文稿及录音数量|src/desktop/cli/commands.ts 1e inspect → readProjectOverview，仅 project.overview 的数量摘要。验收见 src/desktop/cli/cli.process.test.ts 与 #858。|
+|cli.doctor|检查项目一致性|src/desktop/cli/commands.ts 1e doctor → projectDoctor → report，区分不一致与无法读取。验收见 src/desktop/cli/cli.process.test.ts 与 #858。|
+|cli.diagnosePreview|预览诊断包|src/desktop/cli/commands.ts 1e diagnose → report + recentTechLog，不发布文件。验收见 src/desktop/cli/runCli.test.ts 与 #858。|
+|cli.diagnoseWrite|写出本地诊断 JSON|src/desktop/cli/commands.ts 1e diagnose --out → 关库后 publish，拒绝覆盖与写入项目内。验收见 src/desktop/cli/runCli.test.ts 与 #858。|
+|cli.exportJyt|导出项目 JYT|src/desktop/cli/commands.ts 1e export --out → exportDesktopJyt，与 exchange.exportJyt 共用导出器，校验后发布。验收见 src/desktop/cli/runCli.test.ts 与 #858。|
+|cli.exportJym|导出项目 JYM|src/desktop/cli/commands.ts 1e export --out → exportDesktopJym，与 exchange.exportJym 共用导出器，校验后发布。验收见 src/desktop/cli/runCli.test.ts 与 #858。|
+
+#### 受限待验
+
+|ID|业务结果或归并原因|依据与依赖|
+|---|---|---|
+|participants.save#create/consent|新建人员并登记同意状态|P5 须桌面独立确认 · src/pages/useParticipantEditor.ts:125 · create · desktop:call · historyCoverage.participants.ts · src/pages/ParticipantFieldsConsent.tsx:182|
+|participants.save#edit/consent|变更或撤回人员同意|P5 须桌面独立确认 · src/pages/useParticipantEditor.ts:125 · edit · desktop:call · historyCoverage.participants.ts · src/pages/ParticipantFieldsConsent.tsx:182|
+|center.purgeManuscript|通过项目中心永久清理文稿|src/desktop/projectCenterHost.ts P5 purge-item(manuscript) → purgeProjectCenterItem，须独立桌面审批并复核项目、版本和文件残留。 · desktop:project-center|
+|center.purgeAsset|通过项目中心永久清理材料|src/desktop/projectCenterHost.ts P5 purge-item(asset) → purgeProjectCenterItem，须独立桌面审批并复核项目、版本和文件残留。 · desktop:project-center|
+|map.basemapSet|配置底图连接|src/pages/BasemapPicker.tsx P5 apply(连接) → 设备级加密偏好变更，连接决定外发去向，要求独立确认。 · desktop:distribution-set-basemap|
+|map.basemapClear|移除底图连接|src/pages/BasemapPicker.tsx P5 apply(null) → 设备级加密偏好变更，连接决定外发去向，要求独立确认。 · desktop:distribution-set-basemap|
+|map.providerSet|配置地名服务连接|src/pages/PlaceProviderForm.tsx P5 save(连接) → 设备级加密偏好变更，连接决定外发去向，要求独立确认。 · desktop:distribution-set-config|
+|map.providerClear|移除地名服务连接|src/pages/PlaceProviderForm.tsx P5 save(null) → 设备级加密偏好变更，连接决定外发去向，要求独立确认。 · desktop:distribution-set-config|
+|map.search|通过地名服务检索位置|src/pages/usePlaceTools.tsx P5 searchPlace 向外部服务发送查询后显示候选，可能含研究地点，需确认接收方。 · desktop:distribution-search|
+|map.reverse|按坐标反查地名|src/pages/usePlaceTools.tsx P5 reversePlace 在已配置时提交坐标并回填候选，需确认坐标外发。 · desktop:distribution-reverse|
+|map.tile|按视区请求底图瓦片|electron/main.ts P5 distribution-tile 校验会话、语言与连接键后请求瓦片。视区可能暴露研究地点，按外发审阅。 · desktop:distribution-tile|
+|session.discardClose|放弃未提交修改并关闭项目|src/desktop/projectClose.ts P4 discard 在目标仍匹配且无未知冲突时清除未保存内容，按不可恢复损失要求独立审批。 · desktop:close-project-session、desktop:discard-close · 指南 workspace-save-discard|
+
+#### 普通缺口
+
+|ID|业务结果或归并原因|依据与依赖|
+|---|---|---|
+|analysis.listCandidates|列出分析候选|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnalysisReview.ts:39 · empty · desktop:call · historyCoverage.runReads.ts|
+|analysis.listMorphemes|查看语素|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:123 · tokens · desktop:call · historyCoverage.runReads.ts|
+|analysis.listWords|查看词序列|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:119 · tokens · desktop:call · historyCoverage.runReads.ts|
+|analysis.readState|查看分析状态|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnalysisReview.ts:38、src/pages/useDesktopAnalysisReview.ts:78、src/pages/useDesktopAnnotationWords.ts:104 · unit · desktop:call · historyCoverage.runReads.ts|
+|assets.catalog|浏览和按类型筛选资料目录|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopTranscriptInfo.tsx:29、src/pages/useDesktopAssetImportPicker.ts:89、src/pages/useDesktopProjectAssetsController.ts:25 · linked · desktop:call · historyCoverage.assets.ts|
+|assets.get|查看资料详情|P3 查询待范围、版本及字段裁剪 · src/pages/desktopAssetFormSubmit.ts:147、src/pages/useDesktopAssetAssociationController.ts:129、src/pages/useDesktopAssetFormController.ts:87、src/pages/useDesktopRecordingAttach.tsx:54、src/pages/useSourceAlignmentCompletion.ts:73 · linked · desktop:call · historyCoverage.assets.ts|
+|assets.manuscriptAttachments|列文稿附件|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopManuscriptAttachmentsController.ts:32 · linked · desktop:call · historyCoverage.assets.ts · 指南 manuscript-attachments|
+|assets.reminders|查询回收提醒|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectAssetsController.ts:36 · due · desktop:call · historyCoverage.assets.ts|
+|assets.targets|搜索关联目标|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAssetTargetsController.ts:28 · manuscripts · desktop:call · historyCoverage.assets.ts|
+|assets.uses|查询资料用途|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAssetAssociationController.ts:51、src/pages/useDesktopAssetUsesController.ts:25、src/pages/useDesktopAssetUsesController.ts:36 · linked · desktop:call · historyCoverage.assets.ts|
+|attachments.list|列词典附件|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLexiconAttachments.tsx:51 · lexeme · desktop:call · historyCoverage.assets.ts|
+|bridges.list|列转换规则|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLayerMetadataDialog.tsx:84、src/pages/RulePanel.tsx:77、src/pages/useDesktopSpeakerCatalog.ts:40 · project · desktop:call · historyCoverage.catalog.ts|
+|catalog.getLanguage#existing|查看项目语言|P3 查询待范围、版本及字段裁剪 · src/pages/useDirectoryDetail.ts:19、src/pages/useProjectInfoSummary.ts:30 · existing · desktop:call · historyCoverage.catalog.ts|
+|catalog.listLanguages|列项目语言|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAssetLanguages.tsx:37、src/pages/DesktopLayerMetadataDialog.tsx:65、src/pages/useDesktopLayerCreation.tsx:211、src/pages/useDesktopManuscriptCreationController.ts:99、src/pages/useDesktopSpeakerCatalog.ts:39、src/pages/useDesktopTextLanguages.tsx:58、src/pages/useDesktopTextLanguages.tsx:116、src/pages/useFieldworkBatchController.ts:46、src/pages/useMetadataFormDraft.ts:56、src/pages/useMetadataFormDraft.ts:105 · project · desktop:call · historyCoverage.catalog.ts|
+|corpus.query|检索语料|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopCorpusQuery.ts:64 · text · desktop:call · historyCoverage.lexicon.ts|
+|customFields.listDefinitions|查询适用字段定义|P3 查询待范围、版本及字段裁剪 · src/pages/RulePanel.tsx:77、src/pages/useDesktopLayerCreation.tsx:212、src/pages/useDesktopManuscriptCreationController.ts:100、src/pages/useMaterialOptions.ts:35、src/pages/useMetadataFormDraft.ts:57 · stored · desktop:call · historyCoverage.fields.ts|
+|customFields.searchReferences|搜索字段引用对象|P3 查询待范围、版本及字段裁剪 · src/components/desktop/DesktopCustomReferenceDialog.tsx:68、src/components/desktop/DesktopSingleReference.tsx:51 · paged · desktop:call · historyCoverage.fields.ts|
+|fieldwork.read|比较批选田野记录|P3 查询待范围、版本及字段裁剪 · src/pages/useFieldworkBatchController.ts:43 · selection · desktop:call · historyCoverage.fieldwork.ts|
+|layers.conversionOptions|查询可用转换方案|P3 查询待范围、版本及字段裁剪 · src/pages/conversionReview.ts:33、src/pages/useConversion.tsx:45 · source · desktop:call · historyCoverage.conversion.ts|
+|layers.list|列文稿各层|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopManuscriptCreationController.ts:72、src/pages/useDesktopProjectReadQueries.ts:255 · order · desktop:call · historyCoverage.layerQueries.ts|
+|layers.listLanguageMembers|查询层语言成员|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTextLanguages.tsx:113 · default · desktop:call · historyCoverage.layerQueries.ts|
+|layers.listLinks|查询层关联|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectReadQueries.ts:256 · preferred · desktop:call · historyCoverage.layerQueries.ts|
+|layers.metadata.get|查看层元数据|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLayerMetadata.tsx:58、src/pages/useDesktopLayerMetadata.tsx:139 · hosts · desktop:call · historyCoverage.layerQueries.ts|
+|lexicon.getEntry|查看词条|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLexiconController.ts:63 · entry · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.listLinkCandidates|搜索词义候选|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLexiconController.ts:35 · entry · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.listTokenLinks|查看已关联词义|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationLexemeLinks.ts:48、src/pages/useDesktopAnnotationLexemeLinks.ts:63 · token · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.matchLink|匹配词形|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationLexemeLinks.ts:104 · folded · desktop:call · historyCoverage.lexicon.ts|
+|manuscripts.list|列项目文稿|P3 查询待范围、版本及字段裁剪 · src/components/DesktopRoute.tsx:43、src/pages/useDesktopDashboardController.ts:116、src/pages/useDesktopProjectReadQueries.ts:254 · active · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.metadata.get|读取文稿元数据|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopTranscriptInfo.tsx:31、src/pages/useDesktopLayerCreation.tsx:210、src/pages/useDesktopMetadataController.ts:50 · switch · desktop:call · historyCoverage.queries.ts|
+|material.options|查询材料可选术语|P3 查询待范围、版本及字段裁剪 · src/pages/useFieldworkBatchController.ts:49、src/pages/useMaterialOptions.ts:33 · source · desktop:call · historyCoverage.participants.ts|
+|media.list|列项目媒体|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTranscriptionAutoSegmentController.ts:105 · active · desktop:call · historyCoverage.media.ts|
+|metadata.languageRemoval|检查语言移除影响|P3 查询待范围、版本及字段裁剪 · src/pages/useLanguageRemoval.ts:29 · references · desktop:call · historyCoverage.queries.ts|
+|metadata.languageUses|查询语言使用位置|P3 查询待范围、版本及字段裁剪 · src/pages/LanguageBindings.tsx:74、src/pages/desktopMetadataDraft.ts:279 · layer · desktop:call · historyCoverage.queries.ts|
+|naming.list|列命名预设|P3 查询待范围、版本及字段裁剪 · src/pages/NamingPresetManagerModel.tsx:113、src/pages/useImportNaming.ts:46 · project · desktop:call · historyCoverage.naming.ts|
+|naming.preview|试算命名规则|P3 查询待范围、版本及字段裁剪 · src/pages/ImportNamingFields.tsx:41、src/pages/NamingPresetManagerModel.tsx:123、src/pages/useImportNaming.ts:71 · single · desktop:call · historyCoverage.naming.ts|
+|naming.previewManuscript|预览文稿名|P3 查询待范围、版本及字段裁剪 · src/pages/useManuscriptName.ts:45 · source · desktop:call · historyCoverage.naming.ts|
+|notes.list|列片段笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts|
+|notes.list/body|列层内文本笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/useDesktopTranscriptionMetadataController.tsx:124|
+|notes.list/token|列词笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:193|
+|notes.list/morpheme|列语素笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:231|
+|notes.list/node|列分析节点笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnalysisPage.tsx:68|
+|orthographies.list|查询正字法|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLayerLanguageMembers.tsx:63、src/pages/DesktopLayerMetadataDialog.tsx:79、src/pages/desktopMetadataDraft.ts:180、src/pages/useDesktopManuscriptCreationController.ts:103、src/pages/useDesktopSpeakerCatalog.ts:46、src/pages/useDesktopSpeakerCatalog.ts:50、src/pages/useDesktopTextLanguages.tsx:135、src/pages/useDesktopTranscriptionLayerController.ts:260 · language · desktop:call · historyCoverage.catalog.ts|
+|participants.detail|查看人员身份与证据|P3 查询待范围、版本及字段裁剪 · src/pages/ParticipantWorkspace.tsx:81 · profile · desktop:call · historyCoverage.participants.ts|
+|participants.directory|浏览和按名称或角色筛选人员目录|P3 查询待范围、版本及字段裁剪 · src/pages/ProjectParticipants.tsx:25、src/pages/useFieldworkBatchController.ts:44、src/pages/useMaterialOptions.ts:34、src/pages/useProjectInfoSummary.ts:21 · roles · desktop:call · historyCoverage.participants.ts|
+|points.list|列时间标记点|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectReadQueries.ts:258 · order · desktop:call · historyCoverage.points.ts|
+|project.get|识别项目|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAssetLanguages.tsx:33、src/pages/DesktopLayerLanguageMembers.tsx:38、src/pages/TranscriptionParticipants.tsx:68、src/pages/useDesktopProjectReadQueries.ts:110、src/pages/useDesktopTextLanguages.tsx:71、src/pages/useDesktopTextLanguages.tsx:117、src/pages/useFieldworkBatchController.ts:39、src/pages/useMetadataFormDraft.ts:60 · identity · desktop:call · historyCoverage.queries.ts|
+|project.metadata.get|查看项目元数据|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAssetLanguages.tsx:36、src/pages/DesktopLayerLanguageMembers.tsx:40、src/pages/useDesktopManuscriptCreationController.ts:98、src/pages/useDesktopMetadataController.ts:49、src/pages/useDesktopTextLanguages.tsx:73、src/pages/useDesktopTextLanguages.tsx:127、src/pages/useFieldworkBatchController.ts:45、src/pages/useMetadataFormDraft.ts:62 · fields · desktop:call · historyCoverage.queries.ts · 指南 project-info-workspace|
+|project.overview|查看完整仪表盘及进度|P3 查询待范围、版本及字段裁剪 · src/components/desktop/DesktopWorkspaceCreationDialog.tsx:35、src/pages/ProjectBasicInfo.tsx:123、src/pages/ProjectInfoDetails.tsx:60、src/pages/useDesktopDashboardController.ts:48、src/pages/useDesktopProjectSidebarController.ts:29、src/pages/useDesktopProjectSidebarController.ts:58 · manuscripts · desktop:call · historyCoverage.queries.ts · 指南 desktop-offline|
+|recordings.list|查询片段口述录音|P3 查询待范围、版本及字段裁剪 · src/pages/oralTake.ts:144 · attached · desktop:call · historyCoverage.recordings.ts|
+|recordings.listTargets|查询可用转写目标|P3 查询待范围、版本及字段裁剪 · src/pages/oralControllerApi.ts:454 · host · desktop:call · historyCoverage.recordings.ts|
+|recordings.planTranscription|查看口述转写计划|P3 查询待范围、版本及字段裁剪 · src/pages/oralControllerApi.ts:459 · host · desktop:call · historyCoverage.recordings.ts|
+|speakers.list|读取项目说话人目录|P3 查询待范围、版本及字段裁剪 · src/pages/ProjectParticipants.tsx:26、src/pages/useDesktopSpeakerCatalog.ts:38、src/pages/useDesktopTranscriptionLaneController.ts:88 · directory · desktop:call · historyCoverage.speakers.ts|
+|speakers.list/roster|查询指定文稿的说话人成员|P3 查询待范围、版本及字段裁剪 · src/pages/ProjectParticipants.tsx:26、src/pages/useDesktopSpeakerCatalog.ts:38、src/pages/useDesktopTranscriptionLaneController.ts:88 · directory · desktop:call · historyCoverage.speakers.ts|
+|units.language.get|读取片段文本语言|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTextLanguages.tsx:112 · ranges · desktop:call · historyCoverage.queries.ts|
+|units.list|按文稿层列片段|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectReadQueries.ts:257 · layer · desktop:call · historyCoverage.queries.ts|
+|units.record.get|读取片段记录|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopUnitRecord.tsx:58、src/pages/useDesktopUnitRecord.tsx:164 · grammar · desktop:call · historyCoverage.queries.ts|
+|participants.save#create|新增未分配的目录人员（最小结果试点对应speakers.create）|P2 独立写试点，需同事务回执与重开 · src/pages/useParticipantEditor.ts:125 · create · desktop:call · historyCoverage.participants.ts · 指南 participant-profiles|
+|analysis.accept|采纳分析建议|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnalysisReview.ts:84 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.apply|应用分析修改|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationWords.ts:107 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.restore|恢复分析版本|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnalysisReview.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.segmentMorphemes|切分语素|P4 写者转交或会话状态未接入 · src/pages/DesktopAnnotationPage.tsx:243、src/pages/useDesktopAnnotationWords.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.segmentWords|切分词|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationWords.ts:59 · graph · desktop:call · historyCoverage.analysis.ts|
+|assets.delete|将资料移入回收站|P4 写者转交或会话状态未接入 · src/pages/useDesktopAssetLifecycleController.ts:131 · recycle · desktop:call · historyCoverage.links.ts|
+|assets.link|关联资料|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:48、src/pages/desktopAssetAssociationDraft.ts:49、src/pages/desktopAssetAssociationDraft.ts:61、src/pages/useDesktopAssetAssociationController.ts:163、src/pages/useDesktopAssetAssociationController.ts:164、src/pages/useDesktopManuscriptAttachmentsController.ts:126、src/pages/useDesktopManuscriptAttachmentsController.ts:127 · second · desktop:call · historyCoverage.links.ts · 指南 project-assets-associations|
+|assets.linkPatch|修改关联用途|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:60、src/pages/useDesktopAssetAssociationController.ts:165、src/pages/useDesktopAssetAssociationController.ts:166 · purpose · desktop:call · historyCoverage.links.ts|
+|assets.patch#shared|编辑资料共享信息|P4 写者转交或会话状态未接入 · src/pages/desktopAssetFormDraft.ts:68、src/pages/desktopAssetFormDraft.ts:107、src/pages/desktopAssetFormDraft.ts:109、src/pages/desktopAssetFormDraft.ts:111、src/pages/desktopAssetFormSubmit.ts:46 · shared · desktop:call · historyCoverage.test.ts|
+|assets.patch#languages|设置资料语言|P4 写者转交或会话状态未接入 · src/pages/desktopAssetFormDraft.ts:68、src/pages/desktopAssetFormDraft.ts:107、src/pages/desktopAssetFormDraft.ts:109、src/pages/desktopAssetFormDraft.ts:111、src/pages/desktopAssetFormSubmit.ts:46 · languages · desktop:call · historyCoverage.assets.ts · 指南 asset-language-binding|
+|assets.patch#roster|修改资料参与人员|P4 写者转交或会话状态未接入 · src/pages/desktopAssetFormDraft.ts:68、src/pages/desktopAssetFormDraft.ts:107、src/pages/desktopAssetFormDraft.ts:109、src/pages/desktopAssetFormDraft.ts:111、src/pages/desktopAssetFormSubmit.ts:46 · roster · desktop:call · historyCoverage.participants.ts|
+|assets.reminder|设置回收提醒|P4 写者转交或会话状态未接入 · src/pages/useDesktopAssetLifecycleController.ts:134 · acknowledge · desktop:call · historyCoverage.repairs.ts|
+|assets.unlink|解除资料关联|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:58、src/pages/desktopAssetAssociationDraft.ts:58、src/pages/useDesktopAssetAssociationController.ts:167、src/pages/useDesktopManuscriptAttachmentsController.ts:85、src/pages/useDesktopManuscriptAttachmentsController.ts:108、src/pages/useDesktopManuscriptAttachmentsController.ts:128、src/pages/useDesktopManuscriptAttachmentsController.ts:129 · shared · desktop:call · historyCoverage.links.ts|
+|attachments.removeLink|解除词典附件关联|P4 写者转交或会话状态未接入 · src/pages/DesktopLexiconAttachments.tsx:103 · last · desktop:call · historyCoverage.links.ts|
+|bridges.create|创建转换规则|P4 写者转交或会话状态未接入 · src/pages/RulePanel.tsx:139 · new · desktop:call · historyCoverage.catalog.ts|
+|bridges.update|编辑转换规则|P4 写者转交或会话状态未接入 · src/pages/RulePanel.tsx:120、src/pages/useDesktopSpeakerCatalog.ts:183 · rules · desktop:call · historyCoverage.catalog.ts|
+|catalog.updateLanguage#bound|修改语言信息|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageDirectory.tsx:251、src/pages/useDesktopSpeakerCatalog.ts:130 · bound · desktop:call · historyCoverage.catalog.ts|
+|catalog.updateLanguage#place|设置语言分布地点|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageDirectory.tsx:251、src/pages/useDesktopSpeakerCatalog.ts:130 · place · desktop:call · historyCoverage.catalog.ts · 指南 project-language-distribution|
+|catalog.updateLanguage#observation|保存语言观察|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageDirectory.tsx:251、src/pages/useDesktopSpeakerCatalog.ts:130 · observation · desktop:call · historyCoverage.catalog.ts|
+|catalog.updateLanguage#extensions|保存语言扩展信息|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageDirectory.tsx:251、src/pages/useDesktopSpeakerCatalog.ts:130 · extensions · desktop:call · historyCoverage.catalog.ts|
+|fieldwork.batch#asset|批改资料元数据|P4 写者转交或会话状态未接入 · src/pages/useFieldworkBatchController.ts:175 · asset · desktop:call · historyCoverage.fieldwork.ts|
+|fieldwork.batch#manuscript|批改文稿元数据|P4 写者转交或会话状态未接入 · src/pages/useFieldworkBatchController.ts:175 · manuscript · desktop:call · historyCoverage.fieldwork.ts|
+|fieldwork.batch#capture|批改采集记录|P4 写者转交或会话状态未接入 · src/pages/useFieldworkBatchController.ts:175 · capture · desktop:call · historyCoverage.fieldwork.ts|
+|history.drop|丢弃历史记录|P4 写者转交或会话状态未接入 · src/hooks/desktop/useDesktopHistoryJump.ts:132、src/pages/desktopTranscriptionEdgeActions.ts:311 · undo · desktop:call · historyCoverage.controls.ts|
+|history.jump|跳到指定历史位置|P4 写者转交或会话状态未接入 · src/hooks/desktop/useDesktopHistoryJump.ts:82 · multiple · desktop:call · historyCoverage.controls.ts · 指南 operation-history|
+|history.readSummary#shared|查看操作历史|P4 写者转交或会话状态未接入 · src/hooks/desktop/useDesktopHistorySummary.ts:44、src/pages/useDesktopProjectReadQueries.ts:81 · shared · desktop:call · historyCoverage.queries.ts|
+|history.redo|重做|P4 写者转交或会话状态未接入 · src/pages/useProjectHistoryController.ts:152 · redo · desktop:call · historyCoverage.controls.ts|
+|history.undo|撤销|P4 写者转交或会话状态未接入 · src/pages/useDesktopVideoFrameEdit.ts:95、src/pages/useProjectHistoryController.ts:151 · undo · desktop:call · historyCoverage.controls.ts|
+|layers.clearHosts|清除层依附|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionLayerDrag.ts:267 · legacy · desktop:call · historyCoverage.layers.ts|
+|layers.clearLaneLocks|解除轨道锁定|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLaneController.ts:260 · partial · desktop:call · historyCoverage.layers.ts|
+|layers.convert|转换正字法|P4 写者转交或会话状态未接入 · src/pages/ConversionDialog.tsx:159 · shared · desktop:call · historyCoverage.conversion.ts|
+|layers.create|创建层|P4 写者转交或会话状态未接入 · src/pages/TranscriptionTargetDialog.tsx:180、src/pages/oralControllerApi.ts:467、src/pages/useDesktopLayerCreation.tsx:136、src/pages/useDesktopManuscriptCreationController.ts:73 · root · desktop:call · historyCoverage.layers.ts · 指南 transcription-layer-orthography|
+|layers.delete#soft|回收层|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLayerController.ts:264 · soft · desktop:call · historyCoverage.layers.ts|
+|layers.delete#migrate|迁移内容并移除层|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLayerController.ts:264 · migrate · desktop:call · historyCoverage.layers.ts|
+|layers.listLaneLocks|查看轨道锁定|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLaneController.ts:87、src/pages/useDesktopTranscriptionLaneController.ts:204 · speaker · desktop:call · historyCoverage.layerQueries.ts|
+|layers.metadata.update|编辑层元数据|P4 写者转交或会话状态未接入 · src/pages/useDesktopLayerMetadata.tsx:114 · participantLabel · desktop:call · historyCoverage.layers.ts|
+|layers.place|调整同级层顺序|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionLayerDrag.ts:272 · first · desktop:call · historyCoverage.layers.ts|
+|layers.previewConversion|预览转换差异|P4 写者转交或会话状态未接入 · src/pages/conversionReview.ts:39 · page · desktop:call · historyCoverage.conversion.ts|
+|layers.rename|重命名层|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLayerController.ts:245 · title · desktop:call · historyCoverage.layers.ts|
+|layers.replaceLaneLocks|设置轨道锁定|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLaneController.ts:244 · swap · desktop:call · historyCoverage.layers.ts · 指南 transcription-lanes|
+|layers.setHosts|设置层依附|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionLayerDrag.ts:259、src/pages/useDesktopTranscriptionLayerController.ts:271 · replace · desktop:call · historyCoverage.layers.ts · 指南 transcription-layer-hosts transcription-layer-drag|
+|lexicon.clearTokenLink|取消词义关联|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:180 · existing · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.createLinkedEntry|新建词条并关联|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:163 · combined · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.replaceTokenLink|关联或替换词义|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:118、src/pages/useDesktopAnnotationLexemeLinks.ts:135 · existing · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.saveEntry#new|新建词条|P4 写者转交或会话状态未接入 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · new · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.saveEntry#linked|编辑已有词条|P4 写者转交或会话状态未接入 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · linked · desktop:call · historyCoverage.lexicon.ts|
+|manuscripts.beginSourceAlignment|开始原始材料对齐|P4 写者转交或会话状态未接入 · src/pages/useDesktopRecordingAttach.tsx:176 · timed · desktop:call · historyCoverage.alignment.ts|
+|manuscripts.cancelSourceAlignment|取消原始材料对齐|P4 写者转交或会话状态未接入 · src/pages/useDesktopSourceAlignment.ts:222 · pending · desktop:call · historyCoverage.alignment.ts|
+|manuscripts.createConfigured#roles|新建文本文稿|P4 写者转交或会话状态未接入 · src/pages/useDesktopManuscriptCreationController.ts:178 · roles · desktop:call · historyCoverage.creations.ts · 指南 untimed-text-manuscript|
+|manuscripts.createConfigured#named|从音视频建稿（含无音轨）|P4 写者转交或会话状态未接入 · src/pages/useDesktopManuscriptCreationController.ts:178 · named · desktop:call · historyCoverage.creations.ts · 指南 material-source-selection|
+|manuscripts.delete|回收文稿|P4 写者转交或会话状态未接入 · src/pages/DesktopDashboardDeleteDialog.tsx:105 · retained · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.metadata.update#title|编辑文稿标题和描述|P4 写者转交或会话状态未接入 · src/pages/useDesktopMetadataController.ts:161 · title · desktop:call · historyCoverage.edits.ts|
+|manuscripts.metadata.update#title/membership|设置文稿对象语言与工作语言|P4 写者转交或会话状态未接入 · src/pages/useDesktopMetadataController.ts:161 · title · desktop:call · historyCoverage.edits.ts|
+|manuscripts.metadata.update#roster|修改文稿参与者|P4 写者转交或会话状态未接入 · src/pages/useDesktopMetadataController.ts:161 · roster · desktop:call · historyCoverage.participants.ts|
+|manuscripts.readSourceAlignment|查看原始材料对齐进度|P4 写者转交或会话状态未接入 · src/pages/useDesktopSourceAlignment.ts:56 · pending · desktop:call · historyCoverage.alignment.ts|
+|materialTerms.remove|移除材料术语|P4 写者转交或会话状态未接入 · src/components/desktop/CreationDisplayCards.tsx:128、src/components/desktop/CreationLanguageMember.tsx:177、src/components/ui/MotionRows.tsx:35、src/components/ui/MotionRows.tsx:100、src/hooks/media/useWaveSurfer.ts:884、src/hooks/media/useWaveSurfer.ts:909、src/hooks/media/useWaveSurfer.ts:927、src/hooks/media/useWaveSurfer.ts:991、src/hooks/panel/usePanelResize.ts:85、src/hooks/ui/motionExit.ts:51、src/hooks/ui/motionExit.ts:92、src/pages/DesktopDashboardProjects.tsx:275、src/pages/DesktopManuscriptAttachments.tsx:181、src/pages/DesktopRailSubnav.tsx:19、src/pages/DesktopRailSubnav.tsx:32、src/pages/DesktopRailSubnav.tsx:34、src/pages/DesktopTranscriptionOralTools.tsx:69、src/pages/DesktopTranscriptionSidePane.tsx:105、src/pages/DesktopVideoProxyControls.tsx:123、src/pages/DesktopVideoWorkspace.tsx:67、src/pages/DistributionMapView.tsx:80、src/pages/DistributionMapView.tsx:171、src/pages/MaterialTermRemoval.tsx:40、src/pages/desktopTranscriptionEdgePointer.ts:67、src/pages/desktopTranscriptionMerge.ts:183、src/pages/useDesktopTranscriptionMergeController.tsx:259、src/pages/usePlaceFocus.ts:18、src/pages/usePlaceFocus.ts:38 · unused · desktop:call · historyCoverage.catalog.ts|
+|naming.edit#create|创建命名预设|P4 写者转交或会话状态未接入 · src/pages/NamingPresetManagerModel.tsx:184 · create · desktop:call · historyCoverage.naming.ts|
+|naming.edit#update|编辑命名预设|P4 写者转交或会话状态未接入 · src/pages/NamingPresetManagerModel.tsx:184 · update · desktop:call · historyCoverage.naming.ts|
+|naming.edit#delete|删除命名预设|P4 写者转交或会话状态未接入 · src/pages/NamingPresetManagerModel.tsx:184 · delete · desktop:call · historyCoverage.naming.ts|
+|notes.create|新建片段笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts|
+|notes.create/token|为词添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:193|
+|notes.create/morpheme|为语素添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:231|
+|notes.create/node|为分析节点添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnalysisPage.tsx:68|
+|notes.delete|删除片段笔记|P4 写者转交或会话状态未接入 · src/pages/desktopUnitNoteActions.ts:111 · unit · desktop:call · historyCoverage.contentNotes.ts|
+|notes.editUnits#batch|批量写片段笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · batch · desktop:call · historyCoverage.notes.ts · 指南 transcription-metadata|
+|notes.editUnits#batch/body|为层内文本添加笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · batch · desktop:call · historyCoverage.notes.ts · src/pages/useDesktopTranscriptionMetadataController.tsx:124|
+|notes.editUnits#batch/bodies|批量添加层内文本笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · batch · desktop:call · historyCoverage.notes.ts · src/pages/useDesktopTranscriptionMetadataController.tsx:124|
+|notes.editUnits#update|编辑层内文本笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · update · desktop:call · historyCoverage.notes.ts|
+|notes.editUnits#delete|删除层内文本笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · delete · desktop:call · historyCoverage.notes.ts|
+|notes.update|编辑片段笔记|P4 写者转交或会话状态未接入 · src/pages/desktopUnitNoteActions.ts:98 · unit · desktop:call · historyCoverage.contentNotes.ts|
+|orthographies.create|新建正字法|P4 写者转交或会话状态未接入 · src/pages/DesktopSchemes.tsx:95 · new · desktop:call · historyCoverage.catalog.ts|
+|orthographies.update|编辑正字法|P4 写者转交或会话状态未接入 · src/pages/DesktopSchemes.tsx:54、src/pages/DesktopSchemes.tsx:85、src/pages/useDesktopSpeakerCatalog.ts:146 · script · desktop:call · historyCoverage.catalog.ts|
+|participants.save#edit|编辑人员|P4 写者转交或会话状态未接入 · src/pages/useParticipantEditor.ts:125 · edit · desktop:call · historyCoverage.participants.ts|
+|participants.save#clearRoles|清空人员角色|P4 写者转交或会话状态未接入 · src/pages/useParticipantEditor.ts:125 · clearRoles · desktop:call · historyCoverage.participants.ts|
+|participants.save#delete|删除人员|P4 写者转交或会话状态未接入 · src/pages/useParticipantEditor.ts:125 · delete · desktop:call · historyCoverage.participants.ts|
+|points.create|新建标记点|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionPointOps.ts:79 · event · desktop:call · historyCoverage.points.ts · 指南 transcription-points|
+|points.delete|删除标记点|P4 写者转交或会话状态未接入 · src/pages/DesktopRetainedPoints.tsx:109、src/pages/desktopTranscriptionPointOps.ts:120 · event · desktop:call · historyCoverage.points.ts|
+|points.move|移动标记点|P4 写者转交或会话状态未接入 · src/pages/DesktopRetainedPoints.tsx:44、src/pages/desktopTranscriptionPointOps.ts:107 · time · desktop:call · historyCoverage.points.ts|
+|points.updateLabel|修改标记标签|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionPointOps.ts:95 · label · desktop:call · historyCoverage.points.ts|
+|project.metadata.update#membership|编辑项目语言成员|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageRegistration.tsx:90、src/pages/DesktopLanguageRegistration.tsx:130、src/pages/LanguageDirectoryRowActions.tsx:98、src/pages/useDesktopMetadataController.ts:160、src/pages/useLanguageDraft.ts:163 · membership · desktop:call · historyCoverage.edits.ts|
+|project.metadata.update#detach|解除项目语言绑定|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageRegistration.tsx:90、src/pages/DesktopLanguageRegistration.tsx:130、src/pages/LanguageDirectoryRowActions.tsx:98、src/pages/useDesktopMetadataController.ts:160、src/pages/useLanguageDraft.ts:163 · detach · desktop:call · historyCoverage.edits.ts|
+|project.metadata.update#membership/general|编辑项目基本信息|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageRegistration.tsx:90、src/pages/DesktopLanguageRegistration.tsx:130、src/pages/LanguageDirectoryRowActions.tsx:98、src/pages/useDesktopMetadataController.ts:160、src/pages/useLanguageDraft.ts:163 · membership · desktop:call · historyCoverage.edits.ts|
+|recordings.createPair|建立口述层对|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLayerController.ts:217 · voice · desktop:call · historyCoverage.recordings.ts|
+|recordings.transcribe#create|口述转写到新片段|P4 写者转交或会话状态未接入 · src/pages/oralControllerApi.ts:505 · create · desktop:call · historyCoverage.recordings.ts|
+|recordings.transcribe#write|口述转写到既有片段|P4 写者转交或会话状态未接入 · src/pages/oralControllerApi.ts:505 · write · desktop:call · historyCoverage.recordings.ts|
+|speakers.assign#pair|分配说话人|P4 写者转交或会话状态未接入 · src/pages/useInterlocutorAssignment.tsx:131 · pair · desktop:call · historyCoverage.speakers.ts|
+|speakers.assign#recipients/add|添加受话人|P4 写者转交或会话状态未接入 · src/pages/useInterlocutorAssignment.tsx:131 · recipients · desktop:call · historyCoverage.speakers.ts · src/pages/InterlocutorPicker.tsx:165 · 指南 interlocutor-assignment|
+|speakers.assign#recipients/remove|移除受话人|P4 写者转交或会话状态未接入 · src/pages/useInterlocutorAssignment.tsx:131 · recipients · desktop:call · historyCoverage.speakers.ts · src/pages/InterlocutorPicker.tsx:165|
+|speakers.assign#recipients/audience|设置或清空听众范围|P4 写者转交或会话状态未接入 · src/pages/useInterlocutorAssignment.tsx:131 · recipients · desktop:call · historyCoverage.speakers.ts · src/pages/InterlocutorPicker.tsx:241|
+|speakers.clear|清除说话人|P4 写者转交或会话状态未接入 · src/pages/useInterlocutorAssignment.tsx:132 · one · desktop:call · historyCoverage.speakers.ts|
+|speakers.createAndAssign|新增并分配说话人|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionSpeakerController.tsx:137 · retain · desktop:call · historyCoverage.speakers.ts|
+|units.assignTime|为片段赋时|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionTiming.tsx:103 · untimed · desktop:call · historyCoverage.times.ts · 指南 untimed-alignment-queue|
+|units.autoSegment|自动分段|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionAutoSegmentController.ts:98、src/pages/useDesktopTranscriptionAutoSegmentController.ts:136 · gaps · desktop:call · historyCoverage.times.ts · 指南 vad-desktop|
+|units.clearAlignment|清除对齐|P4 写者转交或会话状态未接入 · src/pages/useDesktopClearAlignment.tsx:80 · timed · desktop:call · historyCoverage.times.ts|
+|units.clearSourceRangeReview|解除来源范围待核标记|P4 写者转交或会话状态未接入 · src/pages/useClearUnitRangeReview.ts:20 · clipped · desktop:call · historyCoverage.alignment.ts|
+|units.create|创建带时间片段|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:398 · timed · desktop:call · historyCoverage.times.ts|
+|units.createUntimed|插入无时间片段|P4 写者转交或会话状态未接入 · src/pages/useDesktopUntimedCommands.tsx:147 · batch · desktop:call · historyCoverage.times.ts|
+|units.delete#tree|删除片段树|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:726 · tree · desktop:call · historyCoverage.trees.ts|
+|units.delete#spelling|删除单个拼写|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:726 · spelling · desktop:call · historyCoverage.trees.ts|
+|units.deleteMany#trees|批量删除片段树|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:725 · trees · desktop:call · historyCoverage.trees.ts|
+|units.deleteMany#spelling|批量删除拼写|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:725 · spelling · desktop:call · historyCoverage.trees.ts|
+|units.discardTextDraft|放弃文本草稿|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionTextKey.ts:126、src/pages/desktopTranscriptionTextKey.ts:127、src/pages/useDesktopProjectReadController.ts:194 · discard · desktop:call · historyCoverage.drafts.ts|
+|units.discardTimeDraft|放弃时间草稿|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:525、src/pages/desktopTranscriptionEdgeSession.ts:212 · edge · desktop:call · historyCoverage.drafts.ts|
+|units.language.mark|标记文本语言|P4 写者转交或会话状态未接入 · src/pages/useDesktopTextLanguages.tsx:215 · range · desktop:call · historyCoverage.edits.ts · 指南 text-languages text-languages-edit-basis|
+|units.merge|合并带时间片段|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMergeController.tsx:210 · pair · desktop:call · historyCoverage.trees.ts · 指南 transcription-merge transcription-merge-ui|
+|units.merge/untimed|合并无时间段落|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMergeController.tsx:210 · pair · desktop:call · historyCoverage.trees.ts · 指南 untimed-merge|
+|units.moveEdge|调整单侧边缘|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeSession.ts:87、src/pages/useDesktopVideoFrameEdit.ts:82 · end · desktop:call · historyCoverage.times.ts · 指南 transcription-edge transcription-edge-drag|
+|units.moveSharedBoundary|移动共享边界|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeSession.ts:100 · touching · desktop:call · historyCoverage.times.ts|
+|units.moveUnit|整体移动片段|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeSession.ts:91 · span · desktop:call · historyCoverage.times.ts|
+|units.previewFrameEdges|预览视频帧边界|P4 写者转交或会话状态未接入 · src/pages/useDesktopVideoFrameEdit.ts:144 · inside · desktop:call · historyCoverage.previews.ts|
+|units.putTextDraft|保存文本草稿|P4 写者转交或会话状态未接入 · src/pages/useDesktopProjectReadController.ts:174 · pending · desktop:call · historyCoverage.drafts.ts|
+|units.putTimeDraft|保存时间草稿|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeSession.ts:193、src/pages/desktopTranscriptionEdgeSession.ts:217 · pending · desktop:call · historyCoverage.drafts.ts|
+|units.readTextDraft|恢复文本草稿|P4 写者转交或会话状态未接入 · src/pages/useDesktopProjectReadController.ts:186、src/pages/useDesktopWorkspaceTextDraft.ts:121、src/pages/useDesktopWorkspaceTextDraft.ts:170 · draft · desktop:call · historyCoverage.queries.ts|
+|units.readTimeDraft|恢复时间草稿|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeSession.ts:46 · draft · desktop:call · historyCoverage.queries.ts|
+|units.record.update|修改片段记录|P4 写者转交或会话状态未接入 · src/pages/useDesktopUnitRecord.tsx:120、src/pages/useDesktopUnitRecord.tsx:167 · grammar · desktop:call · historyCoverage.edits.ts|
+|units.saveAndNext|保存并续建片段|P4 写者转交或会话状态未接入 · src/pages/useDesktopUntimedNext.ts:67 · enter · desktop:call · historyCoverage.times.ts|
+|units.setCertainty|设置确定性|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionCertainty.ts:35 · manual · desktop:call · historyCoverage.edits.ts · 指南 transcription-menu-scope|
+|units.setManySkipProcessing|批量标记跳过处理|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:216 · mixed · desktop:call · historyCoverage.edits.ts · 指南 transcription-processing-speakers|
+|units.setSkipProcessing|设置跳过处理|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionEdgeActions.ts:217 · independent · desktop:call · historyCoverage.test.ts|
+|units.split#direct/untimed|拆分无时间段落|P4 写者转交或会话状态未接入 · src/pages/useDesktopProjectReadController.ts:214、src/pages/useDesktopSplitConfirmation.tsx:55 · direct · desktop:call · historyCoverage.trees.ts · src/pages/useDesktopTranscriptionSplitController.tsx:90|
+|units.split#direct|直接按时间切分|P4 写者转交或会话状态未接入 · src/pages/useDesktopProjectReadController.ts:214、src/pages/useDesktopSplitConfirmation.tsx:55 · direct · desktop:call · historyCoverage.trees.ts · 指南 transcription-split transcription-split-ui transcription-visual-capture|
+|units.updateText|更新片段文本|P4 写者转交或会话状态未接入 · src/pages/useDesktopProjectReadController.ts:111 · grouped · desktop:call · historyCoverage.test.ts · 指南 paired-reading transcription-inline-save-reopen workspace-save-retry|
+|assets.cancelImport|取消资料导入|P5 需文件授权或跨资源恢复 · src/pages/ParticipantProofChoice.ts:26、src/pages/useDesktopAssetFormController.ts:104、src/pages/useDesktopAssetImportPicker.ts:50 · staged · desktop:call · historyCoverage.assets.ts|
+|assets.import#standalone|独立导入资料|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · standalone · desktop:call · historyCoverage.links.ts · 指南 project-assets-library|
+|assets.import#capture-language|带采集语言导入资料|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · capture-language · desktop:call · historyCoverage.links.ts|
+|assets.import#new-linked|新建资料并关联|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · new-linked · desktop:call · historyCoverage.links.ts|
+|assets.import#reuse-linked|复用已有资料并关联|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · reuse-linked · desktop:call · historyCoverage.links.ts|
+|assets.import#preset|按命名预设导入|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · preset · desktop:call · historyCoverage.naming.ts|
+|assets.preview|预览资料文件|P5 需文件授权或跨资源恢复 · src/pages/useDesktopAssetPreviewController.ts:28 · grant · desktop:call · historyCoverage.assets.ts|
+|assets.reconnect|重连资料|P5 需文件授权或跨资源恢复 · src/pages/desktopAssetFormDraft.ts:37、src/pages/desktopAssetFormSubmit.ts:44、src/pages/desktopAssetFormSubmit.ts:45、src/pages/desktopAssetFormSubmit.ts:105、src/pages/desktopAssetFormSubmit.ts:136 · identical · desktop:call · historyCoverage.repairs.ts|
+|attachments.publish|添加词典附件|P5 需文件授权或跨资源恢复 · src/pages/DesktopLexiconAttachments.tsx:131 · lexeme · desktop:call · historyCoverage.links.ts|
+|attachments.read|读取词典附件|P5 需文件授权或跨资源恢复 · src/pages/DesktopLexiconAttachments.tsx:78 · bytes · desktop:call · historyCoverage.assets.ts|
+|manuscripts.attachMedia|挂接媒体|P5 需文件授权或跨资源恢复 · src/pages/useDesktopRecordingAttach.tsx:182 · replacement · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.completeSourceAlignment|完成来源对齐|P5 需文件授权或跨资源恢复 · src/pages/useDesktopSourceAlignment.ts:221、src/pages/useSourceAlignmentCompletion.ts:217 · offset · desktop:call · historyCoverage.alignment.ts|
+|manuscripts.detachMedia|解除媒体|P5 需文件授权或跨资源恢复 · src/pages/useDesktopManuscriptMediaController.tsx:89 · timed · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.saveSourceAlignment|保存对齐进度|P5 需文件授权或跨资源恢复 · src/pages/useDesktopSourceAlignment.ts:97 · offset · desktop:call · historyCoverage.alignment.ts|
+|naming.previewFile|预览导入文件名|P5 需文件授权或跨资源恢复 · src/pages/useImportNaming.ts:72 · single · desktop:call · historyCoverage.naming.ts|
+|participants.save#localProof|登记本地证明材料|P5 需文件授权或跨资源恢复 · src/pages/useParticipantEditor.ts:125 · localProof · desktop:call · historyCoverage.participants.ts · 指南 participant-proof participant-proof-png participant-proof-playback|
+|project.location|定位项目文件夹|P5 需文件授权或跨资源恢复 · src/pages/useDesktopProjectSidebarController.ts:34、src/pages/useDesktopProjectSidebarController.ts:66、src/pages/useMetadataFormDraft.ts:58 · folder · desktop:call · historyCoverage.queries.ts|
+|recordings.attach|保存口述录音|P5 需文件授权或跨资源恢复 · src/pages/oralTake.ts:239 · append · desktop:call · historyCoverage.recordings.ts · 指南 transcription-oral|
+|recordings.detach|移除口述录音|P5 需文件授权或跨资源恢复 · src/pages/oralControllerApi.ts:532 · first · desktop:call · historyCoverage.recordings.ts|
+|recordings.read|读取口述录音|P5 需文件授权或跨资源恢复 · src/pages/DesktopTranscriptionMergeDialog.tsx:458、src/pages/oralTake.ts:159 · bytes · desktop:call · historyCoverage.recordings.ts|
+|creation.catalog|查找建库语言候选|src/pages/useDesktopCreationCatalogController.ts P3 searchCreationLanguages 按搜索条件返回目录候选，需限定可选语言。 · desktop:creation-catalog|
+|creation.create|创建并进入已配置的新项目|src/pages/useDesktopProjectCreationController.ts P5 选父目录后以 grantId 交创建字段，提交成功且清理完成才打开。需路径授权、发布核实和重开。 · desktop:choose-creation-parent、desktop:create-configured-project、desktop:open-created-project · 指南 from-empty-practice-import-reopen creation-language-groups project-language-selection|
+|creation.inspect|核实建库状态|src/components/desktop/DesktopProjectCreationDialog.tsx P5 model.command(inspect) → 读取已发布或待处理状态，需核验原授权和状态。 · desktop:project-creation-command|
+|creation.resume|续建项目或完成发布清理|src/components/desktop/DesktopProjectCreationDialog.tsx P5 model.command(resume) → 续作原授权任务，防止重复创建，需核验原授权和状态。 · desktop:project-creation-command|
+|creation.cancel|取消建库|src/components/desktop/DesktopProjectCreationDialog.tsx P5 model.command(cancel) → 确认未发布或已提交后关闭流程，需核验原授权和状态。 · desktop:project-creation-command|
+|creation.abandon|放弃未决建库尝试|src/components/desktop/DesktopProjectCreationDialog.tsx P5 model.command(abandon) → 先警告再放弃，不推定已发布目录安全可删，需核验原授权和状态。 · desktop:project-creation-command|
+|recent.list|列出最近项目|src/pages/useDesktopRecentProjectsController.ts P3 listRecentProjects 读取设备目录，需限制路径与跨项目可见性。 · desktop:list-recent-projects|
+|recent.open|打开已存在的项目|src/pages/useDesktopRecentProjectsController.ts P4 手选、最近及启动恢复汇入现有或新会话。需身份、锁和 epoch。兼容选目录/开会话不另计。 · desktop:choose-existing-project、desktop:open-recent-project、desktop:restore-startup-project、desktop:open-session、desktop:choose-folder|
+|recent.remove|从最近列表移除记录|src/pages/useDesktopRecentProjectsController.ts P4 removeRecentProject 后刷新记录，按身份与位置核验，不删除项目。 · desktop:remove-recent-project|
+|recent.relocate|更新已移动项目的位置|src/pages/useDesktopRecentProjectsController.ts P5 最近项目和 src/desktop/projectCenterHost.ts relocate 均核身份后更新登记及适用的最近记录，需本地路径授权。 · desktop:relocate-recent-project、desktop:project-center|
+|session.inspectClose|检查关闭项目的影响|electron/projectClose.ts P4 inspectProjectClose 返回忙碌、部分释放、历史等状态，草稿由 src/desktop/projectClose.ts 另查，需核验活动目标。 · desktop:inspect-project-close|
+|session.close|关闭无草稿的当前项目|src/desktop/projectClose.ts P4 closeProjectSession 确认历史并释放会话，兼容入口不另计。必须区分过期、阻断和部分释放。 · desktop:close-project-session、desktop:close-session、desktop:flush-close-result、desktop:discard-close · 指南 project-close|
+|center.recycle|跨项目列出回收站|src/desktop/projectCenterHost.ts P3 list(recycle) 汇总登记项目的 deleted 与故障，需跨项目范围和锁状态。 · desktop:project-center|
+|center.backups|跨项目列出每日和对齐前备份|src/pages/DesktopSettingsBackups.tsx P3 list(backups) → 按项目和类型筛选，需授权读取跨项目备份目录及错误状态。 · desktop:project-center|
+|center.restoreManuscript|通过项目中心恢复文稿|src/desktop/projectCenterHost.ts P5 restore-item(manuscript) → restoreProjectCenterItem，按登记项目授权、锁及默认项冲突检查，刷新受影响会话。 · desktop:project-center|
+|center.restoreLayer|通过项目中心恢复层|src/desktop/projectCenterHost.ts P5 restore-item(layer) → restoreProjectCenterItem，按登记项目授权、锁及默认项冲突检查，刷新受影响会话。 · desktop:project-center|
+|center.restoreRecording|通过项目中心恢复录音|src/desktop/projectCenterHost.ts P5 restore-item(recording) → restoreProjectCenterItem，按登记项目授权、锁及默认项冲突检查，刷新受影响会话。 · desktop:project-center|
+|center.restoreAsset|通过项目中心恢复材料|src/desktop/projectCenterHost.ts P5 restore-item(asset) → restoreProjectCenterItem，按登记项目授权、锁及默认项冲突检查，刷新受影响会话。 · desktop:project-center|
+|center.restoreBackup|恢复备份到空目录|src/desktop/projectCenterHost.ts P5 restore-backup → backup.restore，需目的地授权和重验。非空目标拒绝，未提供覆盖恢复。 · desktop:project-center|
+|center.openRestored|凭恢复凭据打开副本|src/desktop/projectCenterHost.ts P5 open-restored 校验 owner、token、会话与目录身份，成功后凭据失效，不能任意打开路径。 · desktop:project-center|
+|map.basemapSummary|查看底图连接摘要|electron/main.ts P3 可信窗口读取设备级摘要，需隐藏原始模板和凭证。 · desktop:distribution-basemap|
+|map.providerSummary|查看地名服务连接摘要|electron/main.ts P3 可信窗口读取设备级摘要，需隐藏原始模板和凭证。 · desktop:distribution-config|
+|alignment.cancelCompletion|中止正在完成的源对齐|src/pages/useSourceAlignmentCompletion.ts P5 cancelSourceAlignmentCompletion 以 operationId 中断在途完成，需核实晚到提交，区别于放弃整个草案。 · desktop:source-alignment-cancel-completion|
+|settings.locale|切换界面与命令行语言偏好|src/pages/useDesktopShellPreferences.ts P4 handleLocaleChange 预加载字典并保存，再由 syncCliLocale 同步设备偏好，需跨进程重开验证。 · desktop:cli-locale|
+|settings.shortcuts|查找当前快捷键绑定|src/components/settings/DesktopShortcutSettings.tsx P4 loadUserOverrides 合并默认键后按命令或组合键查询，需设备上下文。|
+|media.playback|播放文稿音视频及定位选段|src/pages/useDesktopTranscriptionMediaController.ts P4 会话授权媒体通过播放器按选段定位、播放与暂停，需本地会话控制，禁止透传媒体 URL。 · desktop:media-url · 指南 playback-scroll|
+|media.replay|退出试听并跳转播放位置|src/pages/desktopPlaybackPreferences.ts P4 replayBack / seekForward 退出原范围并按秒偏移，需核验当前媒体与实际时间。 · 指南 replay-controls|
+|media.loop|循环播放所选范围|src/pages/desktopPlaybackPreferences.ts P4 toggleRangeLoop 设置选段循环，按起止位置和退出状态核实。|
+|media.frameStep|逐帧定位视频时间|src/pages/DesktopVideoFrameControls.tsx P4 step(±1) → 当前帧时间，可供标注使用，需媒体身份与帧索引。|
+|media.oralCapture|使用麦克风采集口述片段|src/pages/oralControllerApi.ts P5 getUserMedia → MediaRecorder，可暂停、继续、放弃或重试。需本机设备授权；录入后的关联与转写另按领域结果计。|
+|media.cancelVad|取消自动分段检测|src/pages/useDesktopTranscriptionAutoSegmentController.ts P4 request.abort 仅检测中可用，保存开始后不能推断已取消。正式生成计 units.autoSegment。|
+|workspace.filterSegments|筛选文稿片段|src/pages/useDesktopSegmentFilterController.ts P3 filterSegments 按说话人、注释等条件筛选已读片段，需保持作用域、顺序和刷新边界。 · 指南 transcription-speaker-filter|
+|workspace.findLexemes|按关键词筛选词条|src/pages/DesktopLexiconPage.tsx P3 filterDesktopLexemes 在词条集合中选出匹配项，需对照词头及义项标签匹配规则。|
+|workspace.downloadAttachment|另存词条附件到本机|src/pages/DesktopLexiconAttachments.tsx P5 已读附件生成 Blob URL 并通过 download 下载。文件交付区别于 attachments.read，需路径授权及拒绝覆盖。|
+|workspace.locateHit|从语料命中定位到文稿片段|src/pages/DesktopCorpusPage.tsx P4 onLocate → desktopCorpusLocateHref，需传递文稿、层和片段身份，拒绝陈旧目标。|
+|session.saveClose|保存未提交修改并关闭项目|src/desktop/projectClose.ts P4 electron/desktopCloseFlush.ts 汇总各参与者，save / retrySave / verifySave 按版本处理草稿并重验；失败保留待核实状态，不自动丢弃。 · desktop:close-project-session、desktop:flush-close、desktop:flush-close-result · 指南 save-close-reopen save-explicit-close-reopen-en-us save-explicit-close-reopen-zh-cn|
+|session.retryRelease|核实关闭结果并续做未完成的释放|src/desktop/projectClose.ts P4 verifyClose / retryRelease 检查 partial 和 closed，须重验原会话，不能误关新项目。 · desktop:inspect-project-close、desktop:close-project-session|
+|session.hideInactive|从已打开列表关闭非当前项目|src/desktop/projectClose.ts P4 非当前且空闲时 removeRow，仅移除工作区条目，区别于删除最近记录和释放写者。|
+|settings.changeShortcut|修改单项快捷键绑定|src/components/settings/DesktopShortcutRecorder.tsx P4 save 保存自定义键，需校验冲突和重新载入。|
+|settings.resetShortcut|恢复单项默认快捷键|src/components/settings/DesktopShortcutSettings.tsx P4 reset 检查冲突后 removeUserOverride 并重读，不得清空其他绑定。|
+|settings.snap|设置时间轴边界吸附|src/pages/DesktopWavePreferences.tsx P4 setSnap 持久化本机偏好并影响 DesktopTranscriptionLane 拖动行为，不直接改写边界。|
+|settings.playbackRate|保存默认播放速度|src/pages/desktopPlaybackPreferences.ts P4 saveDefaultRate 保存本机速率，需重新加载校验，与当次播放分开。|
+
+#### 归并与排除
+
+|ID|业务结果或归并原因|依据与依赖|
+|---|---|---|
+|units.updateBoundary|LegacyProjectReadHarness 调用 moveBoundary，正式拖动走 units.moveSharedBoundary|src/pages/useDesktopProjectReadController.ts:226 · legacy · desktop:call · historyCoverage.times.ts|
+|units.split#cut|正式切分只传预览基准及可选时间，未提供 cutIndex/rawInput，P4 复核|src/pages/useDesktopProjectReadController.ts:214、src/pages/useDesktopSplitConfirmation.tsx:55 · cut · desktop:call · historyCoverage.trees.ts|
+|layers.move|同一宿主内排序的按钮与拖放归并为 layers.place，不改变关联|src/pages/useDesktopTranscriptionLayerController.ts:248 · up · desktop:call · historyCoverage.layers.ts|
+|assets.restore|desktopAssetMenu 仅触发回收，恢复和永久清理由 center 按项目授权计|src/pages/useDesktopAssetLifecycleController.ts:132 · recycle · desktop:call · historyCoverage.links.ts|
+|assets.purge|desktopAssetMenu 仅触发回收，恢复和永久清理由 center 按项目授权计|src/pages/useDesktopAssetLifecycleController.ts:133 · manual · desktop:call · historyCoverage.cleanup.ts|
+|assets.import#file|文件名是普通导入参数，归并 standalone；预设消耗序号另计|src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · file · desktop:call · historyCoverage.naming.ts|
+|speakers.create|DesktopSpeakerCatalogPanel 仅旧测试壳，目录新增与编辑按 participants.save 计。P2 保留最小创建合同对照，禁止扩权|src/pages/useDesktopSpeakerCatalog.ts:105 · directory · desktop:call · historyCoverage.speakers.ts|
+|speakers.patch|DesktopSpeakerCatalogPanel 仅旧测试壳，目录新增与编辑按 participants.save 计。P2 保留最小创建合同对照，禁止扩权|src/pages/useDesktopSpeakerCatalog.ts:114 · fields · desktop:call · historyCoverage.speakers.ts|
+|analysis.import|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.merge|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.split|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.submit|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · suggestion · desktop:call · historyCoverage.runs.ts|
+|assets.candidate|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · duplicate · desktop:call · historyCoverage.assets.ts|
+|assets.inspect|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · ready · desktop:call · historyCoverage.assets.ts|
+|assets.list|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · deleted · desktop:call · historyCoverage.assets.ts|
+|assets.previewDelete|预演或资源释放，归并资料回收及预览，P5|src/pages/useDesktopAssetLifecycleController.ts:38 · linked · desktop:call · historyCoverage.assets.ts|
+|assets.previewPurge|预演或资源释放，归并资料回收及预览，P5|src/pages/useDesktopAssetLifecycleController.ts:39 · deleted · desktop:call · historyCoverage.assets.ts|
+|assets.releasePreview|预演或资源释放，归并资料回收及预览，P5|src/pages/useDesktopAssetPreviewController.ts:21 · revoke · desktop:call · historyCoverage.assets.ts|
+|attachments.finishCleanup|提交后清理或重投，不可独立发起|仅合同线索 · queued · desktop:call · historyCoverage.cleanup.ts|
+|media.finishCleanup|提交后清理或重投，不可独立发起|仅合同线索 · expired · desktop:call · historyCoverage.cleanup.ts|
+|sources.redeliver|提交后清理或重投，不可独立发起|仅合同线索 · pending · desktop:call · historyCoverage.delivery.ts|
+|imports.reconcile|提交后清理或重投，不可独立发起|仅合同线索 · receipt · desktop:call · historyCoverage.queries.ts|
+|bridges.get|随语言目录、转换规则查询或建稿核实，P3|仅合同线索 · existing · desktop:call · historyCoverage.catalog.ts|
+|catalog.ensureProjectDefinition|随语言目录、转换规则查询或建稿核实，P3|仅合同线索 · new · desktop:call · historyCoverage.catalog.ts|
+|catalog.getLanguage#tile|分布服务，按 map 域及外发范围计|src/pages/useDirectoryDetail.ts:19、src/pages/useProjectInfoSummary.ts:30 · tile · desktop:distribution-tile · historyCoverage.catalog.ts|
+|catalog.getLanguage#search|分布服务，按 map 域及外发范围计|src/pages/useDirectoryDetail.ts:19、src/pages/useProjectInfoSummary.ts:30 · search · desktop:distribution-search · historyCoverage.catalog.ts|
+|catalog.getLanguage#reverse|分布服务，按 map 域及外发范围计|src/pages/useDirectoryDetail.ts:19、src/pages/useProjectInfoSummary.ts:30 · reverse · desktop:distribution-reverse · historyCoverage.catalog.ts|
+|conversations.create|旧面板或内部合同，桌面正式入口未挂载，5b 复核|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|conversations.list|旧面板或内部合同，桌面正式入口未挂载，5b 复核|仅合同线索 · project · desktop:call · historyCoverage.runReads.ts|
+|conversations.patch|旧面板或内部合同，桌面正式入口未挂载，5b 复核|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|messages.append|旧面板或内部合同，桌面正式入口未挂载，5b 复核|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|messages.list|旧面板或内部合同，桌面正式入口未挂载，5b 复核|仅合同线索 · conversation · desktop:call · historyCoverage.runReads.ts|
+|customFields.addOption|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · select · desktop:call · historyCoverage.fields.ts|
+|customFields.createDefinition|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · new · desktop:call · historyCoverage.fields.ts|
+|customFields.importDefinition|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · create · desktop:call · historyCoverage.fields.ts|
+|customFields.locateValues|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · shared · desktop:call · historyCoverage.fields.ts|
+|customFields.migrateDefinition|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · twoManuscripts · desktop:call · historyCoverage.fields.ts|
+|customFields.missingFields|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · required · desktop:call · historyCoverage.fields.ts|
+|customFields.missingUnitFields|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · required · desktop:call · historyCoverage.fields.ts|
+|customFields.previewMigration|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · shared · desktop:call · historyCoverage.fields.ts|
+|customFields.previewPurge|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · shared · desktop:call · historyCoverage.fields.ts|
+|customFields.previewUnitValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · unit · desktop:call · historyCoverage.fields.ts|
+|customFields.previewValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · manuscript · desktop:call · historyCoverage.fields.ts|
+|customFields.purgeDefinition|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · confirmed · desktop:call · historyCoverage.fields.ts|
+|customFields.removeUnitValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · unit · desktop:call · historyCoverage.fields.ts|
+|customFields.removeValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · manuscript · desktop:call · historyCoverage.fields.ts|
+|customFields.setUnitValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · unit · desktop:call · historyCoverage.fields.ts|
+|customFields.setValue|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · manuscript · desktop:call · historyCoverage.fields.ts|
+|customFields.updateDefinition|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · rename · desktop:call · historyCoverage.fields.ts|
+|customFields.updateOptionLabel|字段管理仅在旧读取测试壳挂载，字段表单随领域保存，P4 复核|仅合同线索 · select · desktop:call · historyCoverage.fields.ts|
+|deletion.listDue|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · week · desktop:call · historyCoverage.media.ts|
+|layers.restore|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · soft · desktop:call · historyCoverage.layers.ts|
+|manuscripts.listDeleted|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · retained · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.purge|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · expired · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.restore|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · retained · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.showReminder|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · first · desktop:call · historyCoverage.media.ts|
+|media.listDeleted|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · retention · desktop:call · historyCoverage.media.ts|
+|media.restoreRegistered|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · deleted · desktop:call · historyCoverage.media.ts|
+|media.showReminder|项目中心回收与提醒流程，按 center 域及具体对象计，P5|仅合同线索 · first · desktop:call · historyCoverage.media.ts|
+|exchange.exportJym|已按 cli.exportJyt 与 cli.exportJym 计，旧交换面板不另计|仅合同线索 · project · desktop:call · historyCoverage.exchange.ts|
+|exchange.exportJyt|已按 cli.exportJyt 与 cli.exportJym 计，旧交换面板不另计|仅合同线索 · project · desktop:call · historyCoverage.exchange.ts|
+|exchange.exportManuscript|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · single · desktop:call · historyCoverage.exchange.ts|
+|exchange.importFile#annotation|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · annotation · desktop:call · historyCoverage.exchange.ts|
+|exchange.importFile#lift|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · lift · desktop:call · historyCoverage.exchange.ts|
+|exchange.importFile#sourceOnly|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · sourceOnly · desktop:call · historyCoverage.exchange.ts|
+|exchange.previewImport|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · participants · desktop:call · historyCoverage.exchange.ts|
+|exchange.releaseImport|DesktopExchangePanel 仅旧读取壳挂载，P5 复核|仅合同线索 · roles · desktop:call · historyCoverage.exchange.ts|
+|history.readSummary#inspect|宿主关闭检查与释放，按 session 域计|src/hooks/desktop/useDesktopHistorySummary.ts:44、src/pages/useDesktopProjectReadQueries.ts:81 · inspect · desktop:inspect-project-close · historyCoverage.queries.ts|
+|history.readSummary#release|宿主关闭检查与释放，按 session 域计|src/hooks/desktop/useDesktopHistorySummary.ts:44、src/pages/useDesktopProjectReadQueries.ts:81 · release · desktop:close-project-session · historyCoverage.queries.ts|
+|history.state|随全局历史状态、撤销和重做验证，P4|src/pages/DesktopHistoryEntry.tsx:31、src/pages/DesktopHistoryEntry.tsx:38、src/pages/useDesktopSourceAlignment.ts:68、src/pages/useDesktopVideoFrameEdit.ts:84、src/pages/useProjectHistoryController.ts:132、src/pages/useProjectHistoryController.ts:136 · shared · desktop:call · historyCoverage.queries.ts|
+|units.undo|随全局历史状态、撤销和重做验证，P4|src/pages/useDesktopProjectReadController.ts:201、src/pages/useDesktopSourceAlignment.ts:278 · undo · desktop:call · historyCoverage.controls.ts|
+|units.redo|随全局历史状态、撤销和重做验证，P4|src/pages/desktopTranscriptionViewHost.ts:64 · redo · desktop:call · historyCoverage.controls.ts|
+|units.undoText|随全局历史状态、撤销和重做验证，P4|仅合同线索 · undo · desktop:call · historyCoverage.controls.ts|
+|layers.delete#purge|正式层菜单仅回收或迁移，保留永久清理限制，P5|src/pages/useDesktopTranscriptionLayerController.ts:264 · purge · desktop:call · historyCoverage.layers.ts|
+|layers.listDeleted|内部键或预检，随层操作核对，P4|src/pages/useDesktopTranscriptionLayerController.ts:34 · soft · desktop:call · historyCoverage.layerQueries.ts|
+|layers.metadata.preview|内部键或预检，随层操作核对，P4|src/pages/useDesktopLayerMetadata.tsx:98 · blocked · desktop:call · historyCoverage.layerQueries.ts|
+|layers.previewHosts|内部键或预检，随层操作核对，P4|src/pages/useDesktopTranscriptionLayerController.ts:280 · replace · desktop:call · historyCoverage.layerQueries.ts|
+|layers.setHeight|纯展示偏好|src/pages/useDesktopTranscriptionLayerController.ts:251 · taller · desktop:call · historyCoverage.layers.ts|
+|layers.setStyle|纯展示偏好|src/pages/useDesktopTranscriptionLayerController.ts:254 · font · desktop:call · historyCoverage.layers.ts|
+|lexicon.linkSense|旧词典或笔记合同，当前词义绑定走 replaceTokenLink，P4 复核|仅合同线索 · token · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.removeSense|旧词典或笔记合同，当前词义绑定走 replaceTokenLink，P4 复核|仅合同线索 · free · desktop:call · historyCoverage.lexicon.ts|
+|notes.listLexeme|旧词典或笔记合同，当前词义绑定走 replaceTokenLink，P4 复核|仅合同线索 · sense · desktop:call · historyCoverage.lexicon.ts|
+|notes.saveLexeme|旧词典或笔记合同，当前词义绑定走 replaceTokenLink，P4 复核|仅合同线索 · sense · desktop:call · historyCoverage.lexicon.ts|
+|manuscripts.attachMediaPreview|归并挂接、解除、回收和完成对齐的预演，P5|src/pages/useDesktopRecordingAttach.tsx:127 · replacement · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.detachMediaPreview|归并挂接、解除、回收和完成对齐的预演，P5|src/pages/useDesktopManuscriptMediaController.tsx:53 · timed · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.previewDelete|归并挂接、解除、回收和完成对齐的预演，P5|src/pages/DesktopDashboardDeleteDialog.tsx:42、src/pages/DesktopDashboardDeleteDialog.tsx:77 · linked · desktop:call · historyCoverage.manuscripts.ts|
+|manuscripts.previewSourceAlignmentCompletion|归并挂接、解除、回收和完成对齐的预演，P5|src/pages/useSourceAlignmentCompletion.ts:97 · pending · desktop:call · historyCoverage.alignment.ts|
+|manuscripts.create|旧建稿或视图分派声明，建稿按 createConfigured 计，P4 复核|仅合同线索 · media · desktop:call · historyCoverage.creations.ts|
+|manuscripts.createText|旧建稿或视图分派声明，建稿按 createConfigured 计，P4 复核|src/pages/desktopTranscriptionViewHost.ts:70 · empty · desktop:call · historyCoverage.creations.ts|
+|manuscripts.retime|旧建稿或视图分派声明，建稿按 createConfigured 计，P4 复核|src/desktop/transcriptionViewMethods.ts:31 · timed · desktop:call · historyCoverage.manuscripts.ts|
+|media.create|旧录音入口，资料导入与重连按 assets 计，P5 复核|仅合同线索 · register · desktop:call · historyCoverage.media.ts|
+|media.reregister|旧录音入口，资料导入与重连按 assets 计，P5 复核|仅合同线索 · created · desktop:call · historyCoverage.media.ts|
+|modelRuns.abandon|默认关闭的候选面板，5a 复核|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|modelRuns.accept|默认关闭的候选面板，5a 复核|src/pages/desktopTranscriptionViewHost.ts:78 · new-unit · desktop:call · historyCoverage.runs.ts|
+|modelRuns.listAcceptable|默认关闭的候选面板，5a 复核|仅合同线索 · finished · desktop:call · historyCoverage.runReads.ts|
+|modelRuns.preview|默认关闭的候选面板，5a 复核|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|modelRuns.readAcceptance|默认关闭的候选面板，5a 复核|仅合同线索 · missing · desktop:call · historyCoverage.runReads.ts|
+|points.get|详情或内部读取随列表核实，P3|仅合同线索 · identity · desktop:call · historyCoverage.points.ts|
+|units.get|详情或内部读取随列表核实，P3|仅合同线索 · existing · desktop:call · historyCoverage.test.ts|
+|references.listLinks|未装配独立来源与引用编辑页，P4 复核|仅合同线索 · token · desktop:call · historyCoverage.lexicon.ts|
+|sources.create|未装配独立来源与引用编辑页，P4 复核|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|sources.patch|未装配独立来源与引用编辑页，P4 复核|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|units.clearAlignmentPreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/useDesktopClearAlignment.tsx:53 · timed · desktop:call · historyCoverage.previews.ts|
+|units.deleteManyPreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/desktopTranscriptionEdgeActions.ts:350 · selection · desktop:call · historyCoverage.previews.ts|
+|units.deletePreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/desktopTranscriptionEdgeActions.ts:351 · single · desktop:call · historyCoverage.previews.ts|
+|units.inspectEdit|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/desktopDraftReceipt.ts:48、src/pages/useDesktopTranscriptionMergeController.tsx:119、src/pages/useDesktopUnitRecord.tsx:127、src/pages/useInterlocutorAssignment.tsx:121 · receipt · desktop:call · historyCoverage.queries.ts|
+|units.inspectTextSave|归并对应片段编辑的预演、准备与回执核实，P4|src/desktop/desktopTextSaveReceipt.ts:16、src/pages/desktopTranscriptionTextKey.ts:130 · receipt · desktop:call · historyCoverage.queries.ts · 指南 workspace-save-unknown|
+|units.mergePreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/useDesktopMergeStalePreview.ts:33、src/pages/useDesktopTranscriptionMergeController.tsx:63、src/pages/useDesktopTranscriptionMergeController.tsx:162、src/pages/useDesktopTranscriptionMergeController.tsx:173、src/pages/useDesktopTranscriptionMergeController.tsx:179 · adjacent · desktop:call · historyCoverage.previews.ts|
+|units.prepareTextEdit|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/desktopTranscriptionTextKey.ts:95、src/pages/desktopTranscriptionTextKey.ts:99、src/pages/useDesktopProjectReadController.ts:276 · empty · desktop:call · historyCoverage.drafts.ts|
+|units.previewViewEdit|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/desktopTranscriptionViewHost.ts:198 · restricted · desktop:call · historyCoverage.queries.ts|
+|units.splitPreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/useDesktopSplitConfirmation.tsx:79、src/pages/useDesktopTranscriptionSplitController.tsx:95 · body · desktop:call · historyCoverage.previews.ts|
+|units.untimedInsertPreview|归并对应片段编辑的预演、准备与回执核实，P4|src/pages/useDesktopUntimedCommands.tsx:102 · after · desktop:call · historyCoverage.previews.ts|
+|units.reorder|仅旧回执兼容|src/desktop/transcriptionViewMethods.ts:21 · receipt · desktop:call · historyCoverage.trees.ts|
+|bibliography.patch|仅见合同测试，未发现正式界面入口。historyCoverage.records → desktop:call 合同 → patchBibliography，按预期修订改年份，撤销、重做、重开后 getBibliographyEntry 仍为新年份。书目域 P4 复核。|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|bibliography.redeliver|内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverBibliography，读回书目标题及 confirmed，重开后送达状态保留。|仅合同线索 · pending · desktop:call · historyCoverage.delivery.ts|
+|conversations.redeliver|内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverConversation，读回会话标题及 confirmed，重开后送达状态保留。|仅合同线索 · pending · desktop:call · historyCoverage.delivery.ts|
+|media.delete|仅见合同测试。historyCoverage.media → deleteRecording，联动三篇文稿并验证撤销、重做及重开删除态。useDesktopAssetLifecycleController 的资料回收走 assets.delete，cliTraces 验证刷新后录音仍在，两者不能等同。媒体域 P5 复核。|仅合同线索 · linked · desktop:call · historyCoverage.media.ts|
+|media.previewDelete|仅见合同测试。historyCoverage.media → previewRecordingDelete 返回三篇文稿和运行状态，无删除。useDesktopAssetLifecycleController 的资料预览走 assets.previewDelete，cliTraces 验证真实 client 分发。媒体域 P5 复核。|仅合同线索 · linked · desktop:call · historyCoverage.media.ts|
+|messages.clear|仅见合同测试，无生产 client 包装。historyCoverage.records → clearConversationMessages，清除两条消息，撤销、重做并重开后 messages.list 为空。对话域 5b 复核。|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|messages.update|仅见合同测试，无生产 client 包装。historyCoverage.records → updateMessageBody，按消息 ID 修改正文，撤销、重做并重开后 messages.list 读到更新结果。对话域 5b 复核。|仅合同线索 · project · desktop:call · historyCoverage.records.ts|
+|modelRuns.finish|宿主转写内部步骤。useDesktopModelCandidatesController → transcribeProject → projectTranscription 直调 finishModelRun，成功后预览候选，失败不返回正文。historyCoverage.runs 验证状态，projectTranscription.test 验证候选采纳后重开。|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|modelRuns.get|宿主内部状态检查。projectTranscription 直调 getModelRun，非 running 时丢弃迟到结果。historyCoverage.runReads 查缺失 ID 返回 null，projectTranscription.test 验证停止后不返回候选。|仅合同线索 · running · desktop:call · historyCoverage.runReads.ts|
+|modelRuns.interrupt|打开项目的自动恢复。electron/main → recoverProjectTranscriptions 直调 interruptUnfinishedRuns。cliTraces 验证重开后运行中任务被打断，再重开为 interrupted，待处理数为零。|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|modelRuns.start|宿主转写内部步骤。useDesktopModelCandidatesController → transcribeProject → projectTranscription 直调 startModelRun，运行 ID 用于目标指纹及结果校验。historyCoverage.runs 验证 running 且尚不可采纳。|仅合同线索 · running · desktop:call · historyCoverage.runs.ts|
+|modelRuns.stopManuscript|内部调度合同，仅见测试调用。historyCoverage.runs → stopManuscriptTasks 按文稿打断运行并废弃候选，拒绝再次完成。projectTranscription.test 验证删除恢复后迟到响应无候选。转写域 5a 复核。|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|modelRuns.stopRecording|内部调度合同，仅见测试调用。historyCoverage.runs → stopRecordingTasks 按录音打断运行，读回 interrupted 且废弃一条候选，后续完成和预览均被拒绝。转写域 5a 复核。|仅合同线索 · task · desktop:call · historyCoverage.runs.ts|
+|speakers.redeliver|内部诊断补送，无生产 client 包装。historyCoverage.delivery 以既有操作号调用 redeliverSpeaker，读回姓名及 confirmed，重开后送达状态保留。|仅合同线索 · pending · desktop:call · historyCoverage.delivery.ts|
+|units.dropRedo|兼容合同，historyCoverage.controls → dropSessionEdit 丢弃重做帧。现行 desktopTranscriptionEdgeActions.dropStale → client.dropHistory → history.drop → history.moved 与 reload，cliTraces 验证重做帧消失且重开后跳过标记仍为假。|仅合同线索 · redo · desktop:call · historyCoverage.controls.ts|
+|units.dropUndo|兼容合同，historyCoverage.controls → dropSessionEdit 丢弃撤销帧。现行 desktopTranscriptionEdgeActions.dropStale → client.dropHistory → history.drop → history.moved 与 reload，cliTraces 验证撤销帧消失且重开后跳过标记仍为真。|仅合同线索 · undo · desktop:call · historyCoverage.controls.ts|
+|creation.internalHistory|建库历史维护与跨次恢复|src/desktop/projectCreationHistoryHost.ts list / compact / abandon / clear / recover 由测试直接用桥调用，见 tests/e2e-desktop/project-creation-process.spec.ts；正式建库弹窗只调当前 grant 命令，历史管理暂不计。P5 复核。 · desktop:list-project-creations、desktop:change-creation-history、desktop:recover-project-creation|
+|recent.remember|自动记录当前项目|src/pages/useDesktopDashboardController.ts 标题变化时更新设备登记，属于打开或编辑的副作用，关闭时也会刷新，P4 不另计。 · desktop:remember-current-project|
+|session.transport|传递受校验的领域请求|electron/main.ts desktop:call → callDesktopSessionWithVerifiedFiles。按领域业务结果计，P4 禁止裸 RPC。 · desktop:call|
+|files.assetChoice|选择、暂存或取消材料候选|src/pages/useDesktopAssetImportPicker.ts P5 仅为 assets.import、重连和建稿等提供临时凭据；取消候选不等于取消已开始的导入。 · desktop:choose-project-asset、desktop:cancel-project-asset-choice|
+|files.exchangeChoice|交换文件选择授权|electron/main.ts P5 仅返回临时 grantId 或取消。导入结果由领域任务计，CLI 导出自行校验 --out，不复用 GUI 凭据。 · desktop:choose-import-file、desktop:choose-export-file|
+|files.recordingPicker|旧录音文件复制入口|electron/main.ts copyRecordingIntoProject 仅复制，无当前正式页面调用 importRecording，材料选取另走 chooseProjectAsset。P5 复核。 · desktop:import-recording|
+|alignment.backup|完成对齐前备份与提交|electron/main.ts P5 completeSourceAlignmentWithBackup 是 manuscripts.completeSourceAlignment 的备份包装；按领域任务验收豁免、重验与交付。 · desktop:source-alignment-complete-with-backup|
+|model.legacyPanel|旧面板选择模型、执行或取消转写|src/pages/DesktopTranscriptionAcceptPanel.tsx 仅 src/test/LegacyProjectReadHarness.tsx 挂载且 desktopModelCandidatesEnabled 默认关。5a 复核，正式口述 recordings.transcribe 另计。 · desktop:choose-local-whisper、desktop:choose-transcription-model、desktop:transcribe-project、desktop:cancel-project-transcription|
+|video.proxy|兼容播放副本管理|src/pages/useDesktopVideoProxy.ts desktopVideoAnnotationEnabled 默认关，状态、生成、中止、启用、定位原件和移除均需开关。P5 开放前逐项重审。 · desktop:video-proxy|
+|video.package|视频交换包导入与导出|src/pages/DesktopRecentProjectsPage.tsx desktopVideoAnnotationEnabled 默认关。打开副本与 src/pages/useDesktopVideoProxy.ts 导出标注、原件或代理待 P5 分别重审。 · desktop:open-exchange-copy、desktop:video-exchange|
+|session.view|保存和恢复工作区布局|electron/workspaceViewIpc.ts P4 设备级视图偏好，不改变业务结果。 · desktop:workspace-view-read、desktop:workspace-view-write · 指南 dense-timeline|
+|session.historyMenu|菜单唤起历史面板|electron/main.ts P4 installAppMenu 与事件仅展示面板，撤销重做按领域任务计。 · desktop:history-menu、desktop:show-history|
+|help.view|查看帮助与更新提示|electron/main.ts P4 本地帮助视图、尺寸和通知，未产生研究业务结果。 · desktop:help-bounds、desktop:help-closed、desktop:help-updates-changed、desktop:help-updates-state、desktop:open-help、desktop:close-help · 指南 guide-updates-baseline guide-updates-lifecycle guide-updates-context transcription-visual-reading|
+|skeleton.probe|骨架探针与宿主演示|electron/main.ts P5 探针、旧选库、示例媒体、密钥及网络测试通道，未被 DesktopApp 用作正式业务入口；不得透传。 · skeleton:abort-request、skeleton:choose-project、skeleton:media-url、skeleton:open-project、skeleton:request-chunk、skeleton:start-request、skeleton:store-secret、skeleton:write-probe|
+|storage.adapter|兼容存储桥|electron/main.ts P4 JIEYU_SQLITE_STORAGE_PORT 控制旧存储适配，开库、操作、重开是内部传输。 · storage:call、storage:open、storage:reopen|
+|settings.appearance|主题、字号、缩放和面板布局|src/pages/useDesktopShellPreferences.ts P4 仅界面呈现与设备显示偏好，排除于业务任务。|
+|settings.cliInstall|安装或卸载终端命令|electron/cliInstall.ts 1e macOS 菜单与 Windows 安装器属于部署维护，不属于研究业务，不能用 CLI 自身可用性代替部署验证。|
+|media.waveStyle|调整波形显示增益|src/pages/DesktopWavePreferences.tsx P4 gain 仅为本地显示偏好，不修改原件与音量。|
+|session.dailyBackup|开库自动备份|src/db/desktop/projectSession.ts P5 skippedBackup → saveDailyProjectBackup，失败提示但可继续开库；属打开任务副作用，未提供手工新建备份入口。|
+
+基于 b9fe34c2a。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。
 
 ### 领域汇总
 
@@ -229,8 +731,8 @@ source_of_truth: desktop-cli-contract-access-spec
 |attachments.publish|宿|undoable|必|4904|desktopCall.ts:1903|receipted@1548|`AttachmentPublication`|BU publishAttachment|lexeme·undoable·call|links.ts|
 |attachments.read|宿|read|无|4941|desktopCall.ts:1917|once@1535|`AttachmentBytes`|BR readAttachmentLink|bytes·read·call|assets.ts|
 |attachments.removeLink|写|undoable|必|4908|desktopCall.ts:1907|receipted@1553|`AttachmentLinkRemoval`|BU removeAttachmentLink|last·undoable·call|links.ts|
-|bibliography.patch|写|undoable|必|5249|desktopCall.ts:2289|待追踪|`BibliographyReading`|FU editProjectRecord patchBibliography|project·undoable·call|records.ts|
-|bibliography.redeliver|内|preserve|必|5253|desktopCall.ts:2295|待追踪|`BibliographyReading`|FP redeliverBibliography|pending·preserve·call|delivery.ts|
+|bibliography.patch|写|undoable|必|5249|desktopCall.ts:2289|见 P0 归并证据|`BibliographyReading`|FU editProjectRecord patchBibliography|project·undoable·call|records.ts|
+|bibliography.redeliver|内|preserve|必|5253|desktopCall.ts:2295|见 P0 归并证据|`BibliographyReading`|FP redeliverBibliography|pending·preserve·call|delivery.ts|
 |bridges.create|写|undoable|选|4268|desktopCall.ts:1050|receipted@1250|`ProjectBridge`|EU editCatalog createBridge|new·undoable·call|catalog.ts|
 |bridges.get|查|read|无|4275|desktopCall.ts:1056|once@1251|`ProjectBridge &#124; null`|ER getBridge|existing·read·call|catalog.ts|
 |bridges.list|查|read|无|4278|desktopCall.ts:1060|once@1266|`ProjectBridge[]`|ER listBridges|project·read·call|catalog.ts|
@@ -242,7 +744,7 @@ source_of_truth: desktop-cli-contract-access-spec
 |conversations.create|写|undoable|选|5199|desktopCall.ts:2243|receipted@1470|`Conversation`|FU editProjectRecord createConversation|project·undoable·call|records.ts|
 |conversations.list|查|read|无|5204|desktopCall.ts:2252|once@1474|`Conversation[]`|FR listConversations|project·read·call|runReads.ts|
 |conversations.patch|写|undoable|必|5208|desktopCall.ts:2255|once@1486|`ConversationReading`|FU editProjectRecord patchConversation|project·undoable·call|records.ts|
-|conversations.redeliver|内|preserve|必|5212|desktopCall.ts:2261|待追踪|`ConversationReading`|FP redeliverConversation|pending·preserve·call|delivery.ts|
+|conversations.redeliver|内|preserve|必|5212|desktopCall.ts:2261|见 P0 归并证据|`ConversationReading`|FP redeliverConversation|pending·preserve·call|delivery.ts|
 |corpus.query|查|read|无|4526|desktopCall.ts:1351|once@897|`CorpusQueryPage`|ER queryCorpus|text·read·call|lexicon.ts|
 |customFields.addOption|写|undoable|无|4960|desktopCall.ts:1956|receipted@1199|`CustomFieldDefinition`|EU editFieldDefinition|select·undoable·call|fields.ts|
 |customFields.createDefinition|写|undoable|无|4952|desktopCall.ts:1930|receipted@1195|`CustomFieldDefinition`|EU editFieldDefinition|new·undoable·call|fields.ts|
@@ -340,31 +842,31 @@ source_of_truth: desktop-cli-contract-access-spec
 |material.options|查|read|无|5081|desktopCall.ts:2113|once@1293|`MaterialOptions`|CR materialOptions|source·read·call|participants.ts|
 |materialTerms.remove|写|undoable|必|5097|desktopCall.ts:2107|receipted@1290|`{ id: string }`|EU removeMaterialTerm|unused·undoable·call|catalog.ts|
 |media.create|宿|undoable|选|3680|desktopCall.ts:2570|receipted@681|`Media`|DU registerWithHistory createMedia|register·undoable·call|media.ts|
-|media.delete|写|undoable|选|3815|desktopCall.ts:2728|待追踪|`RecordingDeletion`|DU changeMediaLifecycle deleteRecording|linked·undoable·call|media.ts|
+|media.delete|写|undoable|选|3815|desktopCall.ts:2728|见 P0 归并证据|`RecordingDeletion`|DU changeMediaLifecycle deleteRecording|linked·undoable·call|media.ts|
 |media.finishCleanup|内|preserve|必|3670|desktopCall.ts:2561|once@1499|`MediaCleanup`|BP! finishMediaCleanup|expired·preserve·call|cleanup.ts|
 |media.list|查|read|无|3849|desktopCall.ts:2755|once@1504|`Media[]`|DR listActiveMedia|active·read·call|media.ts|
 |media.listDeleted|查|read|无|3853|desktopCall.ts:2758|once@1501|`DeletedMedia[]`|DR listDeletedMedia|retention·read·call|media.ts|
-|media.previewDelete|查|read|无|3822|desktopCall.ts:2732|待追踪|`RecordingDeletePreview`|DR previewRecordingDelete|linked·read·call|media.ts|
+|media.previewDelete|查|read|无|3822|desktopCall.ts:2732|见 P0 归并证据|`RecordingDeletePreview`|DR previewRecordingDelete|linked·read·call|media.ts|
 |media.reregister|宿|undoable|选|3830|desktopCall.ts:2740|receipted@1506|`MediaReregistration`|DU registerWithHistory reregisterMedia|created·undoable·call|media.ts|
 |media.restoreRegistered|写|undoable|选|3842|desktopCall.ts:2746|receipted@1508|`{ id: string }`|DU changeMediaLifecycle restoreRegisteredMedia|deleted·undoable·call|media.ts|
 |media.showReminder|内|preserve|无|3826|desktopCall.ts:2736|once@819|`DeletionReminder`|DP showDeletionReminder|first·preserve·call|media.ts|
 |messages.append|写|undoable|选|5219|desktopCall.ts:2267|receipted@1476|`Message`|FU editProjectRecord appendMessage|project·undoable·call|records.ts|
-|messages.clear|写|undoable|选|5234|desktopCall.ts:2279|待追踪|`{ conversationId: string; cleared: number }`|FU editProjectRecord clearConversationMessages|project·undoable·call|records.ts|
+|messages.clear|写|undoable|选|5234|desktopCall.ts:2279|见 P0 归并证据|`{ conversationId: string; cleared: number }`|FU editProjectRecord clearConversationMessages|project·undoable·call|records.ts|
 |messages.list|查|read|无|5245|desktopCall.ts:2285|once@1478|`Message[]`|FR listMessages|conversation·read·call|runReads.ts|
-|messages.update|写|undoable|选|5223|desktopCall.ts:2273|待追踪|`Message`|FU editProjectRecord updateMessageBody|project·undoable·call|records.ts|
+|messages.update|写|undoable|选|5223|desktopCall.ts:2273|见 P0 归并证据|`Message`|FU editProjectRecord updateMessageBody|project·undoable·call|records.ts|
 |metadata.languageRemoval|查|read|无|3182|desktopCall.ts:755|once@634|`LanguageRemoval[]`|AR readLanguageRemoval|references·read·call|queries.ts|
 |metadata.languageUses|查|read|无|3030|desktopCall.ts:749|once@621|`MetadataLanguageUse[]`|AR metadataLanguageRemovalUses readMetadata|layer·read·call|queries.ts|
 |modelRuns.abandon|候|preserve|无|4496|desktopCall.ts:1322|once@1512|`ModelRun`|FP abandonPending|task·preserve·call|runs.ts|
 |modelRuns.accept|候|undoable|必|4482|desktopCall.ts:1309|once@1531|`TranscriptionAcceptance`|FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit|new-unit·undoable·call|runs.ts|
-|modelRuns.finish|候|preserve|无|4476|desktopCall.ts:1301|待追踪|`ModelRun`|FP finishModelRun|task·preserve·call|runs.ts|
-|modelRuns.get|候|read|无|4515|desktopCall.ts:1341|待追踪|`ModelRun &#124; null`|FR getModelRun|running·read·call|runReads.ts|
-|modelRuns.interrupt|候|preserve|无|4500|desktopCall.ts:1326|待追踪|`ModelRun[]`|FP interruptUnfinishedRuns|task·preserve·call|runs.ts|
+|modelRuns.finish|候|preserve|无|4476|desktopCall.ts:1301|见 P0 归并证据|`ModelRun`|FP finishModelRun|task·preserve·call|runs.ts|
+|modelRuns.get|候|read|无|4515|desktopCall.ts:1341|见 P0 归并证据|`ModelRun &#124; null`|FR getModelRun|running·read·call|runReads.ts|
+|modelRuns.interrupt|候|preserve|无|4500|desktopCall.ts:1326|见 P0 归并证据|`ModelRun[]`|FP interruptUnfinishedRuns|task·preserve·call|runs.ts|
 |modelRuns.listAcceptable|候|read|无|4468|desktopCall.ts:1291|once@1514|`AcceptableRun[]`|FR listAcceptableRuns|finished·read·call|runReads.ts|
 |modelRuns.preview|候|preserve|无|4477|desktopCall.ts:1305|once@1518|`{ pendingCount: number; candidates: PreviewCandidate[] }`|FP previewModelRun|task·preserve·call|runs.ts|
 |modelRuns.readAcceptance|候|read|必|4519|desktopCall.ts:1345|once@1510|`TranscriptionAcceptance &#124; null`|FR readTranscriptionAcceptance|missing·read·call|runReads.ts|
-|modelRuns.start|候|preserve|无|4475|desktopCall.ts:1297|待追踪|`ModelRun`|FP startModelRun|running·preserve·call|runs.ts|
-|modelRuns.stopManuscript|候|preserve|无|4507|desktopCall.ts:1329|待追踪|`ModelRun[]`|FP stopManuscriptTasks|task·preserve·call|runs.ts|
-|modelRuns.stopRecording|候|preserve|无|4511|desktopCall.ts:1335|待追踪|`ModelRun[]`|FP stopRecordingTasks|task·preserve·call|runs.ts|
+|modelRuns.start|候|preserve|无|4475|desktopCall.ts:1297|见 P0 归并证据|`ModelRun`|FP startModelRun|running·preserve·call|runs.ts|
+|modelRuns.stopManuscript|候|preserve|无|4507|desktopCall.ts:1329|见 P0 归并证据|`ModelRun[]`|FP stopManuscriptTasks|task·preserve·call|runs.ts|
+|modelRuns.stopRecording|候|preserve|无|4511|desktopCall.ts:1335|见 P0 归并证据|`ModelRun[]`|FP stopRecordingTasks|task·preserve·call|runs.ts|
 |naming.edit|写|undoable|必|3119|desktopCall.ts:690|receipted@576|`NamingPreset &#124; null`|BU editNamingPreset|create·undoable·call / update·undoable·call / delete·undoable·call|naming.ts|
 |naming.list|查|read|无|3096|desktopCall.ts:675|once@568|`NamingPreset[]`|BR listNamingPresets|project·read·call|naming.ts|
 |naming.preview|查|read|无|3114|desktopCall.ts:686|once@574|`ReturnType<typeof previewPresetImport>`|BR previewPresetImport assetScope|single·read·call|naming.ts|
@@ -412,7 +914,7 @@ source_of_truth: desktop-cli-contract-access-spec
 |speakers.createAndAssign|写|undoable|必|5133|desktopCall.ts:2147|receipted@1274|`{ speaker: Speaker; units: AssignmentUnit[] }`|CU resolveAssignedSpeaker withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit assignmentResult|retain·undoable·call|speakers.ts|
 |speakers.list|查|read|无|5141|desktopCall.ts:2177|once@1305|`Speaker[]`|CR listSpeakers|directory·read·call|speakers.ts|
 |speakers.patch|写|undoable|必|5113|desktopCall.ts:2135|once@1335|`SpeakerReading`|CU editDirectorySpeaker|fields·undoable·call|speakers.ts|
-|speakers.redeliver|内|preserve|必|5114|desktopCall.ts:2139|待追踪|`SpeakerReading`|FP redeliverSpeaker|pending·preserve·call|delivery.ts|
+|speakers.redeliver|内|preserve|必|5114|desktopCall.ts:2139|见 P0 归并证据|`SpeakerReading`|FP redeliverSpeaker|pending·preserve·call|delivery.ts|
 |units.assignTime|写|undoable|选|4799|desktopCall.ts:1702|receipted@998|`Unit`|CU withEditReceipt manuscriptIdOf assignUnitTime rememberSessionEdit|untimed·undoable·call|times.ts|
 |units.autoSegment|写|undoable|选|4531|desktopCall.ts:1380|receipted@740|`Unit[]`|CU withEditReceipt createAutoSegments rememberSessionEdit|gaps·undoable·call|times.ts|
 |units.clearAlignment|写|undoable|选|4787|desktopCall.ts:1679|receipted@993|`Unit[]`|CU withEditReceipt manuscriptIdOf clearAlignment rememberSessionEdit|timed·undoable·call|times.ts|
@@ -426,8 +928,8 @@ source_of_truth: desktop-cli-contract-access-spec
 |units.deletePreview|查|read|无|4813|desktopCall.ts:1801|once@1161|`UnitDeletePreview`|CR previewUnitDeletion textClearPreview|single·read·call|previews.ts|
 |units.discardTextDraft|会|preserve|无|3658|desktopCall.ts:2551|once@947|`null`|AP discardUnitTextDraft dropOralEngine|discard·preserve·call|drafts.ts|
 |units.discardTimeDraft|会|preserve|无|4887|desktopCall.ts:1891|once@1193|`null`|AP discardUnitTimeDraft|edge·preserve·call|drafts.ts|
-|units.dropRedo|会|history|无|4559|desktopCall.ts:1449|待追踪|`{ dropped: boolean }`|AH dropSessionEdit|redo·history·call|controls.ts|
-|units.dropUndo|会|history|无|4555|desktopCall.ts:1444|待追踪|`{ dropped: boolean }`|AH dropSessionEdit|undo·history·call|controls.ts|
+|units.dropRedo|会|history|无|4559|desktopCall.ts:1449|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|redo·history·call|controls.ts|
+|units.dropUndo|会|history|无|4555|desktopCall.ts:1444|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|undo·history·call|controls.ts|
 |units.get|查|read|无|4535|desktopCall.ts:1403|once@741|`Unit &#124; null`|AR getUnit|existing·read·call|test.ts|
 |units.inspectEdit|查|read|必|4595|desktopCall.ts:1462|once@388, once@465, once@502, once@519, once@527, once@628, once@660, once@668, once@693, once@725, once@806, once@821, once@974, once@1280, once@1300, once@1326|`EditInspection`|AR check inspectEditReceipt|receipt·read·call|queries.ts|
 |units.inspectTextSave|查|read|必|3633|desktopCall.ts:2497|once@941|`'committed' &#124; 'not-submitted' &#124; 'conflict'`|AR resolveUnitTextContext inspectUnitTextSave textSaveDigest|receipt·read·call|queries.ts|
@@ -464,7 +966,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 ### 宿主通道
 
-合并历史入口与 preload 字面通道，按通道去重。当前均不直接暴露为外部命令。行号见 electron/preload.ts。无直接映射项需循委托、标志位或内部路径核实。
+合并历史入口、preload 与 Electron 收发字面通道，按通道去重。当前均不直接暴露为外部命令。行号见 electron/preload.ts。无直接映射项需循委托、标志位或内部路径核实。
 
 |通道|桥接属性与行号|建议|登记路径|
 |---|---|---|---|
@@ -494,7 +996,8 @@ source_of_truth: desktop-cli-contract-access-spec
 |desktop:distribution-set-basemap|setBasemap@52|地图与网络，先审服务授权及隐私|可信主框架保存或移除设备级加密底图连接|
 |desktop:distribution-set-config|setPlaceSearchConfig@73|地图与网络，先审服务授权及隐私|可信主框架写入或清除设备级加密偏好，不操作项目库|
 |desktop:distribution-tile|mapTile@49|地图与网络，先审服务授权及隐私|校验会话与语言后只读获取地图瓦片|
-|desktop:flush-close-result|间接|界面与事件，保持应用内|openWindow / settleTextClose：useDesktopWorkspaceTextDraft → useDesktopDraftGuard.flushForClose，保存／阻断／重试／取消／显式丢弃，回报本身不写|
+|desktop:flush-close|electron/desktopCloseFlush.ts:10|界面与事件，保持应用内|事件或通知|
+|desktop:flush-close-result|electron/desktopCloseFlush.ts:16|界面与事件，保持应用内|openWindow / settleTextClose：useDesktopWorkspaceTextDraft → useDesktopDraftGuard.flushForClose，保存／阻断／重试／取消／显式丢弃，回报本身不写|
 |desktop:help-bounds|setHelpBounds@30|界面与事件，保持应用内|帮助视图位置|
 |desktop:help-closed|onHelpClosed@33|界面与事件，保持应用内|事件或通知|
 |desktop:help-updates-changed|onHelpUpdatesChanged@20|界面与事件，保持应用内|事件或通知|
@@ -526,7 +1029,7 @@ source_of_truth: desktop-cli-contract-access-spec
 |desktop:workspace-view-read|readWorkspaceView@88|界面与事件，保持应用内|WorkspaceViewStore 读 userData|
 |desktop:workspace-view-write|writeWorkspaceView@89|界面与事件，保持应用内|WorkspaceViewStore 写 userData 偏好|
 |skeleton:abort-request|abortRequest@150|内部适配或探针，禁止透传|中止网络请求|
-|skeleton:choose-project|间接|内部适配或探针，禁止透传|非 smoke 目录选择授权|
+|skeleton:choose-project|electron/main.ts:1437|内部适配或探针，禁止透传|非 smoke 目录选择授权|
 |skeleton:media-url|mediaUrl@179|内部适配或探针，禁止透传|本机媒体 URL|
 |skeleton:open-project|openProject@41|内部适配或探针，禁止透传|openProjectFolder：锁、项目标记及同步目录警告|
 |skeleton:request-chunk|onRequestChunk@172|内部适配或探针，禁止透传|事件或通知|
