@@ -2,7 +2,7 @@
 import { historyTestProtection } from './desktop-history-inventory.mjs';
 const logs = {
   'electron/main.ts#<module>|domain-call:startTechLog': 1,
-  'electron/techLog.ts#record.method|domain-call:isDesktopOperation': 1,
+  'src/desktop/cli/logRecords.ts#record.method|domain-call:isDesktopOperation': 1,
   'electron/techLog.ts#startTechLog|file:renameSync': 2,
   'electron/techLog.ts#startTechLog|domain-call:setOperationSink': 1,
   'src/db/desktop/operationTelemetry.ts#observeOperation|domain-call:isDesktopOperation': 1,
@@ -21,6 +21,39 @@ const logs = {
   'src/db/desktop/desktopCall.ts#observedCallDesktopSessionWithVerifiedFiles|domain-call:observeOperation': 1,
 };
 const groups = [
+  {
+    test: 'src/desktop/cli/runCli.test.ts',
+    required: [
+      'expect(readFileSync(out).equals(bytes)).toBe(true)',
+      'expect(preview.stdout).not.toContain(secret)',
+      "expect(JSON.parse(readFileSync(out, 'utf8'))).toEqual(JSON.parse(preview.stdout))",
+      "expect(run('inspect', dir).stdout).toContain('格式版本')",
+      'expect(readdirSync(target)).toEqual([])',
+      'expect(withReadOnlyProject(copy, (db) => getProjectIdentity(db)?.id)).toBe(id)',
+    ],
+    points: {
+      "electron/main.ts#registerIpc|ipc:'desktop:cli-locale'": 1,
+      'electron/main.ts#registerIpc|domain-call:rememberCliLocale': 1,
+      'src/desktop/cli/commands.ts#publish|domain-call:assertExportTarget': 1,
+      'src/desktop/cli/commands.ts#publish|file:writeFileSync': 1,
+      'src/desktop/cli/commands.ts#publish|file:linkSync': 1,
+      'src/desktop/cli/commands.ts#publish|file:unlinkSync': 1,
+      'src/desktop/cli/commands.ts#executeCli.result|domain-call:withReadOnlyProject': 1,
+      'src/desktop/cli/commands.ts#executeCli.result.overview|domain-call:readProjectOverview': 1,
+      'src/desktop/cli/commands.ts#executeCli.result.bytes|domain-call:exportDesktopJyt': 1,
+      'src/desktop/cli/commands.ts#executeCli.result.bytes|domain-call:exportDesktopJym': 1,
+      'src/desktop/cli/commands.ts#executeCli.result.report|domain-call:projectDoctor': 1,
+      'src/desktop/cli/commands.ts#executeCli.result.bundle.logs|domain-call:recentTechLog': 1,
+      'src/desktop/cli/locale.ts#rememberCliLocale|file:writeFileSync': 1,
+      'src/desktop/cli/locale.ts#rememberCliLocale|file:renameSync': 1,
+      'src/desktop/cli/locale.ts#rememberCliLocale|file:rmSync': 1,
+      'src/desktop/cli/runCli.ts#runCli.locale|domain-call:cliLocale': 1,
+      'src/desktop/cli/runCli.ts#runCli.input|domain-call:argumentsFor': 1,
+      'src/desktop/cli/runCli.ts#runCli.result|domain-call:executeCli': 1,
+      'src/desktop/cli/runCli.ts#runCli.stdout|domain-call:renderCli': 1,
+      'src/desktop/cli/runCli.ts#runCli.text|domain-call:renderCli': 1,
+    },
+  },
   {
     test: 'src/db/desktop/readOnlyProject.test.ts',
     required: [

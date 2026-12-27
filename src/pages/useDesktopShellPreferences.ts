@@ -1,3 +1,4 @@
+import { readDesktopProjectHost } from '../desktop/projectReadHost';
 import { desktopReadAnchor } from './desktopReadAnchor';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -18,6 +19,9 @@ import { useDesktopPalette } from './useDesktopPalette';
 
 export function useDesktopShellPreferences() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale());
+  useEffect(() => {
+    readDesktopProjectHost()?.syncCliLocale?.(locale);
+  }, [locale]);
   const localeRequest = useRef(0);
   const [fontSaved, setFontSaved] = useState(true);
   const palette = useDesktopPalette();

@@ -13,6 +13,7 @@ export interface RequestChunkEvent {
 }
 
 const desktop = {
+  syncCliLocale: (locale: string) => ipcRenderer.send('desktop:cli-locale', locale),
   freshProfile: process.argv.includes('--jieyu-fresh-profile'),
   getHelpUpdates: (): Promise<HelpUpdateSnapshot> =>
     ipcRenderer.invoke('desktop:help-updates-state'),

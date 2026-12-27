@@ -25,23 +25,45 @@ function orphanNotes(db: InstanceType<typeof Database>) {
  (n.token_id IS NOT NULL AND tok.id IS NULL) OR
  (n.morpheme_id IS NOT NULL AND morph.id IS NULL) OR
  (n.node_id IS NOT NULL AND NOT EXISTS (
- SELECT 1 FROM json_each(CASE WHEN json_valid(u.analysis_graph_json) THEN u.analysis_graph_json END,'$.nodes') j
- WHERE CASE WHEN j.type='object' THEN json_extract(j.value,'$.id') END=n.node_id
+ SELECT 1 FROM json_each(CASE WHEN json_valid(u.analysis_graph_json) THEN CASE WHEN json_type(u.analysis_graph_json,'$.nodes')='array' THEN u.analysis_graph_json END END,'$.nodes') j
+ WHERE CASE WHEN j.type='object' THEN CASE WHEN json_type(j.value,'$.id')='text' THEN json_extract(j.value,'$.id') END END=n.node_id
  )))`,
     )
     .get() as { count: number };
   return row.count;
 }
 
+// null means corruption prevented this check. It must never be treated as zero.
+function checked(count: () => number) {
+  try {
+    return count();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      error.code.startsWith('SQLITE_CORRUPT')
+    )
+      return null;
+    throw error;
+  }
+}
 export function projectDoctor(db: InstanceType<typeof Database>) {
   // Never copy SQLite messages or arbitrary row identifiers into diagnostics.
   const version = db.pragma('user_version', { simple: true }) as number;
-  const integrity = db.pragma('integrity_check') as { integrity_check: string }[];
-  const integrityErrors = integrity.filter((row) => row.integrity_check !== 'ok').length;
-  const foreignKeyErrors = (
-    db.prepare('SELECT count(*) AS count FROM pragma_foreign_key_check').get() as { count: number }
-  ).count;
-  const orphanNoteCount = orphanNotes(db);
+  const integrityErrors = checked(() => {
+    const integrity = db.pragma('integrity_check') as { integrity_check: string }[];
+    return integrity.filter((row) => row.integrity_check !== 'ok').length;
+  });
+  const foreignKeyErrors = checked(
+    () =>
+      (
+        db.prepare('SELECT count(*) AS count FROM pragma_foreign_key_check').get() as {
+          count: number;
+        }
+      ).count,
+  );
+  const orphanNoteCount = checked(() => orphanNotes(db));
   return {
     version,
     integrityErrors,

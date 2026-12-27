@@ -1,4 +1,5 @@
 import { qingEmptyZh } from './dictionaries/qingEmpty';
+import { desktopCliZh } from './dictionaries/desktopCli';
 import { projectCloseZh } from './dictionaries/projectClose';
 import { menuZh } from './dictionaries/interlocutorMenu';
 import { conflictZh } from './dictionaries/interlocutorConflict';
@@ -10,6 +11,7 @@ import { participantFieldKeys } from './dictionaries/participantFields';
 // 3) Transcription page keys must be under `transcription.*`
 export const DICT_KEYS = [
   ...(Object.keys(qingEmptyZh) as (keyof typeof qingEmptyZh)[]),
+  ...(Object.keys(desktopCliZh) as (keyof typeof desktopCliZh)[]),
   ...(Object.keys(projectCloseZh) as (keyof typeof projectCloseZh)[]),
   ...(Object.keys(menuZh) as (keyof typeof menuZh)[]),
   ...(Object.keys(conflictZh) as (keyof typeof conflictZh)[]),

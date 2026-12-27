@@ -1,3 +1,4 @@
+import { rememberCliLocale } from '../src/desktop/cli/locale';
 import { startTechLog } from './techLog';
 import { projectCloseEn, projectCloseZh } from '../src/i18n/dictionaries/projectClose';
 import {
@@ -578,6 +579,9 @@ function registerIpc(ffmpeg: string | null): void {
       },
     );
   }
+  ipcMain.on('desktop:cli-locale', (event, locale: unknown) => {
+    if (trustedHelpSender(event)) rememberCliLocale(app.getPath('userData'), locale);
+  });
   ipcMain.on('desktop:history-menu', (event, label: unknown) => {
     if (!trustedHelpSender(event)) return;
     if (label === null) installAppMenu();

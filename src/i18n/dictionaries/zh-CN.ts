@@ -1,4 +1,5 @@
 import { qingEmptyZh } from './qingEmpty';
+import { desktopCliZh } from './desktopCli';
 import { projectCloseZh } from './projectClose';
 import { menuZh } from './interlocutorMenu';
 import { conflictZh } from './interlocutorConflict';
@@ -8,6 +9,7 @@ import type { DictKey } from '../dictKeys';
 
 export const zhCNDictionary = {
   ...qingEmptyZh,
+  ...desktopCliZh,
   ...projectCloseZh,
   ...menuZh,
   ...conflictZh,

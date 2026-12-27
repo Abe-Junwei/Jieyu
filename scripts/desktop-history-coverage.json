@@ -12063,6 +12063,7 @@
     "desktop:restore-startup-project": "启动恢复／无可用项目／过期请求 → openRecent",
     "desktop:remember-current-project": "project.get → registry / recent 添加或刷新 userData",
     "desktop:remove-recent-project": "recent 移除 userData 记录",
+    "desktop:cli-locale": "可信主框架同步设备语言偏好，仅写应用用户目录，不进入项目历史",
     "desktop:history-menu": "installAppMenu 历史菜单状态",
     "desktop:open-help": "openHelpView 窗口",
     "desktop:help-updates-state": "帮助更新状态",
