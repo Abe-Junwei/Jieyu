@@ -45,6 +45,7 @@ export interface ProjectCloseResult {
   state: 'closed' | 'busy' | 'stale' | 'failed' | 'partial';
 }
 export interface DesktopReadHost {
+  syncCliLocale?(locale: import('../i18n').Locale): void;
   inspectProjectClose?(sessionId: string): Promise<ProjectCloseInspection>;
   closeProjectSession?(sessionId: string, allowHistory?: boolean): Promise<ProjectCloseResult>;
   getPlaceSearchConfig?(): Promise<PlaceSearchSummary | null>;

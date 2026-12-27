@@ -1,0 +1,52 @@
+import { InvalidLibrary, ProjectBusy } from '../../db/desktop/readOnlyProject';
+import { DesktopPackageTooLarge } from '../../db/desktop/projectExchange';
+import {
+  argumentsFor,
+  executeCli,
+  InconsistentProject,
+  OutputError,
+  UsageError,
+  type CliEnvironment,
+} from './commands';
+import { cliLocale } from './locale';
+import { renderCli } from './output';
+
+export function runCli(argv: string[], env: CliEnvironment) {
+  const locale = cliLocale(env.userData, env.systemLocale);
+  try {
+    const input = argumentsFor(argv);
+    const result = executeCli(input, env);
+    const exitCode = 'report' in result && !result.report.ok ? 5 : 0;
+    return {
+      exitCode,
+      stdout: renderCli(result, locale, input.json, input.out !== undefined) + '\n',
+      stderr: '',
+    };
+  } catch (error) {
+    const kind = classify(error);
+    const exitCode = {
+      usage: 2,
+      output: 2,
+      tooLarge: 2,
+      busy: 3,
+      invalid: 4,
+      inconsistent: 5,
+      failed: 1,
+    }[kind];
+    const json = argv
+      .slice(0, argv.includes('--') ? argv.indexOf('--') : argv.length)
+      .includes('--json');
+    const text = renderCli({ schemaVersion: 1, error: kind }, locale, json, false) + '\n';
+    return { exitCode, stdout: json ? text : '', stderr: json ? '' : text };
+  }
+}
+
+function classify(error: unknown) {
+  if (error instanceof UsageError) return 'usage';
+  if (error instanceof OutputError) return 'output';
+  if (error instanceof DesktopPackageTooLarge) return 'tooLarge';
+  if (error instanceof ProjectBusy) return 'busy';
+  if (error instanceof InvalidLibrary) return 'invalid';
+  if (error instanceof InconsistentProject) return 'inconsistent';
+  return 'failed';
+}

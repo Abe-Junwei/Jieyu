@@ -1,0 +1,89 @@
+name: Desktop CLI packages
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/desktop-cli.yml'
+      - 'build/cli/**'
+      - 'electron-builder*.yml'
+      - 'electron/entry.ts'
+      - 'electron/main.ts'
+      - 'electron/preload.ts'
+      - 'electron/techLog.ts'
+      - 'electron/cliInstall.ts'
+      - 'electron/vite*.ts'
+      - 'src/desktop/cli/**'
+      - 'src/db/desktop/projectDoctor.ts'
+      - 'src/db/desktop/operationTelemetry.ts'
+      - 'src/db/desktop/projectExchangePayload.ts'
+      - 'src/db/desktop/readOnlyProject.ts'
+      - 'src/db/desktop/projectExchange.ts'
+      - 'src/db/desktop/openProject.ts'
+      - 'src/db/desktop/schema.ts'
+      - 'src/desktop/skeleton/projectLock.ts'
+      - 'src/i18n/dictionaries/desktopCli.ts'
+      - 'scripts/*cli*.mjs'
+      - 'scripts/Cli*Test.cs'
+      - 'electron/techLog*.test.ts'
+      - 'scripts/test-windows-cli.ps1'
+      - 'scripts/electron-builder-before-pack.mjs'
+      - 'package*.json'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-cli-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+  ONNXRUNTIME_NODE_INSTALL: skip
+  npm_config_onnxruntime_node_install: skip
+jobs:
+  packaged:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # beforePack validates guide screenshots against their original Git commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix user-guide
+      # Concurrent SQLite schema creation saturates the Windows runner's disk.
+      - name: Verify CLI and logging against real project files
+        run: >-
+          npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts
+          src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
+          ${{ runner.os == 'Windows' && '--maxWorkers=1 --testTimeout=60000' || '' }}
+      - name: Probe the Electron GUI binary without a launcher
+        id: probe
+        continue-on-error: ${{ runner.os == 'Windows' }}
+        run: node scripts/desktop-cli-startup-spike.mjs
+      - name: Verify the Windows console launcher, installer and PATH
+        if: runner.os == 'Windows'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        shell: pwsh
+        run: ./scripts/test-windows-cli.ps1
+      - name: Verify macOS command, application menu and project creation
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JIEYU_DESKTOP_FLOW_OUT="$RUNNER_TEMP/project.txt"
+          npx vitest run src/db/desktop/projectFlowSeed.test.ts
+          npm run build
+          npx vite build --config electron/vite.config.ts
+          npx vite build --config electron/vite.preload.config.ts
+          npx electron-builder --mac dir --arm64 --publish never "-c.directories.output=$RUNNER_TEMP/pack"
+          app="$RUNNER_TEMP/pack/mac-arm64/解语.app"
+          node scripts/test-packaged-cli.mjs "$app/Contents/Resources/jieyu" "$JIEYU_DESKTOP_FLOW_OUT" "$app"
+          node scripts/test-packaged-cli-host.mjs "$app/Contents/MacOS/解语"

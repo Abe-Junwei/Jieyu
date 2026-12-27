@@ -359,6 +359,7 @@
     "ai": "7.1.5",
     "better-sqlite3": "^13.2.0",
     "dexie": "4.4.7",
+    "electron-log": "^5.4.4",
     "fflate": "^0.8.4",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.91.0",
@@ -380,6 +381,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.3",
+    "@electron/fuses": "^1.8.0",
     "@electron/rebuild": "^4.2.1",
     "@playwright/test": "^1.66.0",
     "@sentry/vite-plugin": "^5.4.1",

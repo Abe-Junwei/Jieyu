@@ -3,7 +3,7 @@ title: desktop-cli-readonly requirements
 doc_type: execution-spec-requirements
 status: draft
 owner: repo
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-27
 source_of_truth: desktop-cli-readonly-spec
 ---
 
@@ -24,7 +24,7 @@ source_of_truth: desktop-cli-readonly-spec
 ## 3. 验收标准
 
 - [ ] 打包版关闭 `runAsNode` fuse；`ELECTRON_RUN_AS_NODE=1` 运行应用不再执行脚本。
-- [ ] 只读命令不建库，不清理附件，不做打开时修正；运行前后 `project.sqlite` 字节哈希相同（含格式版本不符的库）。
+- [ ] 只读命令不建库，不清理附件，不做打开时修正；运行前后 `project.sqlite` 字节哈希相同（含格式版本不符的库，按 schema.ts 的 DESKTOP_PROJECT_USER_VERSION 判定，拒绝迁移）。
 - [ ] 应用已打开同一项目时以退出码 3 失败，提示先在应用里关闭项目。
 - [ ] 非当前格式或非解语库退出码 4；`integrity_check`／`foreign_key_check` 不通过退出码 5 并列出问题。
 - [ ] `--json` 带 `schemaVersion`，字段名英文；stdout 只有结果，日志在 stderr。
@@ -37,7 +37,7 @@ source_of_truth: desktop-cli-readonly-spec
 
 | 类别 | 文件 / 目录 | 改动性质 |
 | --- | --- | --- |
-| 主进程入口 | `electron/main.ts` | 修改：CLI 分支、菜单安装命令、接收语言偏好 |
+| 主进程入口 | `electron/entry.ts`、`electron/main.ts` | 修改：CLI 分支、菜单安装命令、接收语言偏好 |
 | 打包 | `electron-builder.yml`、NSIS 脚本、fuse 设置 | 修改 |
 | CLI | `src/desktop/cli/`（新） | 参数解析、命令表、输出、退出码、字典文案 |
 | 只读打开 | 拟在 `src/db/desktop/` 新增 `readOnlyProject.ts` | 取锁、`readonly` 连接 |

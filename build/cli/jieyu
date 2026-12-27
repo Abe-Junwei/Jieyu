@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+script=$0
+if [ -L "$script" ]; then script=$(/usr/bin/readlink "$script"); fi
+exec "$(/usr/bin/dirname "$script")/../MacOS/解语" --jieyu-cli -- "$@"

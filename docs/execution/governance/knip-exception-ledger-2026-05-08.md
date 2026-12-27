@@ -3,7 +3,7 @@ title: Knip 例外清单（2026-05-08）
 doc_type: execution-governance-ledger
 status: active
 owner: repo
-last_reviewed: 2026-11-20
+last_reviewed: 2026-12-27
 source_of_truth: knip-exceptions
 ---
 
@@ -87,6 +87,7 @@ source_of_truth: knip-exceptions
 | 2026-05-12 | `knip.json` 新增 `exclude: ["types"]`（unused types 规模 547 以假阳性为主，与 `--include-entry-exports` 口径一致；窄门禁已排除 types）；批量清理 AI chat / services / pages / db / extensions 共 64 个未使用导出，移除 `export` 或删除死代码；`ignoreIssues` 增补 12 项（动态 import、re-export、内部组织导出） | 技术债修复方案 |
 | 2026-10-29 | `ignoreDependencies` 增加 `linkedom`：运行时仅在缺少 `DOMParser` 时 `eval('require')` 加载，静态分析不可见（#427 / #440） | review-bugs |
 | 2026-11-20 | `entry` 增加 `vite.shared.ts`。桌面配置把 Sentry、rolldown、compression 的导入从 `vite.config.ts` 拆到该文件后，Knip 的 `project` 只扫 `src/`，这三个 devDependency 被报成未使用 | repo |
+| 2026-12-27 | 将桌面主进程入口、GUI 装配、命令安装和日志纳入 `project`，沿 Vite 入口跟踪 `electron-log`，移除已可识别的 `electron` 依赖例外。 | #858 |
 
 ---
 

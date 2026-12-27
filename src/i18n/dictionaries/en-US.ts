@@ -1,4 +1,5 @@
 import { qingEmptyEn } from './qingEmpty';
+import { desktopCliEn } from './desktopCli';
 import { projectCloseEn } from './projectClose';
 import { menuEn } from './interlocutorMenu';
 import { conflictEn } from './interlocutorConflict';
@@ -8,6 +9,7 @@ import type { DictKey } from '../dictKeys';
 
 export const enUSDictionary = {
   ...qingEmptyEn,
+  ...desktopCliEn,
   ...projectCloseEn,
   ...menuEn,
   ...conflictEn,

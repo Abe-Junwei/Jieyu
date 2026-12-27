@@ -389,7 +389,8 @@ it('limits device preference registration to the approved point and requires its
 
 it('ties retained XYZ validation to the approved device preference and exact call count', () => {
   const f = fixture();
-  const point = 'electron/distributionPreferences.ts#storedMap.savedXyz|domain-call:validateBasemap';
+  const point =
+    'electron/distributionPreferences.ts#storedMap.savedXyz|domain-call:validateBasemap';
   const evidence = 'tests/e2e-desktop/project-creation-form.spec.ts';
   f.points[point] = 1;
   expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
@@ -414,4 +415,27 @@ it('ties retained XYZ validation to the approved device preference and exact cal
   expect(checkHistoryCoverage(f)).toEqual([]);
   f.points[point] = 2;
   expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+});
+
+it('requires CLI file publication evidence and rejects extra writes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const f = fixture();
+  const path = 'src/desktop/cli/runCli.test.ts';
+  const text = readFileSync(path, 'utf8');
+  const point = 'src/desktop/cli/commands.ts#publish|file:linkSync';
+  const refused = ['unregistered history writer ' + point];
+  f.points[point] = 1;
+  for (const source of [
+    text.replace('not.toContain(secret)', 'toBeDefined()'),
+    text.replace('readdirSync(dest)', '[]'),
+    text.replace('readdirSync(collisionDest)', '[]'),
+    text.replace('it.each', 'it.skip.each'),
+  ]) {
+    Object.assign(f.files, { [path]: source });
+    expect(checkHistoryCoverage(f)).toEqual(refused);
+  }
+  Object.assign(f.files, { [path]: text });
+  expect(checkHistoryCoverage(f)).toEqual([]);
+  f.points[point] = 2;
+  expect(checkHistoryCoverage(f)).toEqual(refused);
 });

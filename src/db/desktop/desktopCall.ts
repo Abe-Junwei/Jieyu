@@ -1,3 +1,4 @@
+import { observeOperation } from './operationTelemetry';
 import { inspectImportTicket, prepareImportTicket, type OutcomeRequest } from './importOutcome';
 import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
 import { materialOptions } from './materialOptions';
@@ -3260,7 +3261,21 @@ function sweepClearedRedo(
   queueAttachmentSweep(sweepUnheldAttachments(db, folder, trash));
 }
 
-export function callDesktopSession(
+export { observedCallDesktopSession as callDesktopSession };
+function observedCallDesktopSession(
+  sessionId: string,
+  method: string,
+  args: unknown,
+  trash?: MediaTrash,
+  ownerWindowId = 0,
+  isOwnerAlive: () => boolean = () => true,
+): unknown {
+  return observeOperation(method, args, () =>
+    callDesktopSession(sessionId, method, args, trash, ownerWindowId, isOwnerAlive),
+  );
+}
+
+function callDesktopSession(
   sessionId: string,
   method: string,
   args: unknown,
@@ -3334,7 +3349,13 @@ function objectArg(args: unknown): Record<string, unknown> {
 }
 
 /** Main-process entry: file verification completes before the synchronous write transaction. */
-export async function callDesktopSessionWithVerifiedFiles(
+export { observedCallDesktopSessionWithVerifiedFiles as callDesktopSessionWithVerifiedFiles };
+async function observedCallDesktopSessionWithVerifiedFiles(
+  ...args: Parameters<typeof callDesktopSessionWithVerifiedFiles>
+): Promise<unknown> {
+  return observeOperation(args[1], args[2], () => callDesktopSessionWithVerifiedFiles(...args));
+}
+async function callDesktopSessionWithVerifiedFiles(
   ...args: [
     ...Parameters<typeof callDesktopSession>,
     probeAudio?: (file: string) => Promise<number>,
