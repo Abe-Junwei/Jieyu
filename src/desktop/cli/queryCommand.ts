@@ -77,6 +77,14 @@ function schemas(spec: ReadQuery) {
           ? z.array(detailItems[spec.command]).length(1)
           : z.array(items[spec.domain]),
   });
+  if (spec.command === 'naming.previewManuscript') {
+    return {
+      input: input
+        .refine((value) => 'assetId' in value || 'name' in value)
+        .meta({ anyOf: [{ required: ['assetId'] }, { required: ['name'] }] }),
+      output,
+    };
+  }
   return { input, output };
 }
 export function querySummary(spec: ReadQuery, dict: typeof desktopCliEn) {

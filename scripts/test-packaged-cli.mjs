@@ -47,7 +47,7 @@ function run(code, ...args) {
   if (args[0] === 'capabilities' || args[0] === 'schema') {
     assert.doesNotMatch(
       result.stdout + result.stderr,
-      /private-cli-sentinel|speakers\.patch|project\.overview/,
+      /private-cli-sentinel|speakers\.patch|naming\.previewFile/,
     );
     assert.ok(!result.stdout.includes(JSON.stringify(project).slice(1, -1)));
   }
@@ -83,8 +83,12 @@ function discovery() {
     'cli.layerMetadata': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
+    'cli.manuscriptPreview': 'naming',
     'cli.manuscripts': 'manuscripts',
+    'cli.materialOptions': 'material',
     'cli.media': 'media',
+    'cli.namingPresets': 'naming',
+    'cli.namingPreview': 'naming',
     'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
@@ -92,6 +96,7 @@ function discovery() {
     'cli.points': 'points',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
+    'cli.projectOverview': 'project',
     'cli.recordingPlan': 'recordings',
     'cli.recordingTargets': 'recordings',
     'cli.recordings': 'recordings',
@@ -178,6 +183,42 @@ try {
   const documents = [...first.items, ...second.items];
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  const options = run(
+    0,
+    'material.options',
+    project,
+    ...identity,
+    '--kind',
+    'manuscript',
+    '--id',
+    scope.at(-1),
+  );
+  assert.ok(options.items[0].terms.some((term) => term.id === 'speaker'));
+  const presets = () => run(0, 'naming.list', project, ...identity).items;
+  const preset = presets().find((p) => p.prefix === 'pic');
+  assert.equal(
+    run(
+      0,
+      'naming.preview',
+      project,
+      ...identity,
+      '--preset',
+      preset.id,
+      '--filename',
+      'Test.PNG',
+      '--description',
+      'Hello',
+    ).items[0].displayName,
+    'pic0009_hello.png',
+  );
+  assert.equal(presets().find((p) => p.id === preset.id).nextNumber, 9);
+  assert.equal(
+    run(0, 'naming.previewManuscript', project, ...identity, '--name', 'Test').items[0].name,
+    'Test',
+  );
+  const overview = run(0, 'project.overview', project, ...identity).items[0];
+  assert.equal(overview.manuscripts.length, 2);
+  assert.ok(overview.progress.counts.total > 0);
   const media = run(0, 'media.list', project, ...identity);
   assert.ok(media.items.some((row) => row.duration === 2));
   assert.doesNotMatch(JSON.stringify(media), /"relpath"|"sha256"/);

@@ -258,6 +258,16 @@ type FilteredQuery = Readonly<
         domain: 'recordings';
         detail: true;
       }
+    | { command: 'material.options'; id: 'cli.materialOptions'; domain: 'material'; detail: true }
+    | { command: 'naming.list'; id: 'cli.namingPresets'; domain: 'naming' }
+    | { command: 'naming.preview'; id: 'cli.namingPreview'; domain: 'naming'; detail: true }
+    | {
+        command: 'naming.previewManuscript';
+        id: 'cli.manuscriptPreview';
+        domain: 'naming';
+        detail: true;
+      }
+    | { command: 'project.overview'; id: 'cli.projectOverview'; domain: 'project'; detail: true }
     | { command: 'assets.catalog'; id: 'cli.assetCatalog'; domain: 'assets' }
     | { command: 'assets.get'; id: 'cli.asset'; domain: 'assets'; detail: true }
     | { command: 'assets.manuscriptAttachments'; id: 'cli.assetAttachments'; domain: 'assets' }
@@ -330,7 +340,13 @@ function readUnitViewScope(value: unknown): UnitViewScope {
   return parsed;
 }
 
-function readProjection(projection?: CliProjection | ReadQuery) {
+type ReadProjection = CliProjection | ReadQuery | { summary: CliProjection; full: ReadQuery };
+function readProjection(projection?: ReadProjection) {
+  if (projection && 'summary' in projection)
+    return {
+      cliProjection: Object.freeze(projection.summary),
+      query: Object.freeze(projection.full),
+    };
   return {
     query: projection && 'entry' in projection ? Object.freeze(projection) : undefined,
     cliProjection: projection && !('entry' in projection) ? Object.freeze(projection) : undefined,
@@ -340,7 +356,7 @@ function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
-  projection?: U extends 'read' ? CliProjection | ReadQuery : never,
+  projection?: U extends 'read' ? ReadProjection : never,
   standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
@@ -3216,12 +3232,26 @@ export const desktopOperations = {
       return {};
     },
     'none',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'naming.list',
+      id: 'cli.namingPresets',
+      domain: 'naming',
+    },
   ),
   'naming.previewManuscript': spec<
     'read',
     ManuscriptPreviewInput,
     ReturnType<typeof previewManuscriptName>
-  >('read', inputChecks.checkManuscriptPreview, 'none'),
+  >('read', inputChecks.checkManuscriptPreview, 'none', {
+    entry: 'cli',
+    filtered: true,
+    command: 'naming.previewManuscript',
+    id: 'cli.manuscriptPreview',
+    domain: 'naming',
+    detail: true,
+  }),
   'naming.previewFile': spec<'read', FilePreviewInput, ReturnType<typeof previewFileImport>>(
     'read',
     inputChecks.checkFilePreview,
@@ -3231,6 +3261,14 @@ export const desktopOperations = {
     'read',
     inputChecks.checkPresetPreview,
     'none',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'naming.preview',
+      id: 'cli.namingPreview',
+      domain: 'naming',
+      detail: true,
+    },
   ),
   'naming.edit': spec<'undoable', PresetEdit, NamingPreset | null>(
     'undoable',
@@ -3434,7 +3472,17 @@ export const desktopOperations = {
       return {} as Record<string, never>;
     },
     'unit',
-    { id: 'cli.inspect', domain: 'project', command: 'inspect', branch: 'counts' },
+    {
+      summary: { id: 'cli.inspect', domain: 'project', command: 'inspect', branch: 'counts' },
+      full: {
+        entry: 'cli',
+        filtered: true,
+        command: 'project.overview',
+        id: 'cli.projectOverview',
+        domain: 'project',
+        detail: true,
+      },
+    },
   ),
   'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>(
     'read',
@@ -5446,11 +5494,24 @@ export const desktopOperations = {
     inputChecks.checkBatchInput,
     'none',
   ),
-  'material.options': spec<'read', MaterialTarget, MaterialOptions>('read', (input) => {
-    knownKeys(input, ['kind', 'id']);
-    if (input.kind !== 'asset' && input.kind !== 'manuscript') throw Error('invalid material kind');
-    return { kind: input.kind, id: configuredId(input.id, 'id') };
-  }),
+  'material.options': spec<'read', MaterialTarget, MaterialOptions>(
+    'read',
+    (input) => {
+      knownKeys(input, ['kind', 'id']);
+      if (input.kind !== 'asset' && input.kind !== 'manuscript')
+        throw Error('invalid material kind');
+      return { kind: input.kind, id: configuredId(input.id, 'id') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'material.options',
+      id: 'cli.materialOptions',
+      domain: 'material',
+      detail: true,
+    },
+  ),
   'participants.directory': spec<'read', Record<string, never>, ParticipantRow[]>(
     'read',
     (input) => {

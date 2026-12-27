@@ -136,7 +136,14 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         endMs: 600,
         text: 'three',
       }) as { id: string };
-      if (process.env.JIEYU_CLI_MEDIA_SEED === '1')
+      if (process.env.JIEYU_CLI_MEDIA_SEED === '1') {
+        callDesktopSession(session.sessionId, 'naming.edit', {
+          action: 'create',
+          operationId: 'preset',
+          name: 'Image',
+          prefix: 'pic',
+          nextNumber: 9,
+        });
         await seedCliMedia(
           session.sessionId,
           takeResult.manuscript.id,
@@ -144,6 +151,7 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
           takeUnit.id,
           wavSilence(0.25),
         );
+      }
       const manuscripts = callDesktopSession(session.sessionId, 'manuscripts.list', {}) as Array<{
         title: Record<string, string>;
         textOrigin?: true;

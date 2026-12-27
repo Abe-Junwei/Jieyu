@@ -1,3 +1,6 @@
+import { formalNaming } from './formalNaming';
+import { formalOverview } from './formalOverview';
+import { formalMaterial } from './formalMaterial';
 import { formalRecordings } from './formalRecordings';
 import { formalMedia } from './formalMedia';
 import { formalNotes } from './formalNotes';
@@ -81,6 +84,9 @@ export function formalPage(path: string, input: Request, authority: Authority) {
             rows = formalNotes(db, command, filters);
           else if (query.domain === 'recordings') rows = formalRecordings(db, command, filters);
           else if (query.domain === 'media') rows = formalMedia(db, command, filters);
+          else if (query.domain === 'material') rows = formalMaterial(db, command, filters);
+          else if (query.domain === 'naming') rows = formalNaming(db, command, filters);
+          else if (query.domain === 'project') rows = formalOverview(db, command, filters, folder);
           else rows = formalCatalog(db, command, filters);
           if ('detail' in query && rows.length !== 1) throw new InvalidReadScope();
         } else

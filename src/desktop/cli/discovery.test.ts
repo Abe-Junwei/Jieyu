@@ -63,8 +63,12 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.layerMetadata',
         'cli.layers',
         'cli.manuscriptMetadata',
+        'cli.manuscriptPreview',
         'cli.manuscripts',
+        'cli.materialOptions',
         'cli.media',
+        'cli.namingPresets',
+        'cli.namingPreview',
         'cli.notes',
         'cli.orthographies',
         'cli.participant',
@@ -72,6 +76,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.points',
         'cli.project',
         'cli.projectMetadata',
+        'cli.projectOverview',
         'cli.recordingPlan',
         'cli.recordingTargets',
         'cli.recordings',
@@ -83,7 +88,7 @@ it('discovers only sorted public results without accessing environment or networ
       ].map((id) => expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' })),
     });
     expect(result.stdout).not.toMatch(
-      /sentinel|desktop:|project\.overview|speakers.patch|grantId|inputSchema/,
+      /sentinel|desktop:|naming\.previewFile|speakers.patch|grantId|inputSchema/,
     );
     expect(
       JSON.parse(run('capabilities', '--domain', 'exchange').stdout).capabilities.map(

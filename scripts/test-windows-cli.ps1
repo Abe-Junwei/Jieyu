@@ -106,7 +106,7 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         $json = & cmd.exe /d /c "jieyu doctor `"$project`" --json" | ConvertFrom-Json
         if (!$json.report.ok) { throw 'cmd output failed' }
         $catalog = jieyu.exe capabilities --domain project --json | ConvertFrom-Json
-        if ($catalog.command -cne 'capabilities' -or ($catalog.capabilities.id -join ',') -cne 'cli.doctor,cli.inspect,cli.project,cli.projectMetadata') {
+        if ($catalog.command -cne 'capabilities' -or ($catalog.capabilities.id -join ',') -cne 'cli.doctor,cli.inspect,cli.project,cli.projectMetadata,cli.projectOverview') {
             throw 'PowerShell capability discovery failed'
         }
         $detail = & cmd.exe /d /c 'jieyu schema cli.inspect --json' | ConvertFrom-Json

@@ -1,3 +1,6 @@
+import { namingSchemas } from './namingSchemas';
+import { overviewSchemas } from './overviewSchemas';
+import { materialSchemas } from './materialSchemas';
 import type { z } from 'zod';
 import { recordingSchemas } from './recordingSchemas';
 import { mediaSchemas } from './mediaSchemas';
@@ -13,6 +16,9 @@ export const filteredSchemas = {
   ...recordingSchemas,
   ...mediaSchemas,
   ...noteSchemas,
+  ...materialSchemas,
+  ...overviewSchemas,
+  ...namingSchemas,
   ...assetSchemas,
   ...peopleSchemas,
   ...fieldSchemas,
@@ -32,6 +38,11 @@ export const samples: Record<keyof typeof filteredSchemas, Record<string, string
     unitId: 'u',
     targetLayerId: 'l',
   },
+  'material.options': { kind: 'manuscript', id: 'm' },
+  'project.overview': {},
+  'naming.list': {},
+  'naming.preview': { presetId: 'p', filename: 'Test.PNG' },
+  'naming.previewManuscript': { name: 'Test' },
   'catalog.listLanguages': {},
   'catalog.getLanguage': { languageId: 'lang' },
   'orthographies.list': { languageId: 'lang' },

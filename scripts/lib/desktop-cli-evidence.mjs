@@ -22,6 +22,56 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/presetQuery.test.ts',
+    required: [
+      'expect(result.items, command).toMatchObject(expected)',
+      'expect(state()).toEqual(initial)',
+    ],
+    points: {
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalMaterial': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalNaming': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalOverview': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalOverview.test.ts',
+    required: [
+      'expect(item.progress).toEqual(desktop.progress)',
+      'expect(item.recordings).toEqual(desktop.recordings)',
+      'expect(json).not.toContain(desktop.manuscripts[0]!.recording!.id)',
+    ],
+    points: {
+      'src/db/desktop/formalOverview.ts#formalOverview.{\n    project,\n    manuscripts,\n    progress,\n    recordings,\n    contentCounts,\n    languageDirectory,\n    attachmentCount,\n  }|domain-call:readProjectOverview': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalNaming.test.ts',
+    required: [
+      "expect(formalNaming(db, 'naming.list', {})).toEqual(list)",
+      "expect(formalNaming(db, 'naming.previewManuscript', { assetId })).toEqual([manuscript])",
+      "expect(preview.displayName).toBe('img0007_field_visit.png')",
+    ],
+    points: {
+      'src/db/desktop/formalNaming.ts#formalNaming.presets|domain-call:listNamingPresets': 1,
+      'src/db/desktop/formalNaming.ts#formalNaming.result|domain-call:previewManuscriptName': 1,
+      'src/db/desktop/formalNaming.ts#formalNaming.result|domain-call:checkManuscriptPreview': 1,
+      'src/db/desktop/formalNaming.ts#formalNaming.{ number, expectedRevision, displayName }|domain-call:previewPresetFilename': 1,
+      'src/db/desktop/namingPresetImport.ts#previewPresetFilename.preset|domain-call:getNamingPreset': 1,
+      'src/db/desktop/namingPresetImport.ts#previewPresetFilename|domain-call:namingKey': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalMaterial.test.ts',
+    required: [
+      'expect(rows).toEqual([{ ...manuscript, ...expected }])',
+      'expect(JSON.stringify(rows)).not.toContain(assetId)',
+    ],
+    points: {
+      'src/db/desktop/formalMaterial.ts#formalMaterial.sensitive|domain-call:readAssetSensitivity': 1,
+      'src/db/desktop/formalMaterial.ts#formalMaterial|domain-call:materialOptions': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/mediaQuery.test.ts',
     required: [
       'expect(result.items, command).toMatchObject(expected)',

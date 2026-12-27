@@ -27,6 +27,10 @@ on:
       - 'src/db/desktop/unitRecords.ts'
       - 'src/db/desktop/projectIdentity.ts'
       - 'src/db/desktop/formal*.ts'
+      - 'src/db/desktop/naming*.ts'
+      - 'src/db/desktop/manuscriptNaming.ts'
+      - 'src/db/desktop/material*.ts'
+      - 'src/db/desktop/projectOverview*.ts'
       - 'src/db/desktop/projectFlowSeed.test.ts'
       - 'src/test/desktopCliMediaFixture.ts'
       - 'src/db/desktop/notes.ts'
@@ -97,6 +101,7 @@ jobs:
           src/db/desktop/formalLanguageUses.test.ts
           src/db/desktop/formalMedia.test.ts src/db/desktop/formalNotes.test.ts
           src/db/desktop/formalRecordings.test.ts
+          src/db/desktop/formalMaterial.test.ts src/db/desktop/formalNaming.test.ts src/db/desktop/formalOverview.test.ts
           src/db/desktop/formalDetails.test.ts
           src/db/desktop/formalPeople.test.ts src/db/desktop/formalAssets.test.ts
           src/db/desktop/formalFields.test.ts

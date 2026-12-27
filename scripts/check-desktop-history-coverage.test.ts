@@ -444,6 +444,26 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/presetQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalMaterial',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalOverview.test.ts',
+      'src/db/desktop/formalOverview.ts#formalOverview.{\n    project,\n    manuscripts,\n    progress,\n    recordings,\n    contentCounts,\n    languageDirectory,\n    attachmentCount,\n  }|domain-call:readProjectOverview',
+      'expect(item.progress).toEqual(desktop.progress)',
+    ],
+    [
+      'src/db/desktop/formalNaming.test.ts',
+      'src/db/desktop/formalNaming.ts#formalNaming.presets|domain-call:listNamingPresets',
+      "expect(formalNaming(db, 'naming.list', {})).toEqual(list)",
+    ],
+    [
+      'src/db/desktop/formalMaterial.test.ts',
+      'src/db/desktop/formalMaterial.ts#formalMaterial.sensitive|domain-call:readAssetSensitivity',
+      'expect(rows).toEqual([{ ...manuscript, ...expected }])',
+    ],
+    [
       'src/desktop/cli/mediaQuery.test.ts',
       'src/db/desktop/formalPage.ts#formalPage|domain-call:formalNotes',
       'expect(result.items, command).toMatchObject(expected)',
