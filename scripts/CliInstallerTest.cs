@@ -39,7 +39,8 @@ public static class CliInstallerTest {
     }
 
     public static void Install(string exe, string destination) {
-        var start = new ProcessStartInfo(exe,"/currentuser /D="+destination) { UseShellExecute=false };
+        // The builder's init and assisted page parse /currentuser and --currentuser respectively.
+        var start = new ProcessStartInfo(exe,"/currentuser --currentuser /D="+destination) { UseShellExecute=false };
         using (var job=Process.Start(start)) {
             bool selected=false, finished=false;
             var timer=Stopwatch.StartNew();

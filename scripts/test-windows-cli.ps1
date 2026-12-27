@@ -50,6 +50,7 @@ $runnerPath = $env:Path
 $uninstaller = Join-Path $dest 'Uninstall 解语.exe'
 $stateKey = 'HKCU:\Software\Jieyu\CLI'
 $project = (Get-Content -LiteralPath $seed -Raw).Trim()
+$consoleFailure = $null
 foreach ($mode in @('default','silent','interactive','reinstall')) {
     Write-Host "Testing per-user installation ($mode)"
     $options = @('/S','/currentuser')
@@ -105,12 +106,15 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         $env:Path = $runnerPath
         if ($mode -eq 'interactive') { continue }
         $consoleLog = Join-Path $root 'console-error.txt'
-        try { & $consoleTest $command $project $consoleLog }
+        try {
+            & $consoleTest $command $project $consoleLog
+            Write-Host 'Chinese stdout and stderr verified on code pages 936 and 65001'
+        }
         catch {
             if (Test-Path -LiteralPath $consoleLog) { Get-Content -LiteralPath $consoleLog }
-            throw
+            # Still exercise redirection and the interactive install before failing the job.
+            $consoleFailure = $_
         }
-        Write-Host 'Chinese stdout and stderr verified on code pages 936 and 65001'
         # The GUI executable must stay windowless even when called from a console.
         foreach ($verb in @('unknown','inspect','doctor','diagnose','export')) {
             $start = [Diagnostics.ProcessStartInfo]::new($command)
@@ -156,3 +160,4 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
     }
 }
 Write-Host 'All installation modes restored the original PATH and removed the launcher'
+if ($consoleFailure) { throw $consoleFailure }
