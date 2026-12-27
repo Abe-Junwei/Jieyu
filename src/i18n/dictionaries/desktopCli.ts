@@ -1,4 +1,9 @@
 export const desktopCliZh = {
+  'cli.purpose.cli.project': '读取项目身份与标题',
+  'cli.purpose.cli.projectMetadata': '读取项目元数据与语言配置',
+  'cli.purpose.cli.manuscriptMetadata': '读取指定文稿元数据',
+  'cli.purpose.cli.layerMetadata': '读取指定层元数据和关联',
+  'cli.purpose.cli.unitRecord': '读取指定文本层的片段记录',
   'cli.purpose.cli.manuscripts': '列出项目文稿',
   'cli.purpose.cli.layers': '列出文稿的层',
   'cli.purpose.cli.units': '按文稿和层列出已生效的片段文本',
@@ -42,6 +47,11 @@ export const desktopCliZh = {
   'cli.preview': '诊断预览',
 };
 export const desktopCliEn: Record<keyof typeof desktopCliZh, string> = {
+  'cli.purpose.cli.project': 'Read project identity and title',
+  'cli.purpose.cli.projectMetadata': 'Read project metadata and language settings',
+  'cli.purpose.cli.manuscriptMetadata': 'Read manuscript metadata',
+  'cli.purpose.cli.layerMetadata': 'Read layer metadata and host links',
+  'cli.purpose.cli.unitRecord': 'Read a unit record on the specified text layer',
   'cli.purpose.cli.manuscripts': 'List project manuscripts',
   'cli.purpose.cli.layers': 'List manuscript layers',
   'cli.purpose.cli.units': 'List committed units by manuscript and layer',

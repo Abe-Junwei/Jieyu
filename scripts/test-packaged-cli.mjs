@@ -63,10 +63,15 @@ function discovery() {
     'cli.exportJym': 'exchange',
     'cli.exportJyt': 'exchange',
     'cli.inspect': 'project',
+    'cli.layerMetadata': 'layers',
     'cli.layers': 'layers',
+    'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscripts': 'manuscripts',
+    'cli.project': 'project',
+    'cli.projectMetadata': 'project',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
+    'cli.unitRecord': 'units',
     'cli.units': 'units',
   };
   const marker = 'private-cli-sentinel';
@@ -147,9 +152,26 @@ try {
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
   const layers = run(0, 'layers.list', project, ...scope);
-  const texts = layers.items.flatMap((layer) =>
-    run(0, 'units.list', project, ...scope, '--layer', layer.id).items.map((unit) => unit.text),
+  assert.equal(run(0, 'project.get', project, ...identity).items[0].id, first.source.projectId);
+  assert.equal(
+    run(0, 'project.metadata.get', project, ...identity).items[0].id,
+    first.source.projectId,
   );
+  assert.equal(run(0, 'manuscripts.metadata.get', project, ...scope).items[0].title.und, 'Clip');
+  const texts = layers.items.flatMap((layer) => {
+    const target = [...scope, '--layer', layer.id];
+    assert.equal(run(0, 'layers.metadata.get', project, ...target).items[0].metadata.id, layer.id);
+    const units = run(0, 'units.list', project, ...target).items;
+    const one = units.find((unit) => unit.text === 'one');
+    if (one) {
+      const record = run(0, 'units.record.get', project, ...target, '--unit', one.id).items[0];
+      assert.equal(record.unitId, one.id);
+      assert.equal(record.textLayerId, layer.id);
+      assert.equal(record.forms.body, 'one');
+      assert.ok(!('items' in run(2, 'units.record.get', project, ...target, '--unit', 'missing')));
+    }
+    return units.map((unit) => unit.text);
+  });
   assert.ok(texts.includes('one') && texts.includes('two'));
   assert.equal(run(0, 'speakers.list', project, ...scope).totalExact, true);
   assert.equal(run(2, 'speakers.list', project, '--project-id', 'wrong').error, 'denied');

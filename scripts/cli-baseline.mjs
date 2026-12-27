@@ -11,7 +11,15 @@ const queryTasks = [
   'speakers.list',
   'speakers.list/roster',
 ];
+const detailTasks = [
+  'project.get',
+  'project.metadata.get',
+  'manuscripts.metadata.get',
+  'layers.metadata.get',
+  'units.record.get',
+];
 const verified = [
+  ...detailTasks,
   ...queryTasks,
   'cli.inspect',
   'cli.doctor',
@@ -108,9 +116,10 @@ export function baseline({
     const [id, ...words] = line.split(' ');
     const label = words.join(' ');
     assert(phase && label, 'unclassified ' + line);
-    if (queryTasks.includes(id)) {
-      assert(phase === 'P3' && existsSync(queryProof), 'missing P3 evidence ' + id);
-      add(id, label, 'covered', 'P3 · ' + queryProof + ' · ' + reference(id, true));
+    if (queryTasks.includes(id) || detailTasks.includes(id)) {
+      const proof = detailTasks.includes(id) ? 'src/desktop/cli/detailQuery.test.ts' : queryProof;
+      assert(phase === 'P3' && existsSync(proof), 'missing P3 evidence ' + id);
+      add(id, label, 'covered', 'P3 · ' + proof + ' · ' + reference(id, true));
       continue;
     }
     if (Object.hasOwn(planned, phase)) {
@@ -203,7 +212,7 @@ export function report(rows) {
       );
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，完整人员表单与其余查询另行验收。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，完整人员表单与其余查询另行验收。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

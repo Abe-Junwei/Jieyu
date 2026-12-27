@@ -213,7 +213,7 @@ type CliProjection =
   | { id: 'cli.inspect'; domain: 'project'; command: 'inspect'; branch: 'counts' }
   | { id: 'cli.exportJyt'; domain: 'exchange'; command: 'export'; branch: 'jyt' }
   | { id: 'cli.exportJym'; domain: 'exchange'; command: 'export'; branch: 'jym' };
-export type ReadQuery = {
+type ListQuery = {
   [D in 'manuscripts' | 'layers' | 'units' | 'speakers']: Readonly<{
     id: `cli.${D}`;
     domain: D;
@@ -221,6 +221,16 @@ export type ReadQuery = {
     entry: 'cli';
   }>;
 }['manuscripts' | 'layers' | 'units' | 'speakers'];
+type DetailQuery = Readonly<
+  { entry: 'cli'; detail: true } & (
+    | { command: 'project.get'; id: 'cli.project'; domain: 'project' }
+    | { command: 'project.metadata.get'; id: 'cli.projectMetadata'; domain: 'project' }
+    | { command: 'manuscripts.metadata.get'; id: 'cli.manuscriptMetadata'; domain: 'manuscripts' }
+    | { command: 'layers.metadata.get'; id: 'cli.layerMetadata'; domain: 'layers' }
+    | { command: 'units.record.get'; id: 'cli.unitRecord'; domain: 'units' }
+  )
+>;
+export type ReadQuery = ListQuery | DetailQuery;
 type StandaloneWrite = Readonly<{
   method: 'speakers.create';
   receipt: 'speakerCreate';
@@ -3221,18 +3231,40 @@ export const desktopOperations = {
       return { ids };
     },
   ),
-  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.projectMetadata',
+      domain: 'project',
+      command: 'project.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'project.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     (input) => checkMetadataUpdate(input, true),
   ),
-  'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.manuscriptMetadata',
+      domain: 'manuscripts',
+      command: 'manuscripts.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'manuscripts.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     checkMetadataUpdate,
@@ -3289,10 +3321,15 @@ export const desktopOperations = {
     'unit',
     { id: 'cli.inspect', domain: 'project', command: 'inspect', branch: 'counts' },
   ),
-  'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { id: 'cli.project', domain: 'project', command: 'project.get', entry: 'cli', detail: true },
+  ),
   'project.location': spec<'read', Record<string, never>, string>('read', (input) => {
     knownKeys(input, []);
     return {};
@@ -3304,10 +3341,21 @@ export const desktopOperations = {
       return { id: requiredString(input.id, 'id') };
     },
   ),
-  'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.layerMetadata',
+      domain: 'layers',
+      command: 'layers.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'layers.metadata.preview': spec<
     'read',
     { id: string; patch: LayerMetadataPatch },
@@ -3452,17 +3500,28 @@ export const desktopOperations = {
       },
     };
   }),
-  'units.record.get': spec<'read', UnitRecordTarget, UnitRecord>('read', (input) => {
-    knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
-    return {
-      ...unitRecordTarget(input),
-      ...(input.includeForms === undefined
-        ? {}
-        : {
-            includeForms: requiredFlag(input.includeForms, 'includeForms'),
-          }),
-    };
-  }),
+  'units.record.get': spec<'read', UnitRecordTarget, UnitRecord>(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
+      return {
+        ...unitRecordTarget(input),
+        ...(input.includeForms === undefined
+          ? {}
+          : {
+              includeForms: requiredFlag(input.includeForms, 'includeForms'),
+            }),
+      };
+    },
+    'unit',
+    {
+      id: 'cli.unitRecord',
+      domain: 'units',
+      command: 'units.record.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'units.record.update': spec<'undoable', UnitRecordUpdate, UnitRecord>(
     'undoable',
     checkUnitRecordUpdate,

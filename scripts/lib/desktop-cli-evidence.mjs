@@ -22,6 +22,34 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/detailQuery.test.ts',
+    required: [
+      "expect(rejected).not.toHaveProperty('items')",
+      'expect(result.items[0]).toMatchObject(expected)',
+      'expect(state()).toEqual(initial)',
+    ],
+    points: { 'src/db/desktop/formalPage.ts#formalPage|domain-call:formalDetails': 1 },
+  },
+  {
+    test: 'src/db/desktop/formalDetails.test.ts',
+    required: [
+      "expect(result).toHaveProperty('forms.ranges', [range])",
+      "expect(formalDetails(db, { command: 'project.get' })).toEqual(identity)",
+      'expect(() => formalDetails(f.db, input as DetailScope)).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalDetails.ts#metadataDetail.snapshot|domain-call:publicMetadata': 1,
+      'src/db/desktop/formalDetails.ts#metadataDetail.snapshot|domain-call:readMetadata': 1,
+      'src/db/desktop/formalDetails.ts#layerDetail.{ metadata: m, members, hosts, languageUses }|domain-call:readLayerMetadata': 1,
+      'src/db/desktop/formalDetails.ts#recordDetail|domain-call:resolveUnitTextContext': 1,
+      'src/db/desktop/formalDetails.ts#recordDetail.{ textId, ungrammatical, actualForm, targetForm, forms }|domain-call:readUnitRecord': 1,
+      'src/db/desktop/formalDetails.ts#recordDetail|domain-call:assertFormRanges': 1,
+      'src/db/desktop/formalDetails.ts#formalDetails.identity|domain-call:getProjectIdentity': 1,
+      'src/db/desktop/formalDetails.ts#formalDetails|domain-call:getManuscript': 1,
+      'src/db/desktop/formalDetails.ts#formalDetails.layers|domain-call:listLayers': 1,
+    },
+  },
+  {
     test: 'src/db/desktop/formalRead.test.ts',
     required: [
       'expect(members).toEqual(roster.map(pick))',

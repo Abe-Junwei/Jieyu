@@ -51,7 +51,10 @@ const files = execFileSync(
   { encoding: 'utf8' },
 ).split('\0');
 for (const file of files.filter(
-  (f) => /\.tsx?$/.test(f) && !/(test|spec|stories|fixture|__tests__)\b/i.test(f),
+  (f) =>
+    !f.startsWith('src/desktop/cli/') &&
+    /\.tsx?$/.test(f) &&
+    !/(test|spec|stories|fixture|__tests__)\b/i.test(f),
 )) {
   const code = readFileSync(file, 'utf8');
   for (const m of code.matchAll(/['"`]([a-zA-Z]+(?:\.[a-zA-Z]+)+)['"`]/g)) {
@@ -219,7 +222,7 @@ const md = [
   '',
   '全部方法目前均无通用独立 CLI 写、会话转交或 MCP 授权。并类仅概览摘要及整项目两种导出。doctor、diagnose 是独立聚合。任何读候选仍须逐字段审查，尤其是路径、草稿、消息与模型结果。分流规则按名称与策略初筛，业务资格以逐项测试为准。',
   '',
-  '策略取自 spec。ID 取 check 返回类型顶层 operationId，必／选／无分别表示非可选、可选、未声明。联合分支以斜线分列。不代表运行时必填或已持久化。合同行对应 operationContract.ts，处理文件在 src/db/desktop/ 下。调用线索优先取 client.ts 调用参数中的方法字面量（函数@行号），其次为页面、组件、桌面模块和 Electron 非测试源码首个同名字面量，可能是类型或转发，动态调用会漏报。输出取 spec 第三个类型参数，不能代替运行时校验。处理链是历史台账摘要，前缀沿用原台账。场景按分支、预期历史策略、入口排列。测试列省略 src/db/desktop/ 和 historyCoverage. 前缀。',
+  '策略取自 spec。ID 取 check 返回类型顶层 operationId，必／选／无分别表示非可选、可选、未声明。联合分支以斜线分列。不代表运行时必填或已持久化。合同行对应 operationContract.ts，处理文件在 src/db/desktop/ 下。调用线索优先取 client.ts 调用参数中的方法字面量（函数@行号），其次为页面、组件、桌面模块和 Electron 非测试源码（排除 src/desktop/cli/）首个同名字面量，可能是类型或转发，动态调用会漏报。输出取 spec 第三个类型参数，不能代替运行时校验。处理链是历史台账摘要，前缀沿用原台账。场景按分支、预期历史策略、入口排列。测试列省略 src/db/desktop/ 和 historyCoverage. 前缀。',
   '',
   '|方法|分流|策略|ID|合同行|处理位置|调用线索|输出类型|处理链|历史场景|测试|',
   '|---|---|---|---|---:|---|---|---|---|---|---|',

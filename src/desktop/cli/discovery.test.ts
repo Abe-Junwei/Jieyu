@@ -38,10 +38,15 @@ it('discovers only sorted public results without accessing environment or networ
       command: 'capabilities',
       capabilities: [
         ...ids,
+        'cli.layerMetadata',
         'cli.layers',
+        'cli.manuscriptMetadata',
         'cli.manuscripts',
+        'cli.project',
+        'cli.projectMetadata',
         'cli.speakerCreate',
         'cli.speakers',
+        'cli.unitRecord',
         'cli.units',
       ].map((id) => expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' })),
     });

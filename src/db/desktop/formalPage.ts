@@ -2,24 +2,32 @@ import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formalRows, InvalidReadScope, type FormalScope } from './formalRead';
-import { desktopOperations } from './operationContract';
+import { formalDetails } from './formalDetails';
+import { desktopOperations, type ReadQuery } from './operationContract';
 import { getProjectIdentity } from './projectIdentity';
 import { InvalidLibrary, withReadOnlyProject } from './readOnlyProject';
 
 export class StaleCursor extends Error {}
 export class ReadDenied extends Error {}
 export const pageLimit = 100;
-type Request = FormalScope & { limit: number; cursor?: string | undefined };
-type Authority = (projectId: string, scope: Readonly<FormalScope>) => string | null;
+type Scope = Omit<FormalScope, 'command'> & {
+  command: ReadQuery['command'];
+  unitId?: string | undefined;
+};
+type Request = Scope & { limit: number; cursor?: string | undefined };
+type Authority = (projectId: string, scope: Readonly<Scope>) => string | null;
 
 // A cursor is a consistency check, never an access grant. Recheck the active
 // contract and the caller's authority even when the previous page was empty.
 export function formalPage(path: string, input: Request, authority: Authority) {
-  const { command, manuscriptId, layerId, limit, cursor } = input;
-  const scope = Object.freeze({ command, manuscriptId, layerId });
+  const { command, manuscriptId, layerId, unitId, limit, cursor } = input;
+  const scope = Object.freeze({ command, manuscriptId, layerId, unitId });
   const spec = desktopOperations[command];
   if (spec?.query?.entry !== 'cli' || spec.query.command !== command || spec.undo !== 'read')
     throw new ReadDenied();
+  const query = spec.query;
+  if ('detail' in query ? limit !== 1 || cursor !== undefined : unitId !== undefined)
+    throw new InvalidReadScope();
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > pageLimit) throw new InvalidReadScope();
   return withReadOnlyProject(path, (db, folder) =>
     db.transaction(() => {
@@ -28,13 +36,16 @@ export function formalPage(path: string, input: Request, authority: Authority) {
       const grant = authority(projectId, scope);
       if (typeof grant !== 'string' || grant === '') throw new ReadDenied();
       const file = statSync(join(folder, 'project.sqlite'), { bigint: true });
-      const source = { projectId, command, manuscriptId, layerId, order: 'desktop' };
+      const source = { projectId, ...scope, order: 'desktop' };
       const digest = createHash('sha256').update(
         JSON.stringify([1, folder, source, grant, limit, String(file.ino), String(file.mtimeNs)]),
       );
       let rows;
       try {
-        rows = formalRows(db, scope);
+        rows =
+          'detail' in query
+            ? [formalDetails(db, { ...scope, command: query.command })]
+            : formalRows(db, { command: query.command, manuscriptId, layerId });
       } catch (error) {
         if (cursor !== undefined && error instanceof InvalidReadScope) throw new StaleCursor();
         throw error;

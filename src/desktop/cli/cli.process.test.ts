@@ -129,10 +129,15 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.exportJym',
       'cli.exportJyt',
       'cli.inspect',
+      'cli.layerMetadata',
       'cli.layers',
+      'cli.manuscriptMetadata',
       'cli.manuscripts',
+      'cli.project',
+      'cli.projectMetadata',
       'cli.speakerCreate',
       'cli.speakers',
+      'cli.unitRecord',
       'cli.units',
     ]);
     expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(

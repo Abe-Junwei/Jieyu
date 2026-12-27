@@ -444,6 +444,16 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/detailQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalDetails',
+      "expect(rejected).not.toHaveProperty('items')",
+    ],
+    [
+      'src/db/desktop/formalDetails.test.ts',
+      'src/db/desktop/formalDetails.ts#metadataDetail.snapshot|domain-call:publicMetadata',
+      "expect(result).toHaveProperty('forms.ranges', [range])",
+    ],
+    [
       'src/desktop/cli/formalQuery.test.ts',
       'src/db/desktop/formalPage.ts#formalPage|domain-call:withReadOnlyProject',
       "expect(stale).not.toHaveProperty('items')",

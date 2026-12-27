@@ -24,15 +24,15 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
     total: 227,
-    covered: 11,
-    gap: 204,
+    covered: 16,
+    gap: 199,
     restricted: 12,
     excluded: 148,
     planned: 32,
-    rate: '4.85%',
+    rate: '7.05%',
   });
   assert.equal(summarize(gui).total, 221);
-  assert.equal(summarize(gui).covered, 5);
+  assert.equal(summarize(gui).covered, 10);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
   assert.equal(status('layers.move'), 'excluded');
@@ -90,7 +90,17 @@ test('read history cannot grant CLI eligibility or substitute for verified evide
   assert.equal(f.history.cases[f.history.methods['units.list'][0]].expectedPolicy, 'read');
   assert.equal(direct.status, 'covered');
   assert.match(direct.evidence, /formalQuery\.test/);
-  assert.equal(baseline(fixture()).find((r) => r.id === 'manuscripts.metadata.get')?.status, 'gap');
+  for (const id of [
+    'project.get',
+    'project.metadata.get',
+    'manuscripts.metadata.get',
+    'layers.metadata.get',
+    'units.record.get',
+  ]) {
+    const row = baseline(fixture()).find((r) => r.id === id);
+    assert.equal(row?.status, 'covered');
+    assert.match(row.evidence, /detailQuery.test.ts/);
+  }
   f.host[0][4] = 'src/desktop/cli/commands.ts';
   assert.throws(() => baseline(f), /missing CLI proof/);
 });
@@ -144,7 +154,7 @@ test('defer only the reviewed module results, including shared notes and host ac
   assert.equal(summarize(planned).total, 0);
   assert.equal(summarize(planned).rate, '—');
   assert.equal(rows.length, 407);
-  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '2.26%');
+  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '4.52%');
   const md = report(rows);
   assert.ok(!md.split('#### 普通缺口')[1].split('####')[0].includes('|lexicon.'));
   assert.match(md, /待随模块交付/);
@@ -194,8 +204,8 @@ test('a delivered result enters the denominator even if its CLI is missing', () 
   f.host.find((row) => row[0] === 'workspace.locateHit')[2] = 'gap';
   const result = summarize(baseline(f));
   assert.equal(result.total, 228);
-  assert.equal(result.covered, 11);
-  assert.equal(result.gap, 205);
+  assert.equal(result.covered, 16);
+  assert.equal(result.gap, 200);
   assert.equal(result.planned, 31);
   assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
 });
