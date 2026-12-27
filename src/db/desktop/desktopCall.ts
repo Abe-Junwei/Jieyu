@@ -3261,7 +3261,8 @@ function sweepClearedRedo(
   queueAttachmentSweep(sweepUnheldAttachments(db, folder, trash));
 }
 
-export function callDesktopSession(
+export { observedCallDesktopSession as callDesktopSession };
+function observedCallDesktopSession(
   sessionId: string,
   method: string,
   args: unknown,
@@ -3270,11 +3271,11 @@ export function callDesktopSession(
   isOwnerAlive: () => boolean = () => true,
 ): unknown {
   return observeOperation(method, args, () =>
-    dispatchSession(sessionId, method, args, trash, ownerWindowId, isOwnerAlive),
+    callDesktopSession(sessionId, method, args, trash, ownerWindowId, isOwnerAlive),
   );
 }
 
-function dispatchSession(
+function callDesktopSession(
   sessionId: string,
   method: string,
   args: unknown,
@@ -3348,12 +3349,13 @@ function objectArg(args: unknown): Record<string, unknown> {
 }
 
 /** Main-process entry: file verification completes before the synchronous write transaction. */
-export async function callDesktopSessionWithVerifiedFiles(
-  ...args: Parameters<typeof verifyAndDispatch>
+export { observedCallDesktopSessionWithVerifiedFiles as callDesktopSessionWithVerifiedFiles };
+async function observedCallDesktopSessionWithVerifiedFiles(
+  ...args: Parameters<typeof callDesktopSessionWithVerifiedFiles>
 ): Promise<unknown> {
-  return observeOperation(args[1], args[2], () => verifyAndDispatch(...args));
+  return observeOperation(args[1], args[2], () => callDesktopSessionWithVerifiedFiles(...args));
 }
-async function verifyAndDispatch(
+async function callDesktopSessionWithVerifiedFiles(
   ...args: [
     ...Parameters<typeof callDesktopSession>,
     probeAudio?: (file: string) => Promise<number>,
@@ -3370,7 +3372,8 @@ async function verifyAndDispatch(
     probeAudio,
     probeMedia,
   ] = args;
-  const invoke = () => dispatchSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
+  const invoke = () =>
+    callDesktopSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
   if (!isDesktopOperation(method)) return invoke();
   const db = requireDesktopSession(sessionId).db,
     epoch = desktopSessionEpoch();

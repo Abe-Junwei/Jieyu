@@ -249,7 +249,7 @@ function publishNewProject(folder: string, target: string, schemaSql: string): v
 const SQLITE_MAGIC = Buffer.from('SQLite format 3\0', 'utf8');
 const JOURNAL_MAGIC = Buffer.from('d9d505f920a163d7', 'hex');
 
-function assertDatabaseInsideFolder(folder: string, target: string): void {
+export function assertDatabaseInsideFolder(folder: string, target: string): void {
   const realFolder = realpathSync(folder);
   if (realpathSync(target) !== join(realFolder, 'project.sqlite')) {
     throw new Error('project.sqlite points outside the project folder');
@@ -333,7 +333,7 @@ function replayJournal(file: string): void {
   }
 }
 
-function acceptedSchema(db: SqliteDatabase, schemaSql: string): boolean {
+export function acceptedSchema(db: SqliteDatabase, schemaSql = DESKTOP_PROJECT_SCHEMA_SQL): boolean {
   return (
     pragmaValue(db, 'journal_mode') === 'delete' &&
     schemaSignature(db) === expectedSignature(schemaSql)

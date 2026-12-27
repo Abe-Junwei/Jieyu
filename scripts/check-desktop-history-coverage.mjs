@@ -1,3 +1,4 @@
+import { cliEvidenceTests, verifiedCliPoints } from './lib/desktop-cli-evidence.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -345,8 +346,10 @@ export function checkHistoryCoverage({
   const storageRegistered =
     placeSearchRegistered &&
     (basemapRegistered || !Object.keys(basemapPreferencePoints).some((key) => points[key]));
+  const cliPoints = verifiedCliPoints(files);
   for (const [key, count] of Object.entries(points)) {
     if (count <= (frozenPoints[key] ?? 0)) continue;
+    if (cliPoints.get(key) === count) continue;
     if (
       (storageRegistered && count === distributionPreferenceStorage[key]) ||
       (placeSearchRegistered && count === placeSearchPreferencePoints[key]) ||
@@ -484,6 +487,8 @@ export function runHistoryCoverage(root, base = 'origin/main', fetchMissing = fa
     );
   const points = inventory(currentFiles, (file) => files[file]);
   const frozenPoints = inventory(frozenFiles, (file) => oldFile(baselineCommit, file));
+  for (const test of cliEvidenceTests)
+    if (existsSync(resolve(root, test))) files[test] = readFileSync(resolve(root, test), 'utf8');
   const devicePreferenceTest = resolve(root, distributionPreferenceTest);
   if (existsSync(devicePreferenceTest))
     files[distributionPreferenceTest] = readFileSync(devicePreferenceTest, 'utf8');

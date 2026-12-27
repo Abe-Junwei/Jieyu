@@ -82,13 +82,14 @@ export type OpenDesktopSessionResult = {
   backupSkipped?: string;
 };
 
-export function openDesktopSession(
-  ...args: Parameters<typeof openDesktopSessionImpl>
+export { observedOpenDesktopSession as openDesktopSession };
+function observedOpenDesktopSession(
+  ...args: Parameters<typeof openDesktopSession>
 ): OpenDesktopSessionResult {
-  return observeOperation('project.open', null, () => openDesktopSessionImpl(...args));
+  return observeOperation('project.open', null, () => openDesktopSession(...args));
 }
 
-function openDesktopSessionImpl(
+function openDesktopSession(
   folder: string,
   allowed: readonly string[],
   backup?: { dir: string; now?: Date },
@@ -123,13 +124,14 @@ function openDesktopSessionImpl(
 }
 
 /** Opens the folder before closing the live session. A failed prepare leaves that session in place. */
-export function openPreparedDesktopSession(
-  ...args: Parameters<typeof openPreparedDesktopSessionImpl>
+export { observedOpenPreparedDesktopSession as openPreparedDesktopSession };
+function observedOpenPreparedDesktopSession(
+  ...args: Parameters<typeof openPreparedDesktopSession>
 ): OpenDesktopSessionResult {
-  return observeOperation('project.open', null, () => openPreparedDesktopSessionImpl(...args));
+  return observeOperation('project.open', null, () => openPreparedDesktopSession(...args));
 }
 
-function openPreparedDesktopSessionImpl(
+function openPreparedDesktopSession(
   folder: string,
   allowed: readonly string[],
   backup?: { dir: string; now?: Date },
