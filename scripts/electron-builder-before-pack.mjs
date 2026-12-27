@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,6 +46,16 @@ function runGuideSteps(hooks) {
 /** electron-builder loads this module and calls the named/default export. */
 export async function beforePack(_context, hooks) {
   runGuideSteps(hooks);
+  if (_context?.electronPlatformName === 'win32') {
+    const dir = path.join(root, '.tmp', 'cli-windows');
+    mkdirSync(dir, { recursive: true });
+    const compiler = path.join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
+    for (const [source, target] of [['Console','jieyu'], ['UserPath','UserPath']]) {
+      const args = ['/nologo','/target:exe','/optimize+', '/out:' + path.join(dir,target+'.exe'), path.join(root,'build','cli',source+'.cs')];
+      const build = spawnSync(compiler,args,{stdio:'inherit'});
+      if (build.status !== 0) throw build.error ?? new Error('Windows CLI build failed: ' + source);
+    }
+  }
 }
 
 export default beforePack;

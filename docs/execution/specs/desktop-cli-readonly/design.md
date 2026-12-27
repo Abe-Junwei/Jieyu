@@ -22,7 +22,7 @@ depends_on:
 
 ## 2. 架构选择
 
-- **启动**：打包时用 `@electron/fuses`（electron-builder 已带）关闭 `runAsNode`。`main.ts` 在 `app.whenReady` 前识别 `jieyu` 子命令：不建窗口，macOS 隐藏 Dock，执行完以退出码 `app.exit`。Windows 若 spike 证明拿不到输出，加一个只转发参数和 stdout／stderr／退出码的小启动器。
+- **启动**：打包时用 `@electron/fuses`（electron-builder 已带）关闭 `runAsNode`。`entry.ts` 在 `app.whenReady` 前识别 `jieyu` 子命令：不建窗口，macOS 隐藏 Dock，执行完以退出码 `app.exit`。Windows 先用独立控制台入口保证 cmd 同步等待，原生 GUI 探针另测。
 - **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。
 - **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。仅返回分类计数，避免泄露 SQLite 原始消息和业务标识。仅检查 active 备注的目标身份与从属关系，保留已脱离的历史备注。
 - **语言**：渲染进程设置或启动时把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读它，读不到用 `app.getLocale()` 规范化，再不行 `zh-CN`。文案键进字典，CLI 与界面共用 `Locale`。
@@ -62,7 +62,7 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 | 只读数据库 · `projectDoctor.ts` | 检查项 | < 250 |
 | `electron/techLog.ts` | 日志封装与轮转配置 | < 100 |
 | `electron/cliInstall.ts` | macOS 安装／卸载 `jieyu` 链接 | < 100 |
-| `electron/main.ts` | CLI 分支、菜单、语言 IPC（仅装配） | + < 50 |
+| `electron/entry.ts`、`electron/main.ts` | CLI 分支、菜单、语言 IPC（仅装配） | + < 50 |
 
 ## 4. ADR 引用
 
@@ -99,4 +99,12 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 - 日志与只读连接通过独立复核。覆盖打开失败、预检失败、历史阻断、日志轮转与哨兵、跨进程占锁、冷／热日志保留、拒绝越界文件和版本不符。历史门禁按精确调用位置、数量和测试断言核验项目外操作。
 - 合成库索引损坏、外键缺失、活动与已脱离备注分别验证。损坏 notes 根页时仍可生成报告，原库字节保持不变。
 - Node 子进程以打包后的命令模块验证 0／2／3／4／5 和 JSON。JYT／JYM 在新目录回导后重新打开，项目身份相同。模拟失锁不发布文件，诊断文件重读与预览一致。Electron 在同一 profile 重启后读到更新语言（直接设置 localStorage，未操作设置页）。
-- 用户手册暂不增加 CLI 使用步骤，正式入口、菜单、安装器和双平台验收仍待后续批次。
+- 用户手册暂不增加 CLI 使用步骤，双平台验收完成后再开放。
+
+## 2026-12-27 宿主与安装验收
+
+- `electron/entry.ts` 在加载 GUI 前分流。启动器传 `--jieyu-cli --`，CLI 不注册 GUI 协议和窗口。GUI 主模块与项目创建模块保持在 preload 和 worker 同层，避免拆分模块后相对路径失效。electron-builder 关闭 RunAsNode。
+- macOS 只在打包版提供应用菜单，安装到 `~/.local/bin/jieyu`，不改 shell 配置，不覆盖已有文件，卸载时检查目标。菜单状态在操作后和展开时重新读取。临时 HOME 中操作真实包的菜单回调，模拟结果对话框，已验证安装、执行命令和卸载。
+- macOS arm64 本地临时签名包 Electron 44.10.0 通过 `scripts/test-packaged-cli.mjs` 和 `scripts/test-packaged-cli-host.mjs`。用合成库验证 0、2、3、4、5、诊断回读、两种导出、防覆盖、库哈希、GUI preload 与创建项目。首次在工作目录翻转 fuse 被系统拒绝，改用系统临时目录。stderr 可能有系统沙盒警告，未人工验收 Dock 瞬时闪现。
+- Windows 由系统 .NET Framework 编译控制台启动器，独立管道转发两路输出并等待退出。NSIS 仅对当前用户提供 PATH 勾选，默认不选；静默安装参数 `/JIEYUCLI=1`。只登记安装目录下的 bin，不改系统 PATH。升级前保存原归属，旧卸载器移除自己的项，同目录静默重装恢复选择，重新追加可能改变顺序。
+- 本机通过 Mono 编译两个 C# 工具、隔离注册表模拟和 NSIS 3.13 宏编译。Windows 原生验证待 [.github/workflows/desktop-cli.yml](../../../../.github/workflows/desktop-cli.yml) 执行。直接 GUI 探针允许 Windows 失败以便继续验证控制台入口；打包版验收必须通过。窗口轮询不能证明没有短暂闪现，真实安装界面勾选和跨用户模式升级尚未手验。

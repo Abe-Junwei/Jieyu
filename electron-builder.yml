@@ -31,12 +31,16 @@ mac:
       arch:
         - arm64
 win:
+  extraFiles:
+    - from: .tmp/cli-windows/jieyu.exe
+      to: bin/jieyu.exe
   target:
     - target: nsis
       arch:
         - x64
   verifyUpdateCodeSignature: false
 nsis:
+  include: build/cli/installer.nsh
   oneClick: false
 publish:
   provider: github

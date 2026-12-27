@@ -37,7 +37,7 @@ source_of_truth: desktop-cli-readonly-spec
 
 | 类别 | 文件 / 目录 | 改动性质 |
 | --- | --- | --- |
-| 主进程入口 | `electron/main.ts` | 修改：CLI 分支、菜单安装命令、接收语言偏好 |
+| 主进程入口 | `electron/entry.ts`、`electron/main.ts` | 修改：CLI 分支、菜单安装命令、接收语言偏好 |
 | 打包 | `electron-builder.yml`、NSIS 脚本、fuse 设置 | 修改 |
 | CLI | `src/desktop/cli/`（新） | 参数解析、命令表、输出、退出码、字典文案 |
 | 只读打开 | 拟在 `src/db/desktop/` 新增 `readOnlyProject.ts` | 取锁、`readonly` 连接 |

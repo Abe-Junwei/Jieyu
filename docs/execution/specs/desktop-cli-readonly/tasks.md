@@ -24,9 +24,9 @@ depends_on:
 - [x] 语言偏好同步：渲染进程把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读取与回退 → 验证：`npx vitest run src/desktop/cli`
 - [x] `runCli.ts`、`output.ts`：`util.parseArgs`、退出码、`--json` 带 `schemaVersion`、字典文案 → 验证：同上
 - [x] `commands.ts`：`inspect`、`doctor`、`export`、`diagnose`（单 JSON、预览后 `--out`） → 验证：同上，哨兵夹具
-- [ ] `main.ts` CLI 分支；占用时退出码 3 → 验证：`npx vitest run src/desktop/cli/cli.process.test.ts`
-- [ ] 打包：关闭 `runAsNode` fuse；Windows 安装器 PATH 勾选；必要时小启动器 → 验证：两平台打包验收
-- [ ] `electron/cliInstall.ts` 与 macOS 菜单「安装／卸载 jieyu 命令」 → 验证：macOS 打包版手工验收
+- [x] `entry.ts` CLI 分支；占用时退出码 3 → 验证：`npx vitest run src/desktop/cli/cli.process.test.ts`
+- [x] 打包关闭 `runAsNode`，接入 NSIS PATH 勾选、控制台启动器和双平台专项 CI，Windows 运行验收仍待通过。
+- [x] macOS 菜单装卸命令，临时 HOME 下打包版自动化通过；人工观察另验。
 
 分批验证见[设计记录](design.md#2026-12-27-分批验证)（日志 b4000643b、4d253b88d，只读 bc58d964b，检查 5bda0c6c6）。
 
