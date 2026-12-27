@@ -8,7 +8,7 @@
     "src/services/LinguisticService.ts",
     "vite.shared.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}"],
+  "project": ["src/**/*.{ts,tsx}", "electron/{entry,main,cliInstall,techLog}.ts"],
   "ignore": [
     "src/**/*.test.{ts,tsx}",
     "src/hooks/*/index.ts",
@@ -26,7 +26,6 @@
   ],
   "ignoreDependencies": [
     "@electron/rebuild",
-    "electron",
     "electron-builder",
     "linkedom"
   ],

@@ -1,9 +1,9 @@
 // Packaged GUI regression: preload and utilityProcess must survive the entry split and fuse change.
-import { _electron } from 'playwright';
+import { _electron } from '@playwright/test';
 import { mkdtempSync, realpathSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
 const home = realpathSync(mkdtempSync(join(tmpdir(), 'cli-home-')));
@@ -64,7 +64,7 @@ try {
       assert.notEqual(result.label, result.next);
       assert.equal(existsSync(cmd), installed);
       if (installed) {
-        const output = execFileSync('jieyu', ['inspect', join(parent, 'CLI fixture'), '--json'], {
+        const output = execFileSync(basename(cmd), ['inspect', join(parent, 'CLI fixture'), '--json'], {
           encoding: 'utf8',
           env: {
             ...process.env,
