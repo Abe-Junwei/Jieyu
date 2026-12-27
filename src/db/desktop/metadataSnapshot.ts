@@ -111,6 +111,8 @@ export interface MetadataLanguageUse {
   languageId: string;
   manuscriptTitle: Record<string, string>;
   manuscriptCount?: number;
+  manuscriptId?: string;
+  layerId?: string;
   layerName: Record<string, string> | null;
 }
 /** Project roles report affected transcripts; manuscript roles report a blocking layer. */
@@ -118,6 +120,7 @@ export function metadataLanguageRemovalUses(
   db: SqliteDatabase,
   before: MetadataSnapshot,
   after: Pick<MetadataSnapshot, 'objectLanguages' | 'workingLanguages'>,
+  includeLocation = false,
 ): MetadataLanguageUse[] {
   const uses: MetadataLanguageUse[] = [];
   for (const role of ['object', 'working'] as const) {
@@ -129,14 +132,15 @@ export function metadataLanguageRemovalUses(
         before.kind === 'project'
           ? db
               .prepare(
-                'SELECT m.title_json AS manuscriptTitle, NULL AS layerName, COUNT(*) OVER () AS manuscriptCount FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
+                'SELECT CASE WHEN m.deleted_at IS NULL THEN m.id END AS manuscriptId, m.title_json AS manuscriptTitle, NULL AS layerName, COUNT(*) OVER () AS manuscriptCount FROM manuscript_languages ml JOIN manuscripts m ON m.id=ml.manuscript_id WHERE ml.role=? AND ml.language_id=? ORDER BY m.id LIMIT 1',
               )
               .get(role, removed.languageId)
           : db
               .prepare(
                 // Creation/import bind transcription to object, translation/note to working.
                 // Unclassified layer kinds retain the existing protection for either role.
-                `SELECT m.title_json AS manuscriptTitle,l.name_json AS layerName
+                `SELECT CASE WHEN l.deleted_at IS NULL THEN l.id END AS layerId, m.id AS manuscriptId,
+                 m.title_json AS manuscriptTitle,l.name_json AS layerName
                  FROM layer_languages ll JOIN layers l ON l.id=ll.layer_id
                  JOIN manuscripts m ON m.id=l.manuscript_id
                  WHERE l.manuscript_id=? AND ll.language_id=?
@@ -149,12 +153,25 @@ export function metadataLanguageRemovalUses(
               )
               .get(before.id, removed.languageId, role, role);
       const row = used as
-        { manuscriptTitle: string; layerName: string | null; manuscriptCount?: number } | undefined;
+        | {
+            manuscriptTitle: string;
+            layerName: string | null;
+            manuscriptCount?: number;
+            manuscriptId: string | null;
+            layerId?: string | null;
+          }
+        | undefined;
       if (row !== undefined)
         uses.push({
           role,
           languageId: removed.languageId,
           manuscriptTitle: readStringMap(row.manuscriptTitle),
+          ...(includeLocation && row.manuscriptId !== null
+            ? { manuscriptId: row.manuscriptId }
+            : {}),
+          ...(includeLocation && row.layerId !== undefined && row.layerId !== null
+            ? { layerId: row.layerId }
+            : {}),
           ...(row.manuscriptCount !== undefined ? { manuscriptCount: row.manuscriptCount } : {}),
           layerName: row.layerName === null ? null : readStringMap(row.layerName),
         });

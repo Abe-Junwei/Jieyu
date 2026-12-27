@@ -31,10 +31,32 @@ const filteredTasks = [
   'customFields.searchReferences',
   'fieldwork.read',
 ];
+const languageTasks = [
+  'catalog.getLanguage#existing',
+  'catalog.listLanguages',
+  'orthographies.list',
+  'bridges.list',
+  'metadata.languageUses',
+  'metadata.languageRemoval',
+  'layers.listLanguageMembers',
+  'layers.listLinks',
+  'layers.conversionOptions',
+  'units.language.get',
+];
+const queryProofs = new Map();
+for (const [tasks, proof] of [
+  [queryTasks, queryProof],
+  [detailTasks, 'src/desktop/cli/detailQuery.test.ts'],
+  [filteredTasks, 'src/desktop/cli/filteredQuery.test.ts'],
+  [languageTasks, 'src/desktop/cli/languageQuery.test.ts'],
+]) {
+  for (const task of tasks) {
+    assert(!queryProofs.has(task), 'duplicate P3 task ' + task);
+    queryProofs.set(task, proof);
+  }
+}
 const verified = [
-  ...filteredTasks,
-  ...detailTasks,
-  ...queryTasks,
+  ...queryProofs.keys(),
   'cli.inspect',
   'cli.doctor',
   'cli.diagnosePreview',
@@ -130,12 +152,8 @@ export function baseline({
     const [id, ...words] = line.split(' ');
     const label = words.join(' ');
     assert(phase && label, 'unclassified ' + line);
-    if (filteredTasks.includes(id) || queryTasks.includes(id) || detailTasks.includes(id)) {
-      const proof = filteredTasks.includes(id)
-        ? 'src/desktop/cli/filteredQuery.test.ts'
-        : detailTasks.includes(id)
-          ? 'src/desktop/cli/detailQuery.test.ts'
-          : queryProof;
+    const proof = queryProofs.get(id);
+    if (proof) {
       assert(phase === 'P3' && existsSync(proof), 'missing P3 evidence ' + id);
       add(id, label, 'covered', 'P3 · ' + proof + ' · ' + reference(id, true));
       continue;
@@ -230,7 +248,7 @@ export function report(rows) {
       );
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，完整人员表单与其余查询另行验收。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，第四批开放语言、正字法、转换方案和层关联查询，完整人员表单与其余查询另行验收。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

@@ -9,7 +9,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 # 后续接入范围
 
-承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第三批计划生效，后续批次须等各自前置条件，不扩大只读首程。
+承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第四批计划生效，后续批次须等各自前置条件，不扩大只读首程。
 
 ## 规则与退出证据
 
@@ -36,7 +36,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 ## 1e-2 审计范围与交付口径（2026-12-27）
 
-首程 #858 已合入 b9fe34c2a，审计基线 8db544a05 与其文件内容一致。[逐项矩阵](design.md#能力矩阵) 用于审查，不授予运行时权限。P0 已核定基线，P1 已实现[发现协议](design.md#p1-发现协议)，P2 已接入[单个说话人预演、确认与回执核实](design.md#p2-调用与验收)，双平台已通过。P3 [首批正式查询](design.md#p3-首批正式查询)、[第二批详情](design.md#p3-第二批元数据与片段记录)、[第三批人员、资料与田野查询](design.md#p3-第三批人员资料与田野查询)本地验收通过，Windows 原生待验。见[实施计划](tasks.md)。正式读登记和运行中转交仍归切片 4。
+首程 #858 已合入 b9fe34c2a，审计基线 8db544a05 与其文件内容一致。[逐项矩阵](design.md#能力矩阵) 用于审查，不授予运行时权限。P0 已核定基线，P1 已实现[发现协议](design.md#p1-发现协议)，P2 已接入[单个说话人预演、确认与回执核实](design.md#p2-调用与验收)，双平台已通过。P3 [首批正式查询](design.md#p3-首批正式查询)、[第二批详情](design.md#p3-第二批元数据与片段记录)、[第三批人员、资料与田野查询](design.md#p3-第三批人员资料与田野查询)、[第四批语言与正字法](design.md#p3-第四批语言与正字法查询)本地验收通过，Windows 原生待验。见[实施计划](tasks.md)。正式读登记和运行中转交仍归切片 4。
 
 目标是人和智能体都可完成获准的桌面业务任务，包括获取上下文、明确目标、生成变更、核实结果及处理失败。GUI 与 CLI 业务结果可比，权限仍按入口区分。三种分母单独维护。
 

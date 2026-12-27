@@ -63,6 +63,8 @@ function discovery() {
     'cli.assetReminders': 'assets',
     'cli.assetTargets': 'assets',
     'cli.assetUses': 'assets',
+    'cli.bridges': 'bridges',
+    'cli.conversionOptions': 'layers',
     'cli.diagnosePreview': 'diagnostics',
     'cli.diagnoseWrite': 'diagnostics',
     'cli.doctor': 'project',
@@ -72,16 +74,24 @@ function discovery() {
     'cli.fieldReferences': 'customFields',
     'cli.fieldwork': 'fieldwork',
     'cli.inspect': 'project',
+    'cli.language': 'catalog',
+    'cli.languageRemoval': 'metadata',
+    'cli.languageUses': 'metadata',
+    'cli.languages': 'catalog',
+    'cli.layerLanguages': 'layers',
+    'cli.layerLinks': 'layers',
     'cli.layerMetadata': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscripts': 'manuscripts',
+    'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
     'cli.participants': 'participants',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
+    'cli.unitLanguage': 'units',
     'cli.unitRecord': 'units',
     'cli.units': 'units',
   };
@@ -178,6 +188,18 @@ try {
     run(2, 'customFields.searchReferences', project, '--definition', 'missing').error,
     'invalidScope',
   );
+  const languages = run(0, 'catalog.listLanguages', project, ...identity);
+  const lang = languages.items.find((row) => row.name.und === 'Synthetic language').id;
+  assert.equal(run(0, 'catalog.getLanguage', project, '--language', lang).items[0].id, lang);
+  assert.ok(run(0, 'orthographies.list', project, '--language', lang).totalExact);
+  assert.ok(run(0, 'bridges.list', project).totalExact);
+  assert.equal(run(0, 'metadata.languageRemoval', project, '--ids', lang).items[0].id, lang);
+  assert.equal(
+    run(0, 'metadata.languageUses', project, ...scope, '--ids', lang, '--role', 'object').items[0]
+      .languageId,
+    lang,
+  );
+  assert.ok(run(0, 'layers.listLinks', project, ...scope).totalExact);
   const layers = run(0, 'layers.list', project, ...scope);
   assert.equal(run(0, 'project.get', project, ...identity).items[0].id, first.source.projectId);
   assert.equal(
@@ -191,6 +213,22 @@ try {
     const units = run(0, 'units.list', project, ...target).items;
     const one = units.find((unit) => unit.text === 'one');
     if (one) {
+      assert.equal(
+        run(0, 'layers.listLanguageMembers', project, ...target).items[0].languageId,
+        lang,
+      );
+      assert.equal(
+        run(0, 'layers.conversionOptions', project, ...target).items[0].layerId,
+        layer.id,
+      );
+      assert.equal(
+        run(0, 'units.language.get', project, ...target, '--unit', one.id).items[0].unitId,
+        one.id,
+      );
+      assert.equal(
+        run(2, 'units.language.get', project, ...target, '--unit', 'unknown').error,
+        'invalidScope',
+      );
       const record = run(0, 'units.record.get', project, ...target, '--unit', one.id).items[0];
       assert.equal(record.unitId, one.id);
       assert.equal(record.textLayerId, layer.id);

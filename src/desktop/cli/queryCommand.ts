@@ -196,8 +196,8 @@ function parse(spec: ReadQuery, args: string[]) {
     projectId: parsed.projectId,
     filters: 'filtered' in spec ? fields : undefined,
     manuscriptId: 'filtered' in spec ? undefined : fields.manuscriptId,
-    layerId: fields.layerId,
-    unitId: fields.unitId,
+    layerId: 'filtered' in spec ? undefined : fields.layerId,
+    unitId: 'filtered' in spec ? undefined : fields.unitId,
     limit: Number(strings.limit ?? ('detail' in spec ? 1 : 50)),
     cursor: strings.cursor,
   };

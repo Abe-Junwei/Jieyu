@@ -22,6 +22,71 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/languageQuery.test.ts',
+    required: [
+      'expect(result.items, command).toMatchObject(expected)',
+      "expect(rejected).not.toHaveProperty('items')",
+      'expect(state()).toEqual(initial)',
+    ],
+    points: {
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalLanguageUses': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalLayerLanguages': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalCatalog': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalLayerLanguages.test.ts',
+    required: [
+      'expect(rows).toEqual(members)',
+      'expect(edges).toEqual(links)',
+      'expect(choices.directions).toEqual(options.directions)',
+      'expect(saved.ranges).toEqual(record.ranges)',
+      "expect(JSON.stringify(pending)).not.toContain('private-evidence')",
+    ],
+    points: {
+      'src/db/desktop/formalLayerLanguages.ts#activeLinks.links|domain-call:listLayerLinks': 1,
+      'src/db/desktop/formalLayerLanguages.ts#options.{ members, directions, inputName, hostName, updatedAt }|domain-call:conversionOptions': 1,
+      'src/db/desktop/formalLayerLanguages.ts#state|domain-call:resolveUnitTextContext': 1,
+      'src/db/desktop/formalLayerLanguages.ts#state|domain-call:readTextLanguageState': 1,
+      'src/db/desktop/formalLayerLanguages.ts#state.members|domain-call:readLayerLanguageMembers': 1,
+      'src/db/desktop/formalLayerLanguages.ts#state|domain-call:validateLanguageRanges': 1,
+      'src/db/desktop/formalLayerLanguages.ts#formalLayerLanguages|domain-call:getManuscript': 1,
+      'src/db/desktop/formalLayerLanguages.ts#formalLayerLanguages.layers|domain-call:listLayers': 1,
+      'src/db/desktop/formalLayerLanguages.ts#formalLayerLanguages|domain-call:readLayerLanguageMembers': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalLanguageUses.test.ts',
+    required: [
+      'expect(counts).toHaveLength(1)',
+      "expect(JSON.stringify(previews)).not.toContain('token')",
+      'expect(JSON.stringify(preview)).not.toContain(manuscriptId)',
+      'expect(() => formalLanguageUses(db, command, args)).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses|domain-call:getProjectLanguage': 1,
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses.uses|domain-call:readLanguageRemoval': 1,
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses|domain-call:getManuscript': 1,
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses.id|domain-call:getProjectIdentity': 1,
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses.snapshot|domain-call:readMetadata': 1,
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses|domain-call:metadataLanguageRemovalUses': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalCatalog.test.ts',
+    required: [
+      'expect(bridges).toHaveLength(1)',
+      "expect(json).not.toContain('private-')",
+      'expect(() => formalCatalog(db, command, args)).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalCatalog.ts#formalCatalog|domain-call:listProjectLanguages': 1,
+      'src/db/desktop/formalCatalog.ts#formalCatalog|domain-call:listBridges': 1,
+      'src/db/desktop/formalCatalog.ts#formalCatalog.row|domain-call:getProjectLanguage': 1,
+      'src/db/desktop/formalCatalog.ts#formalCatalog|domain-call:listOrthographies': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/filteredQuery.test.ts',
     required: [
       'expect(Object.values(schema.options)).toContain(flag)',

@@ -1,9 +1,29 @@
+import { catalogSchemas } from './catalogSchemas';
+import { languageUseSchemas } from './languageUseSchemas';
+import { layerLanguageSchemas } from './layerLanguageSchemas';
 import { assetSchemas } from './assetSchemas';
 import { peopleSchemas } from './peopleSchemas';
 import { fieldSchemas } from './fieldSchemas';
 import type { ReadQuery } from '../../db/desktop/operationContract';
-export const filteredSchemas = { ...assetSchemas, ...peopleSchemas, ...fieldSchemas };
+export const filteredSchemas = {
+  ...assetSchemas,
+  ...peopleSchemas,
+  ...fieldSchemas,
+  ...catalogSchemas,
+  ...languageUseSchemas,
+  ...layerLanguageSchemas,
+};
 export const samples: Record<keyof typeof filteredSchemas, Record<string, string>> = {
+  'catalog.listLanguages': {},
+  'catalog.getLanguage': { languageId: 'lang' },
+  'orthographies.list': { languageId: 'lang' },
+  'bridges.list': {},
+  'metadata.languageUses': { ids: 'lang', role: 'object' },
+  'metadata.languageRemoval': { ids: 'lang' },
+  'layers.listLinks': { manuscriptId: 'm' },
+  'layers.listLanguageMembers': { manuscriptId: 'm', layerId: 'l' },
+  'layers.conversionOptions': { manuscriptId: 'm', layerId: 'l' },
+  'units.language.get': { manuscriptId: 'm', layerId: 'l', unitId: 'u' },
   'participants.directory': {},
   'participants.detail': { participantId: 'p' },
   'assets.catalog': {},

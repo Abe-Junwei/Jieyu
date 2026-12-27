@@ -13,6 +13,15 @@ on:
       - 'electron/cliInstall.ts'
       - 'electron/vite*.ts'
       - 'src/desktop/cli/**'
+      - 'src/db/desktop/catalog*.ts'
+      - 'src/db/desktop/bridgeStore.ts'
+      - 'src/db/desktop/languageRemoval.ts'
+      - 'src/db/desktop/languageProfile.ts'
+      - 'src/db/desktop/conversion.ts'
+      - 'src/db/desktop/layers.ts'
+      - 'src/db/desktop/unitTextLayers.ts'
+      - 'src/db/desktop/textLanguage*.ts'
+      - 'src/db/desktop/orthography*.ts'
       - 'src/db/desktop/metadataSnapshot.ts'
       - 'src/db/desktop/layerMetadata.ts'
       - 'src/db/desktop/unitRecords.ts'
@@ -78,6 +87,8 @@ jobs:
           npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts
           src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
           src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
+          src/db/desktop/formalCatalog.test.ts src/db/desktop/formalLayerLanguages.test.ts
+          src/db/desktop/formalLanguageUses.test.ts
           src/db/desktop/formalDetails.test.ts
           src/db/desktop/formalPeople.test.ts src/db/desktop/formalAssets.test.ts
           src/db/desktop/formalFields.test.ts

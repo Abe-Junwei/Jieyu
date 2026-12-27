@@ -232,6 +232,21 @@ type DetailQuery = Readonly<
 >;
 type FilteredQuery = Readonly<
   { entry: 'cli'; filtered: true } & (
+    | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
+    | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
+    | { command: 'orthographies.list'; id: 'cli.orthographies'; domain: 'orthographies' }
+    | { command: 'bridges.list'; id: 'cli.bridges'; domain: 'bridges' }
+    | { command: 'metadata.languageUses'; id: 'cli.languageUses'; domain: 'metadata' }
+    | { command: 'metadata.languageRemoval'; id: 'cli.languageRemoval'; domain: 'metadata' }
+    | { command: 'layers.listLanguageMembers'; id: 'cli.layerLanguages'; domain: 'layers' }
+    | { command: 'layers.listLinks'; id: 'cli.layerLinks'; domain: 'layers' }
+    | {
+        command: 'layers.conversionOptions';
+        id: 'cli.conversionOptions';
+        domain: 'layers';
+        detail: true;
+      }
+    | { command: 'units.language.get'; id: 'cli.unitLanguage'; domain: 'units'; detail: true }
     | { command: 'assets.catalog'; id: 'cli.assetCatalog'; domain: 'assets' }
     | { command: 'assets.get'; id: 'cli.asset'; domain: 'assets'; detail: true }
     | { command: 'assets.manuscriptAttachments'; id: 'cli.assetAttachments'; domain: 'assets' }
@@ -3107,17 +3122,28 @@ export const desktopOperations = {
       workingLanguages: LanguageSelection[];
     },
     MetadataLanguageUse[]
-  >('read', (input) => {
-    knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
-    if (input.kind !== 'project' && input.kind !== 'manuscript')
-      throw new Error('invalid metadata kind');
-    return {
-      id: configuredId(input.id, 'id'),
-      kind: input.kind,
-      objectLanguages: configuredMembers(input.objectLanguages),
-      workingLanguages: configuredMembers(input.workingLanguages),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
+      if (input.kind !== 'project' && input.kind !== 'manuscript')
+        throw new Error('invalid metadata kind');
+      return {
+        id: configuredId(input.id, 'id'),
+        kind: input.kind,
+        objectLanguages: configuredMembers(input.objectLanguages),
+        workingLanguages: configuredMembers(input.workingLanguages),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'metadata.languageUses',
+      id: 'cli.languageUses',
+      domain: 'metadata',
+    },
+  ),
   'assets.previewPurge': spec<'read', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
     'read',
     inputChecks.checkAssetId,
@@ -3300,6 +3326,14 @@ export const desktopOperations = {
       if (ids.length === 0) throw Error('missing language ids');
       return { ids };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'metadata.languageRemoval',
+      id: 'cli.languageRemoval',
+      domain: 'metadata',
+    },
   ),
   'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
     'read',
@@ -3410,6 +3444,14 @@ export const desktopOperations = {
       knownKeys(input, ['id']);
       return { id: requiredString(input.id, 'id') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.listLanguageMembers',
+      id: 'cli.layerLanguages',
+      domain: 'layers',
+    },
   ),
   'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>(
     'read',
@@ -3450,10 +3492,22 @@ export const desktopOperations = {
     'read',
     { inputLayerId: string },
     import('../../types/orthographyConversion').ConversionOptions
-  >('read', (input) => {
-    knownKeys(input, ['inputLayerId']);
-    return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['inputLayerId']);
+      return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.conversionOptions',
+      id: 'cli.conversionOptions',
+      domain: 'layers',
+      detail: true,
+    },
+  ),
   'layers.previewConversion': spec<
     'read',
     import('../../types/orthographyConversion').ConversionInput & {
@@ -3508,10 +3562,21 @@ export const desktopOperations = {
     'unit',
     { id: 'cli.layers', domain: 'layers', command: 'layers.list', entry: 'cli' },
   ),
-  'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.listLinks',
+      id: 'cli.layerLinks',
+      domain: 'layers',
+    },
+  ),
   'layers.previewHosts': spec<'read', LayerHostsSet, LayerHostsPreview>('read', checkLayerHostsSet),
   'layers.setHosts': spec<'undoable', LayerHostsSet & { operationId?: string }, LayerLink[]>(
     'undoable',
@@ -3709,6 +3774,15 @@ export const desktopOperations = {
         unitId: requiredString(input.unitId, 'unitId'),
         textLayerId: requiredString(input.textLayerId, 'textLayerId'),
       };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'units.language.get',
+      id: 'cli.unitLanguage',
+      domain: 'units',
+      detail: true,
     },
   ),
   'units.language.mark': spec<
@@ -4355,14 +4429,34 @@ export const desktopOperations = {
       ? { ...definition, ...receipt, intent }
       : { ...definition, ...receipt };
   }),
-  'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
-    id: requiredString(input.id, 'id'),
-  })),
+  'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>(
+    'read',
+    (input) => ({
+      id: requiredString(input.id, 'id'),
+    }),
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'catalog.getLanguage',
+      id: 'cli.language',
+      domain: 'catalog',
+      detail: true,
+    },
+  ),
   'catalog.listLanguages': spec<'read', Record<string, never>, ProjectLanguage[]>(
     'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'catalog.listLanguages',
+      id: 'cli.languages',
+      domain: 'catalog',
     },
   ),
   'catalog.updateLanguage': spec<
@@ -4407,6 +4501,14 @@ export const desktopOperations = {
       knownKeys(input, ['languageId']);
       return { languageId: requiredString(input.languageId, 'languageId') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'orthographies.list',
+      id: 'cli.orthographies',
+      domain: 'orthographies',
+    },
   ),
   'orthographies.update': spec<
     'undoable',
@@ -4449,10 +4551,15 @@ export const desktopOperations = {
   'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'bridges.list': spec<'read', Record<string, never>, ProjectBridge[]>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'bridges.list': spec<'read', Record<string, never>, ProjectBridge[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { entry: 'cli', filtered: true, command: 'bridges.list', id: 'cli.bridges', domain: 'bridges' },
+  ),
   'bridges.update': spec<'undoable', BridgeUpdate & { operationId?: string }, ProjectBridge>(
     'undoable',
     (input) => {

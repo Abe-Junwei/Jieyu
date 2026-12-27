@@ -444,6 +444,26 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/languageQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalLanguageUses',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalLayerLanguages.test.ts',
+      'src/db/desktop/formalLayerLanguages.ts#activeLinks.links|domain-call:listLayerLinks',
+      'expect(rows).toEqual(members)',
+    ],
+    [
+      'src/db/desktop/formalLanguageUses.test.ts',
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses|domain-call:getProjectLanguage',
+      'expect(counts).toHaveLength(1)',
+    ],
+    [
+      'src/db/desktop/formalCatalog.test.ts',
+      'src/db/desktop/formalCatalog.ts#formalCatalog|domain-call:listProjectLanguages',
+      'expect(bridges).toHaveLength(1)',
+    ],
+    [
       'src/desktop/cli/filteredQuery.test.ts',
       'src/db/desktop/formalPage.ts#formalPage|domain-call:formalAssets',
       "expect(stale.error).toBe('staleCursor')",

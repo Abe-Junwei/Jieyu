@@ -1,3 +1,6 @@
+import { formalCatalog } from './formalCatalog';
+import { formalLanguageUses } from './formalLanguageUses';
+import { formalLayerLanguages } from './formalLayerLanguages';
 import { formalPeople } from './formalPeople';
 import { formalAssets } from './formalAssets';
 import { formalFields } from './formalFields';
@@ -66,7 +69,12 @@ export function formalPage(path: string, input: Request, authority: Authority) {
           if (!filters) throw new InvalidReadScope();
           if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
           else if (query.domain === 'participants') rows = formalPeople(db, command, filters);
-          else rows = formalFields(db, command, filters);
+          else if (query.domain === 'customFields' || query.domain === 'fieldwork')
+            rows = formalFields(db, command, filters);
+          else if (query.domain === 'metadata') rows = formalLanguageUses(db, command, filters);
+          else if (query.domain === 'layers' || query.domain === 'units')
+            rows = formalLayerLanguages(db, command, filters);
+          else rows = formalCatalog(db, command, filters);
           if ('detail' in query && rows.length !== 1) throw new InvalidReadScope();
         } else
           rows =
