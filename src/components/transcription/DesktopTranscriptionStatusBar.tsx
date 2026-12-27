@@ -64,7 +64,9 @@ export function DesktopTranscriptionStatusBar(props: {
               index: props.index,
               total: props.total,
             })
-          : tf(locale, 'app.transcriptionStatus.total', { total: props.total })}
+          : props.total === 1
+            ? t(locale, 'app.transcriptionStatus.single')
+            : tf(locale, 'app.transcriptionStatus.total', { total: props.total })}
       </span>
       {props.endAction}
     </div>

@@ -284,3 +284,10 @@ export function desktopMergeUnitIds(
 ) {
   return mergeTargetIds(units, unitId, selectedUnitIds);
 }
+
+export function previewText(
+  textOf: MergeControllerInput['textOf'],
+  preview: MergeOffer['preview'],
+) {
+  return frozenText(textOf, preview.keepId, preview.removeId, preview.unitIds);
+}

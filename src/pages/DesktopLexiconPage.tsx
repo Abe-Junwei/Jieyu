@@ -1,8 +1,10 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { QingEmpty } from '../components/QingEmpty';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { DesktopObjectAssets } from './DesktopObjectAssets';
-import { useState } from 'react';
+import { FormField } from '../components/ui/FormField';
+import { useId, useRef, useState } from 'react';
 import { DesktopClosedProject } from './DesktopReadEmpty';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { t, useLocale } from '../i18n';
@@ -16,6 +18,9 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   const lexicon = useDesktopLexiconController(host);
   const [query, setQuery] = useState('');
   const shown = filterDesktopLexemes(lexicon.entries, query);
+  const fieldId = useId();
+  const head = useRef<HTMLInputElement>(null);
+  const sense = useRef<HTMLInputElement>(null);
   const editing = lexicon.creating || lexicon.selectedId.length > 0;
 
   const showEmpty = shown.length === 0 && lexicon.entriesLoaded && !editing && !lexicon.error;
@@ -35,7 +40,11 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
   return (
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.lexicon.title')} />
-      {lexicon.error.length > 0 ? <p role="alert">{lexicon.error}</p> : null}
+      {lexicon.error.length > 0 ? (
+        <PanelFeedback level="error" role="alert">
+          {lexicon.error}
+        </PanelFeedback>
+      ) : null}
       <input
         className="input"
         aria-label={t(locale, 'workspace.lexicon.searchPlaceholder')}
@@ -71,25 +80,64 @@ export function DesktopLexiconPage({ host }: { host: DesktopReadHost }) {
       {!showEmpty && (lexicon.entriesLoaded || lexicon.error || editing) && createButton}
       {editing ? (
         <>
-          <input
-            className="input"
-            aria-label={t(locale, 'workspace.annotation.lexemeCreateHeadword')}
-            value={lexicon.headword}
+          {(['headword', 'translation'] as const).map((field) => {
+            const isHead = field === 'headword';
+            const invalid = lexicon.attempted && !lexicon[field].trim();
+            const id = fieldId + field;
+            return (
+              <FormField
+                key={field}
+                htmlFor={id}
+                label={t(
+                  locale,
+                  isHead
+                    ? 'workspace.annotation.lexemeCreateHeadword'
+                    : 'workspace.annotation.lexemeCreateTranslation',
+                )}
+                error={
+                  invalid ? (
+                    <span role="alert" id={id + '-error'}>
+                      {t(
+                        locale,
+                        isHead
+                          ? 'workspace.lexicon.edit.headwordRequired'
+                          : 'workspace.lexicon.edit.translationRequired',
+                      )}
+                    </span>
+                  ) : undefined
+                }
+              >
+                <input
+                  id={id}
+                  ref={isHead ? head : sense}
+                  className="input"
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? id + '-error' : undefined}
+                  value={lexicon[field]}
+                  disabled={!lexicon.ready}
+                  onChange={(event) =>
+                    (isHead ? lexicon.setHeadword : lexicon.setTranslation)(
+                      event.currentTarget.value,
+                    )
+                  }
+                />
+              </FormField>
+            );
+          })}
+          {lexicon.saveError && (
+            <PanelFeedback level="error" role="alert">
+              {lexicon.saveError}
+            </PanelFeedback>
+          )}
+          <PanelButton
+            type="button"
             disabled={!lexicon.ready}
-            onChange={(event) => {
-              lexicon.setHeadword(event.currentTarget.value);
+            onClick={() => {
+              lexicon.save();
+              if (!lexicon.headword.trim()) head.current?.focus();
+              else if (!lexicon.translation.trim()) sense.current?.focus();
             }}
-          />
-          <input
-            className="input"
-            aria-label={t(locale, 'workspace.annotation.lexemeCreateTranslation')}
-            value={lexicon.translation}
-            disabled={!lexicon.ready}
-            onChange={(event) => {
-              lexicon.setTranslation(event.currentTarget.value);
-            }}
-          />
-          <PanelButton type="button" disabled={!lexicon.ready} onClick={lexicon.save}>
+          >
             {lexicon.creating
               ? t(locale, 'workspace.annotation.lexemeCreateSubmit')
               : t(locale, 'workspace.lexicon.edit.save')}

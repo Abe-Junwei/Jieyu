@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from 'react';
 import { DesktopDraftCard } from './DesktopDraftCard';
-import { annotationStyle } from './desktopTimelineStyle';
+import { annotationStyle, projectedCardStyle } from './desktopTimelineStyle';
 export { annotationStyle, mainAnnotationStyle } from './desktopTimelineStyle';
 import { DesktopDensityBands, type DensityActions } from './DesktopDensityBands';
 import { densityProjection } from './desktopDensity';
@@ -495,7 +495,11 @@ export function DesktopTranscriptionLayerRows(props: {
                         {...(props.audioTools !== undefined && layer.modality === 'audio'
                           ? { content: props.audioTools(layer.id, unit.id) }
                           : {})}
-                        {...(painted === undefined ? {} : { layerStyle: painted })}
+                        {...projectedCardStyle(
+                          painted,
+                          props.textLayout ? null : unit,
+                          props.zoomPxPerSec,
+                        )}
                         {...speakerPaint(
                           props.lanes,
                           layer.id,

@@ -162,6 +162,64 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       page = await app.firstWindow();
       ({ session, id } = await open(true));
 
+      const win = await app.browserWindow(page);
+      await win.evaluate((w) => w.setContentSize(960, 720));
+      const setScale = (manualScale: number) =>
+        page.evaluate((value) => {
+          const detail = { mode: 'manual', manualScale: value };
+          localStorage.setItem('jieyu:ui-font-scale', JSON.stringify(detail));
+          window.dispatchEvent(new CustomEvent('jieyu:ui-font-scale-changed', { detail }));
+        }, manualScale);
+      await setScale(1.4);
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            getComputedStyle(document.documentElement).getPropertyValue('--ui-font-scale').trim(),
+          ),
+        )
+        .toBe('1.4');
+      const crossing = page
+        .locator('.timeline-annotation-text')
+        .filter({ hasText: /^two$/ })
+        .first();
+      await expect(crossing).toBeVisible();
+      // A card can be visible while the word itself is clipped before time zero.
+      await expect
+        .poll(() =>
+          crossing.evaluate((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const word = range.getBoundingClientRect();
+            const lane = text.closest('.desktop-tx-lane__body')!.getBoundingClientRect();
+            const tiers = text.closest('.desktop-tx-tiers')!.getBoundingClientRect();
+            const main = text.closest('.desktop-tx-workspace__main')!.getBoundingClientRect();
+            return (
+              word.width > 0 &&
+              word.left >= lane.left &&
+              word.right <= lane.right &&
+              lane.top >= tiers.top &&
+              lane.bottom <= Math.min(tiers.bottom, main.bottom)
+            );
+          }),
+        )
+        .toBe(true);
+      await capturePanelThemes(page.getByTestId('source-alignment-bar'), 'alignment-crossing');
+      await crossing.click();
+      await page.keyboard.press('F2');
+      const editor = page.locator('.desktop-tx-tiers .timeline-annotation-input').first();
+      await expect(editor).toHaveValue('two');
+      await expect
+        .poll(() =>
+          editor.evaluate((el) => {
+            const lane = el.closest('.desktop-tx-lane__body')!.getBoundingClientRect();
+            const main = el.closest('.desktop-tx-workspace__main')!.getBoundingClientRect();
+            return el.getBoundingClientRect().left >= lane.left && lane.bottom <= main.bottom;
+          }),
+        )
+        .toBe(true);
+      await editor.press('Escape');
+      await setScale(1);
+
       const complete = page.getByTestId('source-alignment-complete');
       await app.evaluate((host) => {
         (

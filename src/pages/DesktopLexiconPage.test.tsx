@@ -213,12 +213,16 @@ describe('DesktopLexiconPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'New lexeme' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create lexeme' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Headword and sense translation are both required',
-    );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Headword' }), {
-      target: { value: 'new-word' },
-    });
+    const head = screen.getByRole('textbox', { name: 'Headword' });
+    const sense = screen.getByRole('textbox', { name: 'Sense translation' });
+    expect(head).toHaveFocus();
+    expect(head).toHaveAccessibleDescription('Headword is required.');
+    expect(sense).toHaveAccessibleDescription('Enter a sense translation.');
+    fireEvent.change(head, { target: { value: 'new-word' } });
+    expect(head).not.toHaveAttribute('aria-describedby');
+    fireEvent.click(screen.getByRole('button', { name: 'Create lexeme' }));
+    expect(sense).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a sense translation.');
     fireEvent.change(screen.getByRole('textbox', { name: 'Sense translation' }), {
       target: { value: 'fresh' },
     });

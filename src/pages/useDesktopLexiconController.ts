@@ -19,6 +19,8 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
   const [creating, setCreating] = useState(false);
   const [headword, setHeadword] = useState('');
   const [translation, setTranslation] = useState('');
+  const [attempted, setAttempted] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [ready, setReady] = useState(false);
@@ -47,6 +49,8 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
     (id: string) => {
       if (sessionId === null) return;
       setError('');
+      setAttempted(false);
+      setSaveError('');
       setCreating(false);
       setSelectedId(id);
       // Drop the previous entry immediately so Save cannot retarget it (#430).
@@ -95,6 +99,8 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
 
   const beginCreate = () => {
     setError('');
+    setAttempted(false);
+    setSaveError('');
     setCreating(true);
     setSelectedId('');
     stored.current = null;
@@ -107,10 +113,10 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
 
   const save = () => {
     if (sessionId === null) return;
-    if (headword.trim().length === 0 || translation.trim().length === 0) {
-      setError(t(locale, 'workspace.annotation.lexemeCreateEmpty'));
-      return;
-    }
+    setSaveError('');
+    const incomplete = !headword.trim() || !translation.trim();
+    setAttempted(incomplete);
+    if (incomplete) return;
     setError('');
     const client = createDesktopClient({ desktopCall: host.desktopCall });
     const write = creating
@@ -140,7 +146,7 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
       })
       .catch((caught: unknown) => {
         const message = caught instanceof Error ? caught.message : '';
-        setError(
+        setSaveError(
           message === 'lexeme create is empty'
             ? t(locale, 'workspace.annotation.lexemeCreateEmpty')
             : t(locale, 'workspace.lexicon.edit.saveFailed'),
@@ -157,6 +163,8 @@ export function useDesktopLexiconController(host: DesktopReadHost) {
     headword,
     translation,
     error,
+    attempted,
+    saveError,
     ready,
     setHeadword,
     setTranslation,

@@ -89,6 +89,7 @@ export function DesktopTranscriptionMergeDialog(props: {
   preview: MergePreviewView;
   stale: boolean;
   busy?: boolean;
+  allowCancel?: boolean;
   unknown?: boolean;
   error?: string | null;
   desktopCall: (sessionId: string, method: string, args: unknown) => Promise<unknown>;
@@ -118,12 +119,12 @@ export function DesktopTranscriptionMergeDialog(props: {
   const tooMany = fullest > CAP;
   const blocked =
     props.busy ||
-    preview.texts?.some((row) => row.draftNeedsReview) ||
     (!props.unknown &&
-      (props.stale ||
+      (preview.texts?.some((row) => row.draftNeedsReview) ||
+        props.stale ||
         (!!preview.recipientConflict && !recipientSource) ||
-        recordChoices.length !== records.length)) ||
-    keptOnFullestRow(preview.earlier, preview.later, discard) > CAP;
+        recordChoices.length !== records.length ||
+        keptOnFullestRow(preview.earlier, preview.later, discard) > CAP));
   const gap = (preview.gapMs / 1000).toFixed(3);
   const batch = (preview.unitIds?.length ?? 2) > 2;
   const clipKey = clips.map((clip) => clip.id).join('\n');
@@ -190,7 +191,7 @@ export function DesktopTranscriptionMergeDialog(props: {
       titleClassName="desktop-tx-merge__title"
       closeLabel={t(locale, 'app.desktopTranscription.cancel')}
       onClose={props.onCancel}
-      closeDisabled={props.busy || props.unknown}
+      closeDisabled={(props.busy && !props.allowCancel) || props.unknown}
       title={
         (preview.unitIds?.length ?? 2) > 2
           ? tf(locale, 'app.desktopTranscription.mergeSelectedTitle', {
@@ -202,7 +203,7 @@ export function DesktopTranscriptionMergeDialog(props: {
         <>
           <PanelButton
             autoFocus
-            disabled={props.busy || props.unknown}
+            disabled={(props.busy && !props.allowCancel) || props.unknown}
             type="button"
             onClick={props.onCancel}
           >
@@ -232,7 +233,11 @@ export function DesktopTranscriptionMergeDialog(props: {
         </>
       }
     >
-      {props.error ? (
+      {props.unknown ? (
+        <p className="panel-feedback panel-feedback--warn" role="alert">
+          {t(locale, 'app.desktopTranscription.mergeUnknown')}
+        </p>
+      ) : props.error ? (
         <p className="panel-feedback panel-feedback--error" role="alert">
           {props.error}
         </p>
@@ -330,6 +335,7 @@ export function DesktopTranscriptionMergeDialog(props: {
             label={`${batch ? `${layerLabel(row.name, locale, row.layerId)} · ` : ''}${t(locale, 'app.desktopTranscription.mergeResult')}`}
           >
             <input
+              readOnly={props.busy || props.unknown}
               value={texts[row.layerId] ?? row.result}
               onChange={(event) =>
                 setTexts((current) => ({ ...current, [row.layerId]: event.target.value }))
@@ -356,6 +362,7 @@ export function DesktopTranscriptionMergeDialog(props: {
       {tooMany ? (
         <>
           <ClipGroup
+            disabled={!!(props.busy || props.unknown)}
             locale={locale}
             title={t(locale, 'app.desktopTranscription.mergeEarlier')}
             clips={preview.earlier}
@@ -369,6 +376,7 @@ export function DesktopTranscriptionMergeDialog(props: {
             onPlay={play}
           />
           <ClipGroup
+            disabled={!!(props.busy || props.unknown)}
             locale={locale}
             title={t(locale, 'app.desktopTranscription.mergeLater')}
             clips={preview.later}
@@ -388,6 +396,7 @@ export function DesktopTranscriptionMergeDialog(props: {
 }
 
 function ClipGroup(props: {
+  disabled: boolean;
   locale: Locale;
   title: string;
   clips: readonly MergeClipView[];
@@ -405,6 +414,7 @@ function ClipGroup(props: {
         return (
           <label key={clip.id} className="desktop-tx-merge__row">
             <input
+              disabled={props.disabled}
               type="checkbox"
               checked={props.discard.includes(clip.id)}
               onChange={() => props.onToggle(clip.id)}

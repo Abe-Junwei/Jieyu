@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
@@ -128,7 +129,9 @@ export function DesktopAnnotationPage({ host }: { host: DesktopReadHost }) {
       <DesktopPageHeader title={t(locale, 'workspace.annotation.title')} />
       {read.sessionId === null ? <DesktopClosedProject /> : null}
       {read.error || words.error || links.error ? (
-        <p role="alert">{read.error || words.error || links.error}</p>
+        <PanelFeedback level="error" role="alert">
+          {read.error || words.error || links.error}
+        </PanelFeedback>
       ) : null}
       {read.model === null && read.sessionId !== null && !read.error ? (
         <p>{t(locale, 'workspace.annotation.loading')}</p>
