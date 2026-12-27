@@ -230,7 +230,35 @@ type DetailQuery = Readonly<
     | { command: 'units.record.get'; id: 'cli.unitRecord'; domain: 'units' }
   )
 >;
-export type ReadQuery = ListQuery | DetailQuery;
+type FilteredQuery = Readonly<
+  { entry: 'cli'; filtered: true } & (
+    | { command: 'assets.catalog'; id: 'cli.assetCatalog'; domain: 'assets' }
+    | { command: 'assets.get'; id: 'cli.asset'; domain: 'assets'; detail: true }
+    | { command: 'assets.manuscriptAttachments'; id: 'cli.assetAttachments'; domain: 'assets' }
+    | { command: 'assets.reminders'; id: 'cli.assetReminders'; domain: 'assets' }
+    | { command: 'assets.targets'; id: 'cli.assetTargets'; domain: 'assets' }
+    | { command: 'assets.uses'; id: 'cli.assetUses'; domain: 'assets' }
+    | {
+        command: 'participants.detail';
+        id: 'cli.participant';
+        domain: 'participants';
+        detail: true;
+      }
+    | { command: 'participants.directory'; id: 'cli.participants'; domain: 'participants' }
+    | {
+        command: 'customFields.listDefinitions';
+        id: 'cli.fieldDefinitions';
+        domain: 'customFields';
+      }
+    | {
+        command: 'customFields.searchReferences';
+        id: 'cli.fieldReferences';
+        domain: 'customFields';
+      }
+    | { command: 'fieldwork.read'; id: 'cli.fieldwork'; domain: 'fieldwork' }
+  )
+>;
+export type ReadQuery = ListQuery | DetailQuery | FilteredQuery;
 type StandaloneWrite = Readonly<{
   method: 'speakers.create';
   receipt: 'speakerCreate';
@@ -3118,6 +3146,14 @@ export const desktopOperations = {
   'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetReminders,
+    'unit',
+    {
+      command: 'assets.reminders',
+      id: 'cli.assetReminders',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'assets.inspect': spec<'read', { assetId: string }, AssetContentInfo>(
     'read',
@@ -3180,28 +3216,62 @@ export const desktopOperations = {
     'read',
     { assetId: string },
     AssetSnapshot & Pick<AssetCatalogItem, 'sensitivity'>
-  >('read', inputChecks.checkAssetId),
+  >('read', inputChecks.checkAssetId, 'unit', {
+    command: 'assets.get',
+    id: 'cli.asset',
+    domain: 'assets',
+    entry: 'cli',
+    filtered: true,
+    detail: true,
+  }),
   'assets.targets': spec<'read', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
     'read',
     inputChecks.checkAssetTargetSearch,
+    'unit',
+    {
+      command: 'assets.targets',
+      id: 'cli.assetTargets',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'assets.uses': spec<'read', { assetId: string }, ReturnType<typeof readAssetUses>>(
     'read',
     inputChecks.checkAssetId,
+    'unit',
+    { command: 'assets.uses', id: 'cli.assetUses', domain: 'assets', entry: 'cli', filtered: true },
   ),
   'assets.manuscriptAttachments': spec<
     'read',
     { manuscriptId: string },
     ReturnType<typeof readManuscriptAttachments>
-  >('read', inputChecks.checkManuscriptAttachments),
+  >('read', inputChecks.checkManuscriptAttachments, 'unit', {
+    command: 'assets.manuscriptAttachments',
+    id: 'cli.assetAttachments',
+    domain: 'assets',
+    entry: 'cli',
+    filtered: true,
+  }),
   'assets.catalog': spec<
     'read',
     { query: string; deleted: boolean; assetId?: string },
     AssetCatalogItem[]
-  >('read', ({ assetId, ...filters }) => ({
-    ...inputChecks.checkAssetList(filters),
-    ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
-  })),
+  >(
+    'read',
+    ({ assetId, ...filters }) => ({
+      ...inputChecks.checkAssetList(filters),
+      ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
+    }),
+    'unit',
+    {
+      command: 'assets.catalog',
+      id: 'cli.assetCatalog',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
+  ),
   'assets.list': spec<'read', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetList,
@@ -5133,12 +5203,28 @@ export const desktopOperations = {
   'customFields.searchReferences': spec<'read', CustomReferenceSearch, CustomReferencePage>(
     'read',
     inputChecks.checkCustomReferenceSearch,
+    'unit',
+    {
+      command: 'customFields.searchReferences',
+      id: 'cli.fieldReferences',
+      domain: 'customFields',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'customFields.listDefinitions': spec<'read', Record<string, never>, CustomFieldDefinition[]>(
     'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
+    },
+    'unit',
+    {
+      command: 'customFields.listDefinitions',
+      id: 'cli.fieldDefinitions',
+      domain: 'customFields',
+      entry: 'cli',
+      filtered: true,
     },
   ),
   'customFields.locateValues': spec<'read', { definitionId: string }, CustomFieldLocation[]>(
@@ -5181,6 +5267,13 @@ export const desktopOperations = {
     'read',
     inputChecks.checkBatchSelection,
     'none',
+    {
+      command: 'fieldwork.read',
+      id: 'cli.fieldwork',
+      domain: 'fieldwork',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'fieldwork.batch': spec<'undoable', BatchInput, BatchResult>(
     'undoable',
@@ -5198,11 +5291,31 @@ export const desktopOperations = {
       knownKeys(input, []);
       return {} as Record<string, never>;
     },
+    'unit',
+    {
+      command: 'participants.directory',
+      id: 'cli.participants',
+      domain: 'participants',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
-  'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: input.id === null ? null : requiredString(input.id, 'id') };
-  }),
+  'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: input.id === null ? null : requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      command: 'participants.detail',
+      id: 'cli.participant',
+      domain: 'participants',
+      entry: 'cli',
+      filtered: true,
+      detail: true,
+    },
+  ),
   'materialTerms.remove': spec<
     'undoable',
     { id: string; expectedRevision: number; operationId: string },

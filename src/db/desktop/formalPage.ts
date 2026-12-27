@@ -1,3 +1,6 @@
+import { formalPeople } from './formalPeople';
+import { formalAssets } from './formalAssets';
+import { formalFields } from './formalFields';
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,6 +16,7 @@ export const pageLimit = 100;
 type Scope = Omit<FormalScope, 'command'> & {
   command: ReadQuery['command'];
   unitId?: string | undefined;
+  filters?: Record<string, string> | undefined;
 };
 type Request = Scope & { limit: number; cursor?: string | undefined };
 type Authority = (projectId: string, scope: Readonly<Scope>) => string | null;
@@ -21,11 +25,18 @@ type Authority = (projectId: string, scope: Readonly<Scope>) => string | null;
 // contract and the caller's authority even when the previous page was empty.
 export function formalPage(path: string, input: Request, authority: Authority) {
   const { command, manuscriptId, layerId, unitId, limit, cursor } = input;
-  const scope = Object.freeze({ command, manuscriptId, layerId, unitId });
+  const filters = input.filters && Object.freeze({ ...input.filters });
+  const scope = Object.freeze({ command, manuscriptId, layerId, unitId, filters });
   const spec = desktopOperations[command];
   if (spec?.query?.entry !== 'cli' || spec.query.command !== command || spec.undo !== 'read')
     throw new ReadDenied();
   const query = spec.query;
+  if (
+    'filtered' in query
+      ? manuscriptId !== undefined || layerId !== undefined || unitId !== undefined
+      : filters !== undefined
+  )
+    throw new InvalidReadScope();
   if ('detail' in query ? limit !== 1 || cursor !== undefined : unitId !== undefined)
     throw new InvalidReadScope();
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > pageLimit) throw new InvalidReadScope();
@@ -36,16 +47,32 @@ export function formalPage(path: string, input: Request, authority: Authority) {
       const grant = authority(projectId, scope);
       if (typeof grant !== 'string' || grant === '') throw new ReadDenied();
       const file = statSync(join(folder, 'project.sqlite'), { bigint: true });
-      const source = { projectId, ...scope, order: 'desktop' };
+      const source = { projectId, command, manuscriptId, layerId, unitId, order: 'desktop' };
       const digest = createHash('sha256').update(
-        JSON.stringify([1, folder, source, grant, limit, String(file.ino), String(file.mtimeNs)]),
+        JSON.stringify([
+          1,
+          folder,
+          source,
+          grant,
+          limit,
+          String(file.ino),
+          String(file.mtimeNs),
+          ...(filters ? [filters] : []),
+        ]),
       );
       let rows;
       try {
-        rows =
-          'detail' in query
-            ? [formalDetails(db, { ...scope, command: query.command })]
-            : formalRows(db, { command: query.command, manuscriptId, layerId });
+        if ('filtered' in query) {
+          if (!filters) throw new InvalidReadScope();
+          if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
+          else if (query.domain === 'participants') rows = formalPeople(db, command, filters);
+          else rows = formalFields(db, command, filters);
+          if ('detail' in query && rows.length !== 1) throw new InvalidReadScope();
+        } else
+          rows =
+            'detail' in query
+              ? [formalDetails(db, { manuscriptId, layerId, unitId, command: query.command })]
+              : formalRows(db, { command: query.command, manuscriptId, layerId });
       } catch (error) {
         if (cursor !== undefined && error instanceof InvalidReadScope) throw new StaleCursor();
         throw error;

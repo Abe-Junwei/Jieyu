@@ -18,6 +18,10 @@ on:
       - 'src/db/desktop/unitRecords.ts'
       - 'src/db/desktop/projectIdentity.ts'
       - 'src/db/desktop/formal*.ts'
+      - 'src/db/desktop/participantRead.ts'
+      - 'src/db/desktop/projectAsset*.ts'
+      - 'src/db/desktop/fieldworkBatch*.ts'
+      - 'src/db/desktop/customField*.ts'
       - 'src/db/desktop/standaloneSpeaker*.ts'
       - 'src/db/desktop/speakerHistory.ts'
       - 'src/db/desktop/personSerials.ts'
@@ -75,6 +79,8 @@ jobs:
           src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
           src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
           src/db/desktop/formalDetails.test.ts
+          src/db/desktop/formalPeople.test.ts src/db/desktop/formalAssets.test.ts
+          src/db/desktop/formalFields.test.ts
           src/db/desktop/formalRead.test.ts
           src/db/desktop/speakerReceipts.test.ts src/db/desktop/speakerDirectory.test.ts
           ${{ runner.os == 'Windows' && '--maxWorkers=1 --testTimeout=60000' || '' }}

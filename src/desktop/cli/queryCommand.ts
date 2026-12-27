@@ -1,3 +1,4 @@
+import { flags, filteredSchemas, samples } from './queryFilters';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { formalPage, pageLimit, ReadDenied, StaleCursor } from '../../db/desktop/formalPage';
@@ -29,23 +30,26 @@ const cursor = z.string().regex(/^[1-9][0-9]{0,15}\.[a-f0-9]{64}$/);
 function schemas(spec: ReadQuery) {
   const { command, domain } = spec;
   const detail = 'detail' in spec;
+  const filter = 'filtered' in spec ? filteredSchemas[spec.command] : undefined;
   const scope =
-    domain === 'units'
-      ? { manuscriptId: id, layerId: id, ...(detail ? { unitId: id } : {}) }
-      : domain === 'layers'
-        ? detail
-          ? { manuscriptId: id, layerId: id }
-          : { manuscriptId: id }
-        : domain === 'speakers'
-          ? { manuscriptId: id.optional() }
-          : domain === 'manuscripts' && detail
-            ? { manuscriptId: id }
-            : {};
+    'filtered' in spec
+      ? {}
+      : domain === 'units'
+        ? { manuscriptId: id, layerId: id, ...(detail ? { unitId: id } : {}) }
+        : domain === 'layers'
+          ? detail
+            ? { manuscriptId: id, layerId: id }
+            : { manuscriptId: id }
+          : domain === 'speakers'
+            ? { manuscriptId: id.optional() }
+            : domain === 'manuscripts' && detail
+              ? { manuscriptId: id }
+              : {};
   const input = z.strictObject({
     command: z.literal(command),
     project: id,
     projectId: id.optional(),
-    ...scope,
+    ...(filter ? filter.input.shape : scope),
     ...(detail
       ? {}
       : { limit: z.int().min(1).max(pageLimit).optional(), cursor: cursor.optional() }),
@@ -64,7 +68,14 @@ function schemas(spec: ReadQuery) {
     totalExact: z.literal(true),
     truncated: detail ? z.literal(false) : z.boolean(),
     nextCursor: detail ? z.null() : cursor.nullable(),
-    items: detail ? z.array(detailItems[spec.command]).length(1) : z.array(items[spec.domain]),
+    items:
+      'filtered' in spec
+        ? detail
+          ? z.array(filteredSchemas[spec.command].item).length(1)
+          : z.array(filteredSchemas[spec.command].item)
+        : 'detail' in spec
+          ? z.array(detailItems[spec.command]).length(1)
+          : z.array(items[spec.domain]),
   });
   return { input, output };
 }
@@ -83,12 +94,26 @@ export function queryDetail(spec: ReadQuery, dict: typeof desktopCliEn) {
   const { input, output } = schemas(spec);
   const { domain, command } = spec;
   const detail = 'detail' in spec;
+  const examples: Record<string, string> =
+    'filtered' in spec
+      ? samples[spec.command]
+      : {
+          ...(domain !== 'project' && (detail || domain !== 'manuscripts')
+            ? { manuscriptId: 'm' }
+            : {}),
+          ...(domain === 'units' || (detail && domain === 'layers') ? { layerId: 'l' } : {}),
+          ...(detail && domain === 'units' ? { unitId: 'u' } : {}),
+        };
+  const options = Object.fromEntries(
+    Object.entries(flags(spec))
+      .filter(([key]) => 'filtered' in spec || key in examples)
+      .map(([key, flag]) => [key, '--' + flag]),
+  );
   const valid = {
     command,
     project: 'sample-project',
-    ...(domain !== 'project' && (detail || domain !== 'manuscripts') ? { manuscriptId: 'm' } : {}),
-    ...(domain === 'units' || (detail && domain === 'layers') ? { layerId: 'l' } : {}),
-    ...(detail ? (domain === 'units' ? { unitId: 'u' } : {}) : { limit: 50 }),
+    ...examples,
+    ...(detail ? {} : { limit: 50 }),
   };
   return {
     ...querySummary(spec, dict),
@@ -102,13 +127,8 @@ export function queryDetail(spec: ReadQuery, dict: typeof desktopCliEn) {
     preview: null,
     options: {
       projectId: '--project-id',
-      ...(valid.manuscriptId ? { manuscriptId: '--manuscript' } : {}),
-      ...(valid.layerId ? { layerId: '--layer' } : {}),
-      ...(detail
-        ? 'unitId' in valid
-          ? { unitId: '--unit' }
-          : {}
-        : { limit: '--limit', cursor: '--cursor' }),
+      ...options,
+      ...(detail ? {} : { limit: '--limit', cursor: '--cursor' }),
     },
     pagination: detail
       ? null
@@ -128,54 +148,58 @@ export function queryDetail(spec: ReadQuery, dict: typeof desktopCliEn) {
       argv: [
         command,
         valid.project,
-        ...(valid.manuscriptId ? ['--manuscript', valid.manuscriptId] : []),
-        ...(valid.layerId ? ['--layer', valid.layerId] : []),
-        ...(detail ? ('unitId' in valid ? ['--unit', valid.unitId] : []) : ['--limit', '50']),
+        ...Object.entries(examples).flatMap(([key, value]) => [options[key], value]),
+        ...(detail ? [] : ['--limit', '50']),
         '--json',
       ],
     },
   };
 }
 function parse(spec: ReadQuery, args: string[]) {
+  const selectors = flags(spec);
+  const stringOptions = Object.fromEntries(
+    ['project-id', 'limit', 'cursor', ...Object.values(selectors)].map((name) => [
+      name,
+      { type: 'string' as const },
+    ]),
+  );
   const { positionals, values, tokens } = parseArgs({
     args,
     allowPositionals: true,
     tokens: true,
-    options: {
-      'project-id': { type: 'string' },
-      manuscript: { type: 'string' },
-      layer: { type: 'string' },
-      unit: { type: 'string' },
-      limit: { type: 'string' },
-      cursor: { type: 'string' },
-      json: { type: 'boolean' },
-    },
+    options: { ...stringOptions, json: { type: 'boolean' } },
   });
+  const strings = values as Record<string, string | undefined>;
   const options = tokens.filter((t) => t.kind === 'option').map((t) => t.name);
   if (
     positionals.length !== 2 ||
     new Set(options).size !== options.length ||
-    (values.limit !== undefined && !/^[1-9]\d{0,2}$/.test(values.limit))
+    (strings.limit !== undefined && !/^[1-9]\d{0,2}$/.test(strings.limit))
   )
     throw new InvalidReadScope();
   const [command, project] = positionals;
+  const fields: Record<string, string> = {};
+  for (const [key, flag] of Object.entries(selectors)) {
+    const value = strings[flag];
+    if (value !== undefined) fields[key] = value;
+  }
   const parsed = schemas(spec).input.parse({
     command,
     project,
-    ...(values.limit !== undefined ? { limit: Number(values.limit) } : {}),
-    ...(values.cursor !== undefined ? { cursor: values.cursor } : {}),
-    ...(values.unit !== undefined ? { unitId: values.unit } : {}),
-    projectId: values['project-id'],
-    ...(values.manuscript !== undefined ? { manuscriptId: values.manuscript } : {}),
-    ...(values.layer !== undefined ? { layerId: values.layer } : {}),
+    ...(strings.limit !== undefined ? { limit: Number(strings.limit) } : {}),
+    ...(strings.cursor !== undefined ? { cursor: strings.cursor } : {}),
+    ...fields,
+    projectId: strings['project-id'],
   });
   return {
-    ...parsed,
-    manuscriptId: values.manuscript,
-    layerId: values.layer,
-    unitId: values.unit,
-    limit: Number(values.limit ?? ('detail' in spec ? 1 : 50)),
-    cursor: values.cursor,
+    project: parsed.project,
+    projectId: parsed.projectId,
+    filters: 'filtered' in spec ? fields : undefined,
+    manuscriptId: 'filtered' in spec ? undefined : fields.manuscriptId,
+    layerId: fields.layerId,
+    unitId: fields.unitId,
+    limit: Number(strings.limit ?? ('detail' in spec ? 1 : 50)),
+    cursor: strings.cursor,
   };
 }
 export function queryCommand(spec: ReadQuery, argv: string[], env: CliEnvironment) {
@@ -227,6 +251,7 @@ export function queryCommand(spec: ReadQuery, argv: string[], env: CliEnvironmen
         manuscriptId: input.manuscriptId,
         layerId: input.layerId,
         unitId: input.unitId,
+        filters: input.filters,
       },
       // Local CLI authority is the explicit path opened read-only by the OS.
       // An optional identity pins a follow-up query even before its first page.

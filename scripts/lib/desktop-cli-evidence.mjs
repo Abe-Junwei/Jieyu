@@ -22,6 +22,74 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/filteredQuery.test.ts',
+    required: [
+      'expect(Object.values(schema.options)).toContain(flag)',
+      "expect(stale.error).toBe('staleCursor')",
+      'expect(result.items, command).toContainEqual(expect.objectContaining(item))',
+      'expect(state()).toEqual(initial)',
+    ],
+    points: {
+      'src/desktop/cli/queryCommand.ts#queryDetail.options|domain-call:flags': 1,
+      'src/desktop/cli/queryCommand.ts#parse.selectors|domain-call:flags': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalAssets': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalPeople': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalFields': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalFields.test.ts',
+    required: [
+      'expect(results).toEqual(expected)',
+      'expect(read()).toMatchObject([{ fieldValues: [] }])',
+      "expect(JSON.stringify([fields, rows])).not.toContain('private-')",
+      "expect(() => formalFields(f.db, 'fieldwork.read', args)).toThrow(InvalidReadScope)",
+    ],
+    points: {
+      'src/db/desktop/formalFields.ts#definitions|domain-call:listDefinitions': 1,
+      'src/db/desktop/formalFields.ts#references.page|domain-call:searchReferenceCandidates': 1,
+      'src/db/desktop/formalFields.ts#manuscriptValues.{ fieldValues }|domain-call:readMetadata': 1,
+      'src/db/desktop/formalFields.ts#manuscriptValues|domain-call:assertDefinitionValue': 1,
+      'src/db/desktop/formalFields.ts#manuscriptValues.refs|domain-call:parseCustomFieldReferences': 1,
+      'src/db/desktop/formalFields.ts#batch.projectId|domain-call:getProjectIdentity': 1,
+      'src/db/desktop/formalFields.ts#batch.sensitive|domain-call:readAssetSensitivity': 1,
+      'src/db/desktop/formalFields.ts#batch.{ targets }|domain-call:readFieldworkBatch': 1,
+      'src/db/desktop/formalFields.ts#manuscriptValues.selected|domain-call:searchReferenceCandidates': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalPeople.test.ts',
+    required: [
+      'expect(rows).toEqual(directory)',
+      "expect(redacted).toHaveProperty('profile', null)",
+      'expect(json).not.toContain(asset.id)',
+    ],
+    points: {
+      'src/db/desktop/formalPeople.ts#profile.{ data, materials, durationMs }|domain-call:participantDetail': 1,
+      'src/db/desktop/formalPeople.ts#profile.sensitive|domain-call:readAssetSensitivity': 1,
+      'src/db/desktop/formalPeople.ts#formalPeople|domain-call:participantDirectory': 1,
+      'src/db/desktop/formalPeople.ts#formalPeople.row|domain-call:participantDirectory': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalAssets.test.ts',
+    required: [
+      'expect(references).toHaveLength(2)',
+      'expect(() => formalAssets(db, command, args, f.folder)).toThrow(InvalidReadScope)',
+      "expect(f.call('assets.reminders')).toEqual(desktop)",
+    ],
+    points: {
+      'src/db/desktop/formalAssets.ts#targets.page|domain-call:searchAssetTargets': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets.sensitive|domain-call:readAssetSensitivity': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:listAssetReminders': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:readAssetCatalog': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:getManuscript': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:readManuscriptAttachments': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:readProjectAssetDetails': 1,
+      'src/db/desktop/formalAssets.ts#formalAssets|domain-call:readAssetUses': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/detailQuery.test.ts',
     required: [
       "expect(rejected).not.toHaveProperty('items')",

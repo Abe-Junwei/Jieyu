@@ -76,6 +76,10 @@ function standaloneWrite() {
   assert.deepEqual(directory.items, [
     { id: committed.speakerId, name: request.name, code: preview.code },
   ]);
+  const people = invoke(0, 'participants.directory', folder, '--group', 'unassigned');
+  assert.equal(people.items[0].id, committed.speakerId);
+  const person = invoke(0, 'participants.detail', folder, '--participant', committed.speakerId);
+  assert.equal(person.items[0].name, request.name);
   const after = snapshot();
   assert.notDeepEqual(after, before);
   const verify = () => {

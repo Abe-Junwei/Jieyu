@@ -57,16 +57,27 @@ function run(code, ...args) {
 }
 function discovery() {
   const domains = {
+    'cli.asset': 'assets',
+    'cli.assetAttachments': 'assets',
+    'cli.assetCatalog': 'assets',
+    'cli.assetReminders': 'assets',
+    'cli.assetTargets': 'assets',
+    'cli.assetUses': 'assets',
     'cli.diagnosePreview': 'diagnostics',
     'cli.diagnoseWrite': 'diagnostics',
     'cli.doctor': 'project',
     'cli.exportJym': 'exchange',
     'cli.exportJyt': 'exchange',
+    'cli.fieldDefinitions': 'customFields',
+    'cli.fieldReferences': 'customFields',
+    'cli.fieldwork': 'fieldwork',
     'cli.inspect': 'project',
     'cli.layerMetadata': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscripts': 'manuscripts',
+    'cli.participant': 'participants',
+    'cli.participants': 'participants',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
     'cli.speakerCreate': 'speakers',
@@ -151,6 +162,22 @@ try {
   const documents = [...first.items, ...second.items];
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  const assets = run(0, 'assets.catalog', project, ...identity);
+  assert.ok(assets.items.length > 0);
+  const asset = assets.items[0].id;
+  assert.equal(run(0, 'assets.get', project, '--asset', asset).items[0].id, asset);
+  assert.ok(run(0, 'assets.uses', project, '--asset', asset).totalExact);
+  assert.ok(run(0, 'assets.manuscriptAttachments', project, ...scope).totalExact);
+  assert.equal(run(0, 'assets.targets', project, '--kind', 'manuscript').total, 2);
+  assert.equal(run(0, 'assets.reminders', project).total, 0);
+  const ids = documents.map((m) => m.id);
+  const batch = run(0, 'fieldwork.read', project, '--kind', 'manuscript', '--ids', ids.join(','));
+  assert.deepEqual(batch.items.map((m) => m.id).sort(), ids.sort());
+  assert.ok(run(0, 'customFields.listDefinitions', project).totalExact);
+  assert.equal(
+    run(2, 'customFields.searchReferences', project, '--definition', 'missing').error,
+    'invalidScope',
+  );
   const layers = run(0, 'layers.list', project, ...scope);
   assert.equal(run(0, 'project.get', project, ...identity).items[0].id, first.source.projectId);
   assert.equal(
