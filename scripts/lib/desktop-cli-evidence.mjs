@@ -22,6 +22,23 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/db/desktop/readOnlyProject.test.ts',
+    required: [
+      'expect(hash(dir)).toBe(before)',
+      'expect(readFileSync(journal)).toEqual(bytes)',
+      'expect(() => withReadOnlyProject(dir, () => 0)).toThrow(ProjectBusy)',
+      'expect(readdirSync(dir)).toEqual([])',
+    ],
+    points: {
+      'src/db/desktop/readOnlyProject.ts#connect|domain-call:assertDatabaseInsideFolder': 1,
+      'src/db/desktop/readOnlyProject.ts#connect|domain-call:projectLibraryHeaderMatches': 1,
+      'src/db/desktop/readOnlyProject.ts#connect|connection:Database': 1,
+      'src/db/desktop/readOnlyProject.ts#connect|domain-call:acceptedSchema': 1,
+      'src/db/desktop/readOnlyProject.ts#withReadOnlyProject|domain-call:tryAcquireProjectLock': 1,
+      'src/db/desktop/readOnlyProject.ts#withReadOnlyProject.lease|domain-call:projectLease': 1,
+    },
+  },
+  {
     points: logs,
     test: 'electron/techLog.test.ts',
     required: [

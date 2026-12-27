@@ -19,7 +19,7 @@ depends_on:
 - [x] macOS 最小包与 fork 调用核查，见 [设计 §2.1](design.md#21-启动实验2026-12-27)。
 - [ ] Spike：关闭 `runAsNode` 后主进程无窗口模式在 macOS／Windows 打包版的终端输出、退出码、Dock 图标和启动耗时；确认仓库无 `child_process.fork` 依赖；结论写回 design §2 → 验证：两平台记录
 - [x] `electron/techLog.ts`：electron-log 文件通道、5MB×3 轮转、结构化字段白名单；`runContract` 外层打点 → 验证：`npx vitest run electron/techLog.test.ts`（哨兵断言）
-- [ ] `readOnlyProject.ts`：取锁、库头与版本核对、`readonly` 连接、释放 → 验证：`npx vitest run src/db/desktop/readOnlyProject.test.ts`（当前版本、旧版 34、未来版、缺库、越界链接、锁占用，字节哈希不变）
+- [x] `readOnlyProject.ts`：取锁、库头与版本核对、`readonly` 连接、释放 → 验证：`npx vitest run src/db/desktop/readOnlyProject.test.ts`（当前版本、旧版 34、未来版、缺库、越界链接、锁占用，字节哈希不变）
 - [ ] `projectDoctor.ts`：版本、库头、`integrity_check`、`foreign_key_check`、孤儿备注 → 验证：`npx vitest run src/db/desktop/projectDoctor.test.ts`
 - [ ] 语言偏好同步：渲染进程把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读取与回退 → 验证：`npx vitest run src/desktop/cli`
 - [ ] `runCli.ts`、`output.ts`：`util.parseArgs`、退出码、`--json` 带 `schemaVersion`、字典文案 → 验证：同上
