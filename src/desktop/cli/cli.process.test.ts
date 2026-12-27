@@ -23,6 +23,7 @@ async function withCli(assertions: (root: string, invoke: Invoke) => void) {
   const bundle = await rolldown({
     input: 'src/desktop/cli/runCli.ts',
     platform: 'node',
+    transform: { define: { 'import.meta.env.DEV': 'false' } },
     external: ['better-sqlite3', 'linkedom'],
   });
   try {
@@ -32,7 +33,8 @@ async function withCli(assertions: (root: string, invoke: Invoke) => void) {
       file,
       output[0].code +
         `
-const result=module.exports.runCli(process.argv.slice(2),{version:'1.0.0',userData:__dirname,logs:__dirname,systemLocale:'en-US'});
+const result=module.exports.runCli(process.argv.slice(process.argv[2]==='test-crash'?3:2),{version:'1.0.0',userData:__dirname,logs:__dirname,systemLocale:'en-US'});
+if(process.argv[2]==='test-crash')process.kill(process.pid,'SIGKILL');
 process.stdout.write(result.stdout);
 process.stderr.write(result.stderr);
 process.exitCode=result.exitCode;
@@ -114,7 +116,7 @@ it('discovers only public commands without a project, localized text stays off t
       const text = stderr ? child.stderr : child.stdout;
       expect(text).not.toContain(marker);
       expect(text).not.toContain('cli-process-');
-      expect(text).not.toContain('speakers.create');
+      expect(text).not.toContain('speakers.patch');
       return text;
     }
     const json = (code: number, ...args: string[]) => JSON.parse(run(code, ...args, '--json'));
@@ -127,6 +129,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.exportJym',
       'cli.exportJyt',
       'cli.inspect',
+      'cli.speakerCreate',
     ]);
     expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(
       list.capabilities.filter(({ domain }: { domain: string }) => domain === 'project'),
@@ -172,5 +175,62 @@ it('discovers only public commands without a project, localized text stays off t
     expect(json(0, 'capabilities')).toEqual(list);
     expect(json(0, 'schema', 'cli.inspect')).toEqual(schema);
     expect(readFileSync(recent, 'utf8')).toBe(state);
+  });
+}, 60000);
+
+it('recovers a committed speaker after process death before stdout without replaying the write', async () => {
+  await withCli((root, invoke) => {
+    const dir = join(root, 'project');
+    openConfiguredFixture(dir).close();
+    const file = join(root, 'input.json');
+    const request = { operationId: crypto.randomUUID(), name: 'private-person', code: 'P321' };
+    const args = ['speakers.create', dir, '--input', file, '--json'];
+    const run = (exit: number, ...options: string[]) => {
+      const child = invoke([...args, ...options]);
+      expect(child.status, child.stderr + child.stdout).toBe(exit);
+      expect(child.stdout + child.stderr).not.toContain(request.name);
+      return JSON.parse(child.stdout);
+    };
+    const state = () => [readdirSync(dir), readFileSync(join(dir, 'project.sqlite'))];
+    const initial = state();
+    for (const input of [
+      { ...request, operationId: ' ' },
+      { ...request, accessRights: 'public' },
+      { ...request, unitIds: ['x'] },
+      [request],
+    ]) {
+      writeFileSync(file, JSON.stringify(input));
+      run(2, '--confirm', 'forged');
+    }
+    writeFileSync(file, JSON.stringify(request));
+    const preview = run(0);
+    expect(preview).toMatchObject({ status: 'preview', code: 'P321', undo: 'none' });
+    run(2, '--confirm', preview.confirmation + 'x');
+    run(2, '--confirm', preview.confirmation, '--verify');
+    run(2, '--confirm', preview.confirmation, '--confirm', preview.confirmation);
+    expect(run(0, '--verify').status).toBe('not-submitted');
+    expect(state()).toEqual(initial);
+    const commit = ['--confirm', preview.confirmation];
+    const killed = invoke(['test-crash', ...args, ...commit]);
+    expect(killed.stdout).toBe('');
+    expect(killed.status).not.toBe(0);
+    const receipt = run(0, '--verify');
+    expect(receipt.status).toBe('committed');
+    expect(run(0, ...commit)).toEqual(receipt);
+    writeFileSync(file, JSON.stringify({ ...request, name: 'different' }));
+    expect(run(6, ...commit).status).toBe('conflict');
+    const reopened = openConfiguredFixture(dir);
+    try {
+      expect(
+        reopened.db.prepare('SELECT id,code FROM speakers WHERE name=?').all(request.name),
+      ).toEqual([{ id: receipt.speakerId, code: 'P321' }]);
+      expect(
+        reopened.db
+          .prepare('SELECT operation_id FROM edit_receipts WHERE operation_id=?')
+          .all(request.operationId),
+      ).toEqual([{ operation_id: request.operationId }]);
+    } finally {
+      reopened.close();
+    }
   });
 }, 60000);

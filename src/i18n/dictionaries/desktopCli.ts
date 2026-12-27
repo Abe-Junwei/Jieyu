@@ -1,4 +1,5 @@
 export const desktopCliZh = {
+  'cli.purpose.cli.speakerCreate': '预演新增一位未分配的说话人，确认后写入，不可撤销',
   'cli.discovery.list': '可用命令（需要指定项目目录）',
   'cli.discovery.detail': '使用 jieyu schema <能力 ID> 查看参数、结果和示例。',
   'cli.discovery.usage':
@@ -32,6 +33,7 @@ export const desktopCliZh = {
   'cli.preview': '诊断预览',
 };
 export const desktopCliEn: Record<keyof typeof desktopCliZh, string> = {
+  'cli.purpose.cli.speakerCreate': 'Preview one unassigned speaker. Confirm to create without undo.',
   'cli.discovery.list': 'Available commands (project folder required)',
   'cli.discovery.detail': 'Run jieyu schema <capability ID> for parameters, results and examples.',
   'cli.discovery.usage':

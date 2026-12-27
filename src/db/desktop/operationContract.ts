@@ -213,7 +213,14 @@ type CliProjection =
   | { id: 'cli.inspect'; domain: 'project'; command: 'inspect'; branch: 'counts' }
   | { id: 'cli.exportJyt'; domain: 'exchange'; command: 'export'; branch: 'jyt' }
   | { id: 'cli.exportJym'; domain: 'exchange'; command: 'export'; branch: 'jym' };
+type StandaloneWrite = Readonly<{
+  method: 'speakers.create';
+  receipt: 'speakerCreate';
+  operationId: 'required';
+  preview: 'required';
+}>;
 type OperationSpec<U extends UndoPolicy, I, O> = {
+  readonly standaloneWrite: StandaloneWrite | undefined;
   readonly cliProjection: Readonly<CliProjection> | undefined;
   readonly undo: U;
   readonly check: (input: Record<string, unknown>) => I;
@@ -255,9 +262,11 @@ function spec<U extends UndoPolicy, I, O>(
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
   cliProjection?: U extends 'read' ? CliProjection : never,
+  standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
+    standaloneWrite: standaloneWrite && Object.freeze(standaloneWrite),
     cliProjection: cliProjection && Object.freeze<CliProjection>(cliProjection),
     output: undefined as O,
     check: (input) => {
@@ -5136,14 +5145,25 @@ export const desktopOperations = {
     'undoable',
     { name: string | null; code?: string; operationId: string },
     Speaker
-  >('undoable', (input) => {
-    knownKeys(input, ['name', 'code', 'operationId']);
-    return {
-      name: input.name === null ? null : requiredString(input.name, 'name'),
-      ...(input.code === undefined ? {} : { code: requiredString(input.code, 'code') }),
-      operationId: speakerOperationId(input),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['name', 'code', 'operationId']);
+      return {
+        name: input.name === null ? null : requiredString(input.name, 'name'),
+        ...(input.code === undefined ? {} : { code: requiredString(input.code, 'code') }),
+        operationId: speakerOperationId(input),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'speakers.create',
+      receipt: 'speakerCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'speakers.createAndAssign': spec<
     'undoable',
     AssignmentInput & { name: string },

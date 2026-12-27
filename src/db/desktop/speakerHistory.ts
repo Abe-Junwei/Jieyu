@@ -46,7 +46,7 @@ function remember(db: Db, undo: SpeakerUndo) {
 }
 export function createDirectorySpeaker(
   db: Db,
-  sessionId: string,
+  sessionId: string | null,
   input: { name: string | null; code?: string; operationId: string },
 ) {
   const { id } = withEditReceipt(
@@ -61,7 +61,7 @@ export function createDirectorySpeaker(
       const { id } = createSpeaker(db, input);
       const created = readProfile(db, id);
       if (!created) throw Error('speaker readback failed');
-      remember(db, { sessionId, id, created, evidenceRevision: 0 });
+      if (sessionId !== null) remember(db, { sessionId, id, created, evidenceRevision: 0 });
       return { id };
     },
   );

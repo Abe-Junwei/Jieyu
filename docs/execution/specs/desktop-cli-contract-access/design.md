@@ -144,7 +144,7 @@ jieyu schema cli.diagnoseWrite --json
 |cli.exportJym|exchange|`jieyu export sample-project --out sample.jym --json`|新建 JYM 文件|
 |cli.exportJyt|exchange|`jieyu export sample-project --out sample.jyt --json`|新建 JYT 文件|
 
-- `schemaVersion` 是协议版本，`revision` 是能力描述修订。列表的 `capabilities` 按 ID 排序，域与 ID 区分大小写。`entry=cli` 仅指 CLI 投影，`availability=requiresProject` 表示调用时仍须验证项目、版本和占用情况。无项目写入、会话撤销或业务回执。输出文件须位于项目目录外且不得覆盖。
+- `schemaVersion` 是协议版本，`revision` 是能力描述修订。列表的 `capabilities` 按 ID 排序，域与 ID 区分大小写。`entry=cli` 仅指 CLI 投影，`availability=requiresProject` 表示调用时仍须验证项目、版本和占用情况。上述六个 P1 结果无项目写入、会话撤销或业务回执。输出文件须位于项目目录外且不得覆盖。
 - 详情的 `capability.inputSchema` 描述去掉传输选项后的对象，位置参数为 command、project，文件选项映射为 out。`outputSchema` 描述正常业务结果，二者为 JSON Schema Draft 7。`examples.argv` 可替换合成路径后按数组传参，勿拼接成 shell 文本。`examples.valid` 与 `examples.invalid` 是分支正反例。格式和参数通过不保证目标存在、锁可用或文件可安全发布。doctor、diagnose 也可在返回报告时退出 5。
 - 新入口参数错误、未知域、未知能力分别返回 `usage`、`unknownDomain`、`unknownCapability`，退出 2。内部失败返回 `failed`，退出 1。JSON 附 `retryable: false` 和 `recovery`，不回显原始输入。旧四命令保留原始错误结构与退出码。
 - [合同](../../../../src/db/desktop/operationContract.ts)只在概览与两种交换操作上声明投影。另三个结果属于没有对应 IPC 方法的一致性及诊断聚合。未声明项默认不可发现。未提供任意方法执行入口。正式方法授权不能由历史策略或命令名推导。[参数和结果](../../../../src/desktop/cli/resultSchemas.ts)用同一个 Zod 定义生成 Schema 并验证实际参数，零匹配或多匹配均拒绝。发布的输出定义经 Ajv 对真实命令结果和错误变体独立核对，未增加对用户项目的写入。
@@ -163,6 +163,21 @@ jieyu schema cli.diagnoseWrite --json
 3. 提交时取锁，核实项目身份和当前权限，先按原操作 ID、业务种类、项目、载荷核实持久回执。已提交只返回已验证结果，异载荷拒绝。无回执才检查本次确认与最新基准。事务中重验编号占用和依赖，预览过期要求重做。跨进程确认材料不得仅依赖调用方自报的预览字段。
 4. 由 desktopCall.ts 的正式业务合同进入 speakerHistory.ts 的共享创建逻辑，保持 GUI 记历史路径。把会话记忆与持久写入分离，独立入口不伪造 sessionId。验证非空 operationId，创建、关联和回执同事务，失败全部回滚。若现有合同无法安全拆分或需要格式变更，先完成对应设计评审，禁止旁路。
 5. 提交成功但传输失败，先以相同身份和载荷调核实入口。仅 committed、not-submitted、conflict 三态。读回失败或断线保留待核实状态，禁止更换 ID 自动重放。崩溃遗留锁沿用桌面恢复，CLI 不抢锁。所有路径释放自身连接与锁。
+
+#### P2 调用与验收
+
+```sh
+jieyu capabilities --domain speakers --json
+jieyu schema cli.speakerCreate --json
+jieyu speakers.create "$project" --input "$request" --json
+jieyu speakers.create "$project" --input "$request" --json --confirm "$confirmation"
+jieyu speakers.create "$project" --input "$request" --json --verify
+```
+
+- [命令](../../../../src/desktop/cli/speakerCommand.ts)要求显式项目和 JSON 模式。inputSchema 对应调用方持有的 UTF-8 JSON 普通文件（至多 64 KiB），只接受唯一的 operationId、非空 name 和可选 code。请保护输入文件，避免在命令行、日志或版本库中留下姓名。示例中的 confirmation 取自本次预演，取消即停止。已提交的同一请求直接返回原结果。
+- [执行](../../../../src/db/desktop/standaloneSpeaker.ts)在项目锁内核对目录、项目身份、库文件摘要、编号、请求和回执。首次预演在项目外的应用配置目录创建 32 字节随机签名密钥，不保存计划或姓名。确认有效五分钟，过期、换项目、换载荷或基准变化须重新预演。普通确认视为用户授权，有终端权限的 AI 同样能确认。无会话撤销，不授权 MCP、分配、批量或高风险动作。
+- 退出 0 时区分 preview、committed 和 not-submitted。冲突退出 6，参数或确认错误退出 2，占用退出 3，项目无效退出 4，内部失败退出 1。结果不明时保留原请求并先用 --verify 核实。占锁或断线时保持待核实，不得自动换 ID 重放。
+- [进程测试](../../../../src/desktop/cli/cli.process.test.ts)在提交后、响应前终止进程，重开核实同一人员及回执。[安装入口](../../../../scripts/test-packaged-cli-host.mjs)在隔离目录用真实命令提交，重启 GUI 经 preload 读回编号、未分配状态与原回执。macOS 本地通过，Windows 待专项 CI。独立复审发现异常 UTF-16 操作 ID 可能折叠，已拒绝孤立代理项并复审通过。范围仅为最小新增，暂不计入完整人员表单对等率。
 
 ### 高风险路径与延期边界
 
@@ -231,7 +246,7 @@ jieyu schema cli.diagnoseWrite --json
 |workspace|0|4|4|0|0|0|0.00%|
 |合计|6|259|241|12|148|0|2.32%|
 
-任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2–P5 均未获入口授权。
+任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，完整人员表单与 P3–P5 未开放。
 
 #### 已验收
 
@@ -717,280 +732,280 @@ jieyu schema cli.diagnoseWrite --json
 
 |方法|分流|策略|ID|合同行|处理位置|调用线索|输出类型|处理链|历史场景|测试|
 |---|---|---|---|---:|---|---|---|---|---|---|
-|analysis.accept|候|undoable|选|5311|desktopCall.ts:2358|receipted@1442|`AnalysisAcceptResult`|FU editAnalysis acceptAnalysis|graph·undoable·call|analysis.ts|
-|analysis.apply|写|undoable|选|5281|desktopCall.ts:2304|receipted@1404|`AnalysisApplyResult`|FU editAnalysis applyAnalysis|graph·undoable·call|analysis.ts|
-|analysis.import|写|undoable|选|5302|desktopCall.ts:2348|receipted@1415|`AnalysisImportResult`|FU editAnalysis importAnalysis|graph·undoable·call|analysis.ts|
-|analysis.listCandidates|查|read|无|5287|desktopCall.ts:2314|once@1419|`AnalysisCandidateRecord[]`|FR listAnalysisCandidates|empty·read·call|runReads.ts|
-|analysis.listMorphemes|查|read|无|5296|desktopCall.ts:2333|once@1425|`UnitMorpheme[]`|FR listUnitMorphemes|tokens·read·call|runReads.ts|
-|analysis.listWords|查|read|无|5291|desktopCall.ts:2320|once@1421|`UnitWord[]`|FR listUnitWords|tokens·read·call|runReads.ts|
-|analysis.merge|写|undoable|选|5326|desktopCall.ts:2376|receipted@1464|`AnalysisRoot`|FU editAnalysis mergeAnalysisNodes|graph·undoable·call|analysis.ts|
-|analysis.readState|查|read|无|5286|desktopCall.ts:2310|once@1417|`AnalysisReadState`|FR readAnalysisState|unit·read·call|runReads.ts|
-|analysis.restore|写|undoable|选|5316|desktopCall.ts:2364|receipted@1446|`AnalysisRoot`|FU editAnalysis restoreAnalysis|graph·undoable·call|analysis.ts|
-|analysis.segmentMorphemes|写|undoable|选|5297|desktopCall.ts:2339|receipted@1429|`UnitMorpheme[]`|FU editAnalysis segmentUnitMorphemes|graph·undoable·call|analysis.ts|
-|analysis.segmentWords|写|undoable|选|5292|desktopCall.ts:2324|receipted@1423|`UnitWord[]`|FU editAnalysis segmentUnitWords|graph·undoable·call|analysis.ts|
-|analysis.split|写|undoable|选|5321|desktopCall.ts:2370|receipted@1455|`AnalysisRoot`|FU editAnalysis splitAnalysisNode|graph·undoable·call|analysis.ts|
-|analysis.submit|候|preserve|无|5307|desktopCall.ts:2354|once@1438|`AnalysisCandidateRecord`|FP submitAnalysis|suggestion·preserve·call|runs.ts|
-|assets.cancelImport|宿|read|无|3141|desktopCall.ts:702|once@585|`{ cancelled: true }`|BX cancelAssetCandidate assetScope|staged·read·call|assets.ts|
-|assets.candidate|宿|read|无|3137|desktopCall.ts:698|once@583|`AssetCandidateView`|BR describeAssetCandidate assetScope|duplicate·read·call|assets.ts|
-|assets.catalog|查|read|无|3163|desktopCall.ts:724|once@593|`AssetCatalogItem[]`|BR readAssetCatalog|linked·read·call|assets.ts|
-|assets.delete|写|undoable|必|3072|desktopCall.ts:644|receipted@545|`AssetSnapshot`|BU changeAssetLifecycle|recycle·undoable·call|links.ts|
-|assets.get|查|read|无|3145|desktopCall.ts:706|once@587|`AssetSnapshot & Pick<AssetCatalogItem, 'sensitivity'>`|BR readProjectAssetDetails|linked·read·call|assets.ts|
-|assets.import|宿|undoable|必|3133|desktopCall.ts:694|receipted@581|`AssetSnapshot`|BU importProjectAsset assetScope|standalone·undoable·call / capture-language·undoable·call / new-linked·undoable·call / reuse-linked·undoable·call / preset·undoable·call / file·undoable·call|links.ts,naming.ts|
-|assets.inspect|宿|read|无|3088|desktopCall.ts:657|once@558|`AssetContentInfo`|BX inspectAssetContent|ready·read·call|assets.ts|
-|assets.link|写|undoable|必|3179|desktopCall.ts:736|receipted@605|`AssetSnapshot`|BU linkProjectAsset|second·undoable·call|links.ts|
-|assets.linkPatch|写|undoable|必|3183|desktopCall.ts:740|receipted@610|`AssetSnapshot`|BU patchProjectAssetLink|purpose·undoable·call|links.ts|
-|assets.list|查|read|无|3171|desktopCall.ts:728|once@595|`ProjectAssetRow[]`|BR listProjectAssets|deleted·read·call|assets.ts|
-|assets.manuscriptAttachments|查|read|无|3158|desktopCall.ts:718|once@589|`ReturnType<typeof readManuscriptAttachments>`|BR readManuscriptAttachments|linked·read·call|assets.ts|
-|assets.patch|写|undoable|必|3175|desktopCall.ts:732|receipted@600|`AssetSnapshot`|BU patchProjectAsset|shared·undoable·call / languages·undoable·call / roster·undoable·call|test.ts,assets.ts,participants.ts|
-|assets.preview|宿|read|无|3092|desktopCall.ts:661|once@560|`Awaited<ReturnType<typeof previewProjectAsset>>`|BX previewProjectAsset assetScope|grant·read·call|assets.ts|
-|assets.previewDelete|查|read|无|3067|desktopCall.ts:638|once@540|`ReturnType<typeof previewAssetDeletion>`|BR previewAssetDeletion|linked·read·call|assets.ts|
-|assets.previewPurge|查|read|无|3059|desktopCall.ts:630|once@533|`ReturnType<typeof previewAssetPurge>`|BR previewAssetPurge|deleted·read·call|assets.ts|
-|assets.purge|险|history|必|3063|desktopCall.ts:634|receipted@538|`AssetPurgeResult`|BH! purgeProjectAsset|manual·history·call|cleanup.ts|
-|assets.reconnect|宿|preserve|必|3101|desktopCall.ts:671|receipted@567|`{ assetId: string; status: 'ready' }`|BU reconnectProjectAsset assetScope|identical·preserve·call|repairs.ts|
-|assets.releasePreview|宿|read|无|3097|desktopCall.ts:665|once@562|`{ released: true }`|BX releaseAssetPreview assetScope|revoke·read·call|assets.ts|
-|assets.reminder|内|preserve|必|3080|desktopCall.ts:652|receipted@555|`AssetSnapshot`|BP showAssetReminder|acknowledge·preserve·call|repairs.ts|
-|assets.reminders|内|read|无|3084|desktopCall.ts:656|once@556|`ProjectAssetRow[]`|BR listAssetReminders|due·read·call|assets.ts|
-|assets.restore|写|undoable|必|3076|desktopCall.ts:648|receipted@550|`AssetSnapshot`|BU changeAssetLifecycle|recycle·undoable·call|links.ts|
-|assets.targets|查|read|无|3150|desktopCall.ts:710|once@529|`ReturnType<typeof searchAssetTargets>`|BR searchAssetTargets|manuscripts·read·call|assets.ts|
-|assets.unlink|写|undoable|必|3187|desktopCall.ts:744|receipted@615|`AssetSnapshot`|BU unlinkProjectAsset|shared·undoable·call|links.ts|
-|assets.uses|查|read|无|3154|desktopCall.ts:714|once@531|`ReturnType<typeof readAssetUses>`|BR readAssetUses|linked·read·call|assets.ts|
-|attachments.finishCleanup|内|preserve|无|4959|desktopCall.ts:1921|once@1537|`AttachmentCleanup`|BP! finishAttachmentCleanup|queued·preserve·call|cleanup.ts|
-|attachments.list|查|read|无|4951|desktopCall.ts:1913|once@1533|`AttachmentLinkView[]`|BR listAttachmentLinks|lexeme·read·call|assets.ts|
-|attachments.publish|宿|undoable|必|4918|desktopCall.ts:1903|receipted@1548|`AttachmentPublication`|BU publishAttachment|lexeme·undoable·call|links.ts|
-|attachments.read|宿|read|无|4955|desktopCall.ts:1917|once@1535|`AttachmentBytes`|BR readAttachmentLink|bytes·read·call|assets.ts|
-|attachments.removeLink|写|undoable|必|4922|desktopCall.ts:1907|receipted@1553|`AttachmentLinkRemoval`|BU removeAttachmentLink|last·undoable·call|links.ts|
-|bibliography.patch|写|undoable|必|5263|desktopCall.ts:2289|见 P0 归并证据|`BibliographyReading`|FU editProjectRecord patchBibliography|project·undoable·call|records.ts|
-|bibliography.redeliver|内|preserve|必|5267|desktopCall.ts:2295|见 P0 归并证据|`BibliographyReading`|FP redeliverBibliography|pending·preserve·call|delivery.ts|
-|bridges.create|写|undoable|选|4282|desktopCall.ts:1050|receipted@1250|`ProjectBridge`|EU editCatalog createBridge|new·undoable·call|catalog.ts|
-|bridges.get|查|read|无|4289|desktopCall.ts:1056|once@1251|`ProjectBridge &#124; null`|ER getBridge|existing·read·call|catalog.ts|
-|bridges.list|查|read|无|4292|desktopCall.ts:1060|once@1266|`ProjectBridge[]`|ER listBridges|project·read·call|catalog.ts|
-|bridges.update|写|undoable|选|4296|desktopCall.ts:1063|receipted@1268|`ProjectBridge`|EU editCatalog updateBridge|rules·undoable·call|catalog.ts|
-|catalog.ensureProjectDefinition|写|undoable|选|4175|desktopCall.ts:1002|receipted@1245|`ProjectLanguage`|EU editCatalog ensureProjectLanguage|new·undoable·call|catalog.ts|
-|catalog.getLanguage|查|read|无|4198|desktopCall.ts:1011|once@1246|`ProjectLanguage &#124; null`|ER getProjectLanguage|existing·read·call / tile·read·distribution-tile / search·read·distribution-search / reverse·read·distribution-reverse|catalog.ts|
-|catalog.listLanguages|查|read|无|4201|desktopCall.ts:1015|once@1252|`ProjectLanguage[]`|ER listProjectLanguages|project·read·call|catalog.ts|
-|catalog.updateLanguage|写|undoable|选|4208|desktopCall.ts:1018|receipted@1258|`ProjectLanguage`|EU editCatalog updateProjectLanguage|bound·undoable·call / place·undoable·call / observation·undoable·call / extensions·undoable·call|catalog.ts|
-|conversations.create|写|undoable|选|5213|desktopCall.ts:2243|receipted@1470|`Conversation`|FU editProjectRecord createConversation|project·undoable·call|records.ts|
-|conversations.list|查|read|无|5218|desktopCall.ts:2252|once@1474|`Conversation[]`|FR listConversations|project·read·call|runReads.ts|
-|conversations.patch|写|undoable|必|5222|desktopCall.ts:2255|once@1486|`ConversationReading`|FU editProjectRecord patchConversation|project·undoable·call|records.ts|
-|conversations.redeliver|内|preserve|必|5226|desktopCall.ts:2261|见 P0 归并证据|`ConversationReading`|FP redeliverConversation|pending·preserve·call|delivery.ts|
-|corpus.query|查|read|无|4540|desktopCall.ts:1351|once@897|`CorpusQueryPage`|ER queryCorpus|text·read·call|lexicon.ts|
-|customFields.addOption|写|undoable|无|4974|desktopCall.ts:1956|receipted@1199|`CustomFieldDefinition`|EU editFieldDefinition|select·undoable·call|fields.ts|
-|customFields.createDefinition|写|undoable|无|4966|desktopCall.ts:1930|receipted@1195|`CustomFieldDefinition`|EU editFieldDefinition|new·undoable·call|fields.ts|
-|customFields.importDefinition|写|undoable|无|4985|desktopCall.ts:1975|receipted@1203|`CustomFieldDefinition`|EU editFieldDefinition|create·undoable·call|fields.ts|
-|customFields.listDefinitions|查|read|无|5042|desktopCall.ts:2043|once@1227|`CustomFieldDefinition[]`|ER listDefinitions|stored·read·call|fields.ts|
-|customFields.locateValues|查|read|无|5049|desktopCall.ts:2046|once@1230|`CustomFieldLocation[]`|ER locateCustomFieldValues|shared·read·call|fields.ts|
-|customFields.migrateDefinition|险|undoable|无|5058|desktopCall.ts:2058|receipted@1236|`CustomFieldDefinition`|EU editFieldDefinition|twoManuscripts·undoable·call|fields.ts|
-|customFields.missingFields|查|read|无|5024|desktopCall.ts:2031|once@1219|`string[]`|ER missingFields|required·read·call|fields.ts|
-|customFields.missingUnitFields|查|read|无|5001|desktopCall.ts:2007|once@1211|`string[]`|ER missingUnitFields|required·read·call|fields.ts|
-|customFields.previewMigration|查|read|无|5053|desktopCall.ts:2052|once@1232|`CustomFieldMigrationPreview`|ER previewMigration|shared·read·call|fields.ts|
-|customFields.previewPurge|查|read|无|5065|desktopCall.ts:2071|once@1238|`CustomFieldPurgePreview`|ER previewPurge|shared·read·call|fields.ts|
-|customFields.previewUnitValue|查|read|无|4989|desktopCall.ts:1988|once@1205|`CustomFieldPreview`|ER previewUnitValue|unit·read·call|fields.ts|
-|customFields.previewValue|查|read|无|5005|desktopCall.ts:2013|once@1213|`CustomFieldHostPreview`|ER previewFieldValue|manuscript·read·call|fields.ts|
-|customFields.purgeDefinition|险|history|无|5069|desktopCall.ts:2077|once@1240|`void`|EU! purgeDefinition|confirmed·history·call|fields.ts|
-|customFields.removeUnitValue|写|undoable|无|4997|desktopCall.ts:2000|receipted@1209|`void`|EU editFieldValue|unit·undoable·call|fields.ts|
-|customFields.removeValue|写|undoable|无|5021|desktopCall.ts:2025|receipted@1217|`void`|EU editFieldValue|manuscript·undoable·call|fields.ts|
-|customFields.searchReferences|查|read|无|5038|desktopCall.ts:2037|once@1225|`CustomReferencePage`|ER searchCustomReferences|paged·read·call|fields.ts|
-|customFields.setUnitValue|写|undoable|无|4993|desktopCall.ts:1994|receipted@1207|`CustomFieldUnitValue`|EU editFieldValue|unit·undoable·call|fields.ts|
-|customFields.setValue|写|undoable|无|5009|desktopCall.ts:2019|receipted@1215|`CustomFieldHostValue`|EU editFieldValue|manuscript·undoable·call|fields.ts|
-|customFields.updateDefinition|写|undoable|无|4970|desktopCall.ts:1943|receipted@1197|`CustomFieldDefinition`|EU editFieldDefinition|rename·undoable·call|fields.ts|
-|customFields.updateOptionLabel|写|undoable|无|4978|desktopCall.ts:1962|receipted@1201|`CustomFieldDefinition`|EU editFieldDefinition|select·undoable·call|fields.ts|
-|deletion.listDue|内|read|无|4911|desktopCall.ts:1900|once@811|`DueDeletionReminder[]`|DR listDueDeletionReminders|week·read·call|media.ts|
-|exchange.exportJym|并|read|无|5368|exchangeCommands.ts:100|once@783|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym|project·read·call|exchange.ts|
-|exchange.exportJyt|并|read|无|5362|exchangeCommands.ts:90|once@781|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt|project·read·call|exchange.ts|
-|exchange.exportManuscript|宿|read|无|5374|exchangeCommands.ts:110|once@785|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopManuscriptJyt|single·read·call|exchange.ts|
-|exchange.importFile|宿|undoable|选|5358|exchangeCommands.ts:39|receipted@759|`ImportResult`|DU withEditReceipt confirmForeignSource consumeExchangePath Error captureImportObjects importForeignFile|annotation·undoable·call / lift·undoable·call / sourceOnly·undoable·call|exchange.ts|
-|exchange.previewImport|宿|read|无|5331|exchangeCommands.ts:25|once@746|`import('./annotationParticipants').ImportPreview`|DR previewForeignFile previewExchangePath|participants·read·call|exchange.ts|
-|exchange.releaseImport|宿|read|无|5344|exchangeCommands.ts:120|once@761|`{ released: true }`|DX releaseExchangePath|roles·read·call|exchange.ts|
-|fieldwork.batch|写|undoable|必|5090|desktopCall.ts:2103|receipted@1278|`BatchResult`|EU editFieldworkBatch|asset·undoable·call / manuscript·undoable·call / capture·undoable·call|fieldwork.ts|
-|fieldwork.read|查|read|无|5085|desktopCall.ts:2099|once@1276|`BatchRead`|ER readFieldworkBatch|selection·read·call|fieldwork.ts|
-|history.drop|会|history|无|3237|desktopCall.ts:797|once@674|`boolean`|AH dropHistory desktopSessionEpoch|undo·history·call|controls.ts|
-|history.jump|会|history|必|3232|desktopCall.ts:793|receipted@666|`ReturnType<typeof jumpHistory>`|AH jumpHistory desktopSessionEpoch|multiple·history·call|controls.ts|
-|history.readSummary|会|read|无|3224|desktopCall.ts:789|once@651|`ReturnType<typeof readHistorySummary>`|AR readHistorySummary desktopSessionEpoch|shared·read·call / inspect·read·inspect-project-close / release·read·close-project-session|queries.ts|
-|history.redo|会|history|必|3253|desktopCall.ts:805|receipted@678|`ReturnType<typeof replaySessionHistory>`|AH replaySessionHistory|redo·history·call|controls.ts|
-|history.state|会|read|无|3217|desktopCall.ts:785|once@653|`ReturnType<typeof historyState>`|AR readSessionHistory|shared·read·call|queries.ts|
-|history.undo|会|history|必|3248|desktopCall.ts:801|receipted@676|`ReturnType<typeof replaySessionHistory>`|AH replaySessionHistory|undo·history·call|controls.ts|
-|imports.reconcile|宿|read|无|4577|desktopCall.ts:1454|once@412, once@476|`ImportTicket &#124; ImportOutcome &#124; null`|AR inspectImportTicket prepareImportTicket assetScope|receipt·read·call|queries.ts|
-|layers.clearHosts|写|undoable|选|3373|desktopCall.ts:932|receipted@850|`{ layerId: string }`|CU layerEditReceipt clearLayerHosts|legacy·undoable·call|layers.ts|
-|layers.clearLaneLocks|会|undoable|选|5208|desktopCall.ts:2234|receipted@1334|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CU layerEditReceipt clearLaneLocks|partial·undoable·call|layers.ts|
-|layers.conversionOptions|查|read|无|3307|desktopCall.ts:853|once@708|`import('../../types/orthographyConversion').ConversionOptions`|CR conversionOptions|source·read·call|conversion.ts|
-|layers.convert|写|undoable|必|3337|desktopCall.ts:867|once@719|`import('../../types/orthographyConversion').ConversionResult`|CU withEditReceipt captureLayerChange generateConversion rememberSessionEdit|shared·undoable·call|conversion.ts|
-|layers.create|写|undoable|选|3357|desktopCall.ts:901|receipted@736|`Layer`|CU withEditReceipt recordLayerChange createLayer|root·undoable·call|layers.ts|
-|layers.delete|写|undoable|选|3398|desktopCall.ts:966|receipted@876|`{ id: string }`|CU withEditReceipt purgeDeletedLayer historyHoldsIds manuscriptScope layerEditReceipt deleteLayer|soft·undoable·call / migrate·undoable·call / purge·preserve·call|layers.ts|
-|layers.list|查|read|无|3361|desktopCall.ts:914|once@827|`Layer[]`|CR listLayers|order·read·call|layerQueries.ts|
-|layers.listDeleted|查|read|无|3402|desktopCall.ts:993|once@877|`DeletedLayer[]`|CR listDeletedLayers|soft·read·call|layerQueries.ts|
-|layers.listLaneLocks|会|read|无|5198|desktopCall.ts:2219|once@1328|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CR listManuscriptLaneLocks|speaker·read·call|layerQueries.ts|
-|layers.listLanguageMembers|查|read|无|3276|desktopCall.ts:819|src/pages/useDesktopTextLanguages.tsx:113|`LayerMetadataView['members']`|CR readLayerLanguageMembers|default·read·call|layerQueries.ts|
-|layers.listLinks|查|read|无|3364|desktopCall.ts:918|once@829|`LayerLink[]`|CR listLayerLinks|preferred·read·call|layerQueries.ts|
-|layers.metadata.get|查|read|无|3283|desktopCall.ts:825|src/pages/useDesktopLayerMetadata.tsx:58|`LayerMetadataView`|CR readLayerMetadata|hosts·read·call|layerQueries.ts|
-|layers.metadata.preview|查|read|无|3287|desktopCall.ts:829|src/pages/useDesktopLayerMetadata.tsx:98|`ReturnType<typeof previewLayerMetadata>`|CR previewLayerMetadata|blocked·read·call|layerQueries.ts|
-|layers.metadata.update|写|undoable|必|3295|desktopCall.ts:835|receipted@1096|`LayerMetadataView`|CU layerManuscript withEditReceipt recordLayerChange updateLayerMetadata|participantLabel·undoable·call|layers.ts|
-|layers.move|写|undoable|选|3394|desktopCall.ts:962|receipted@872|`Layer`|CU layerEditReceipt moveLayer|up·undoable·call|layers.ts|
-|layers.place|写|undoable|选|3378|desktopCall.ts:940|receipted@854|`{ layerId: string }`|CU layerEditReceipt placeLayer|first·undoable·call|layers.ts|
-|layers.previewConversion|查|read|无|3315|desktopCall.ts:857|once@714|`import('../../types/orthographyConversion').ConversionPreview`|CR previewConversion|page·read·call|conversion.ts|
-|layers.previewHosts|查|read|无|3368|desktopCall.ts:922|once@838|`LayerHostsPreview`|CR previewLayerHosts|replace·read·call|layerQueries.ts|
-|layers.rename|写|undoable|选|3382|desktopCall.ts:948|receipted@856|`Layer`|CU layerEditReceipt renameLayer|title·undoable·call|layers.ts|
-|layers.replaceLaneLocks|会|undoable|选|5203|desktopCall.ts:2225|receipted@1332|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CU layerEditReceipt replaceLaneLocks|swap·undoable·call|layers.ts|
-|layers.restore|写|undoable|选|3406|desktopCall.ts:996|receipted@879|`Layer`|CU layerEditReceipt restoreLayer|soft·undoable·call|layers.ts|
-|layers.setHeight|会|undoable|选|3386|desktopCall.ts:952|receipted@858|`Layer`|CU layerEditReceipt setLayerHeight|taller·undoable·call|layers.ts|
-|layers.setHosts|写|undoable|选|3369|desktopCall.ts:926|receipted@848|`LayerLink[]`|CU layerEditReceipt setLayerHosts|replace·undoable·call|layers.ts|
-|layers.setStyle|会|undoable|选|3390|desktopCall.ts:958|receipted@870|`Layer`|CU layerEditReceipt setLayerStyle|font·undoable·call|layers.ts|
-|lexicon.clearTokenLink|写|undoable|选|4358|desktopCall.ts:1113|receipted@1357|`TokenLexemeLink[]`|EU editLexicon clearTokenLexemeLink|existing·undoable·call|lexicon.ts|
-|lexicon.createLinkedEntry|写|undoable|选|4366|desktopCall.ts:1122|receipted@1355|`TokenLexemeLink`|EU editLexicon createLinkedLexeme|combined·undoable·call|lexicon.ts|
-|lexicon.getEntry|查|read|无|4313|desktopCall.ts:1075|once@1338|`ProjectLexeme &#124; null`|ER getLexemeEntry|entry·read·call|lexicon.ts|
-|lexicon.linkSense|写|undoable|选|4316|desktopCall.ts:1079|receipted@1340|`ProjectLexemeLink`|EU editLexicon linkSense|token·undoable·call|lexicon.ts|
-|lexicon.listLinkCandidates|查|read|无|4330|desktopCall.ts:1091|once@1343|`LexemeLinkCandidate[]`|ER listLexemeLinkCandidates|entry·read·call|lexicon.ts|
-|lexicon.listTokenLinks|查|read|无|4341|desktopCall.ts:1098|once@1347|`TokenLexemeLink[]`|ER listTokenLexemeLinks|token·read·call|lexicon.ts|
-|lexicon.matchLink|查|read|无|4337|desktopCall.ts:1094|once@1345|`LexemeLinkCandidate`|ER matchLexemeLinkQuery|folded·read·call|lexicon.ts|
-|lexicon.removeSense|写|undoable|选|4321|desktopCall.ts:1085|receipted@1342|`ProjectLexeme`|EU editLexicon removeSense|free·undoable·call|lexicon.ts|
-|lexicon.replaceTokenLink|写|undoable|选|4345|desktopCall.ts:1104|receipted@1351|`TokenLexemeLink`|EU editLexicon replaceTokenLexemeLink|existing·undoable·call|lexicon.ts|
-|lexicon.saveEntry|写|undoable|选|4309|desktopCall.ts:1069|receipted@1337|`ProjectLexeme`|EU editLexicon saveLexemeEntry|new·undoable·call / linked·undoable·call|lexicon.ts|
-|manuscripts.attachMedia|宿|undoable|选|3978|desktopCall.ts:2849|receipted@1077|`Manuscript`|DU withEditReceipt manuscriptSource attachManuscriptMedia rememberSessionEdit|replacement·undoable·call|manuscripts.ts|
-|manuscripts.attachMediaPreview|查|read|无|3966|desktopCall.ts:2843|once@1005|`ReturnType<typeof previewAttachMedia>`|DR previewAttachMedia|replacement·read·call|manuscripts.ts|
-|manuscripts.beginSourceAlignment|写|undoable|必|4025|desktopCall.ts:2910|receipted@1016|`SourceAlignment`|DU withEditReceipt beginSourceAlignment rememberSessionEdit|timed·undoable·call|alignment.ts|
-|manuscripts.cancelSourceAlignment|会|history|必|4064|desktopCall.ts:2958|receipted@1031|`Manuscript`|DH withEditReceipt cancelSourceAlignment dropSourceAlignmentFrames retargetGeneration|pending·history·call|alignment.ts|
-|manuscripts.completeSourceAlignment|险|undoable|必|4097|desktopCall.ts:2988|receipted@1061|`Manuscript & { backup: SourceAlignmentBackupResult }`|DU withEditReceipt completeSourceAlignment dropSourceAlignmentFrames rememberSessionEdit|offset·undoable·call|alignment.ts|
-|manuscripts.create|写|undoable|选|3884|desktopCall.ts:2800|receipted@706|`Manuscript`|DU withEditReceipt rememberCreatedManuscript createManuscript|media·undoable·call|creations.ts|
-|manuscripts.createConfigured|写|undoable|选|3871|desktopCall.ts:2761|receipted@687|`ConfiguredManuscriptResult`|DU createConfiguredManuscript rememberCreatedManuscript|roles·undoable·call / named·undoable·call|creations.ts|
-|manuscripts.createText|写|undoable|选|3876|desktopCall.ts:2778|receipted@704|`Manuscript`|DU withEditReceipt rememberCreatedManuscript createManuscript|empty·undoable·call|creations.ts|
-|manuscripts.delete|写|undoable|选|3913|desktopCall.ts:2819|receipted@796|`Manuscript`|DU changeManuscriptLifecycle deleteManuscript|retained·undoable·call|manuscripts.ts|
-|manuscripts.detachMedia|宿|undoable|选|4012|desktopCall.ts:2882|receipted@1088|`Manuscript`|DU withEditReceipt detachManuscriptMedia rememberSessionEdit|timed·undoable·call|manuscripts.ts|
-|manuscripts.detachMediaPreview|查|read|无|4005|desktopCall.ts:2876|once@1079|`DetachMediaPreview`|DR previewDetachMedia|timed·read·call|manuscripts.ts|
-|manuscripts.list|查|read|无|3905|desktopCall.ts:2813|once@742|`Manuscript[]`|DR listManuscripts|active·read·call|manuscripts.ts|
-|manuscripts.listDeleted|查|read|无|3909|desktopCall.ts:2816|once@1500|`Manuscript[]`|DR listDeletedManuscripts|retained·read·call|manuscripts.ts|
-|manuscripts.metadata.get|查|read|无|3208|desktopCall.ts:774|once@638|`MetadataSnapshot`|AR publicMetadata readMetadata|switch·read·call|queries.ts|
-|manuscripts.metadata.update|写|undoable|必|3212|desktopCall.ts:780|receipted@648|`MetadataSnapshot`|AU updateMetadata|title·undoable·call / roster·undoable·call|edits.ts,participants.ts|
-|manuscripts.previewDelete|查|read|无|3932|desktopCall.ts:2825|once@787|`ManuscriptDeletePreview`|DR previewManuscriptDelete|linked·read·call|manuscripts.ts|
-|manuscripts.previewSourceAlignmentCompletion|查|read|无|4077|desktopCall.ts:2981|once@1040|`SourceAlignmentPreview`|DR previewSourceAlignmentCompletion|pending·read·call|alignment.ts|
-|manuscripts.purge|险|history|无|4171|desktopCall.ts:3078|once@1497|`{ id: string }`|DH! purgeSessionManuscript|expired·history·call|manuscripts.ts|
-|manuscripts.readSourceAlignment|查|read|无|4017|desktopCall.ts:2904|once@1011|`ReturnType<typeof readSourceAlignment>`|DR readSourceAlignment|pending·read·call|alignment.ts|
-|manuscripts.restore|写|undoable|选|3939|desktopCall.ts:2831|receipted@1503|`Manuscript`|DU changeManuscriptLifecycle restoreManuscript|retained·undoable·call|manuscripts.ts|
-|manuscripts.retime|写|undoable|选|3953|desktopCall.ts:3055|receipted@817|`{ count: number }`|DU withEditReceipt retimeManuscript rememberSessionEdit|timed·undoable·call|manuscripts.ts|
-|manuscripts.saveSourceAlignment|宿|undoable|必|4038|desktopCall.ts:2932|receipted@1026|`SourceAlignment`|DU withEditReceipt saveSourceAlignmentOffset reviseSourceAlignmentFrame rememberSessionEdit|offset·undoable·call|alignment.ts|
-|manuscripts.showReminder|内|preserve|无|3946|desktopCall.ts:2837|once@813|`DeletionReminder`|DP showDeletionReminder|first·preserve·call|media.ts|
-|material.options|查|read|无|5095|desktopCall.ts:2113|once@1293|`MaterialOptions`|CR materialOptions|source·read·call|participants.ts|
-|materialTerms.remove|写|undoable|必|5111|desktopCall.ts:2107|receipted@1290|`{ id: string }`|EU removeMaterialTerm|unused·undoable·call|catalog.ts|
-|media.create|宿|undoable|选|3694|desktopCall.ts:2570|receipted@681|`Media`|DU registerWithHistory createMedia|register·undoable·call|media.ts|
-|media.delete|写|undoable|选|3829|desktopCall.ts:2728|见 P0 归并证据|`RecordingDeletion`|DU changeMediaLifecycle deleteRecording|linked·undoable·call|media.ts|
-|media.finishCleanup|内|preserve|必|3684|desktopCall.ts:2561|once@1499|`MediaCleanup`|BP! finishMediaCleanup|expired·preserve·call|cleanup.ts|
-|media.list|查|read|无|3863|desktopCall.ts:2755|once@1504|`Media[]`|DR listActiveMedia|active·read·call|media.ts|
-|media.listDeleted|查|read|无|3867|desktopCall.ts:2758|once@1501|`DeletedMedia[]`|DR listDeletedMedia|retention·read·call|media.ts|
-|media.previewDelete|查|read|无|3836|desktopCall.ts:2732|见 P0 归并证据|`RecordingDeletePreview`|DR previewRecordingDelete|linked·read·call|media.ts|
-|media.reregister|宿|undoable|选|3844|desktopCall.ts:2740|receipted@1506|`MediaReregistration`|DU registerWithHistory reregisterMedia|created·undoable·call|media.ts|
-|media.restoreRegistered|写|undoable|选|3856|desktopCall.ts:2746|receipted@1508|`{ id: string }`|DU changeMediaLifecycle restoreRegisteredMedia|deleted·undoable·call|media.ts|
-|media.showReminder|内|preserve|无|3840|desktopCall.ts:2736|once@819|`DeletionReminder`|DP showDeletionReminder|first·preserve·call|media.ts|
-|messages.append|写|undoable|选|5233|desktopCall.ts:2267|receipted@1476|`Message`|FU editProjectRecord appendMessage|project·undoable·call|records.ts|
-|messages.clear|写|undoable|选|5248|desktopCall.ts:2279|见 P0 归并证据|`{ conversationId: string; cleared: number }`|FU editProjectRecord clearConversationMessages|project·undoable·call|records.ts|
-|messages.list|查|read|无|5259|desktopCall.ts:2285|once@1478|`Message[]`|FR listMessages|conversation·read·call|runReads.ts|
-|messages.update|写|undoable|选|5237|desktopCall.ts:2273|见 P0 归并证据|`Message`|FU editProjectRecord updateMessageBody|project·undoable·call|records.ts|
-|metadata.languageRemoval|查|read|无|3191|desktopCall.ts:755|once@634|`LanguageRemoval[]`|AR readLanguageRemoval|references·read·call|queries.ts|
-|metadata.languageUses|查|read|无|3039|desktopCall.ts:749|once@621|`MetadataLanguageUse[]`|AR metadataLanguageRemovalUses readMetadata|layer·read·call|queries.ts|
-|modelRuns.abandon|候|preserve|无|4510|desktopCall.ts:1322|once@1512|`ModelRun`|FP abandonPending|task·preserve·call|runs.ts|
-|modelRuns.accept|候|undoable|必|4496|desktopCall.ts:1309|once@1531|`TranscriptionAcceptance`|FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit|new-unit·undoable·call|runs.ts|
-|modelRuns.finish|候|preserve|无|4490|desktopCall.ts:1301|见 P0 归并证据|`ModelRun`|FP finishModelRun|task·preserve·call|runs.ts|
-|modelRuns.get|候|read|无|4529|desktopCall.ts:1341|见 P0 归并证据|`ModelRun &#124; null`|FR getModelRun|running·read·call|runReads.ts|
-|modelRuns.interrupt|候|preserve|无|4514|desktopCall.ts:1326|见 P0 归并证据|`ModelRun[]`|FP interruptUnfinishedRuns|task·preserve·call|runs.ts|
-|modelRuns.listAcceptable|候|read|无|4482|desktopCall.ts:1291|once@1514|`AcceptableRun[]`|FR listAcceptableRuns|finished·read·call|runReads.ts|
-|modelRuns.preview|候|preserve|无|4491|desktopCall.ts:1305|once@1518|`{ pendingCount: number; candidates: PreviewCandidate[] }`|FP previewModelRun|task·preserve·call|runs.ts|
-|modelRuns.readAcceptance|候|read|必|4533|desktopCall.ts:1345|once@1510|`TranscriptionAcceptance &#124; null`|FR readTranscriptionAcceptance|missing·read·call|runReads.ts|
-|modelRuns.start|候|preserve|无|4489|desktopCall.ts:1297|见 P0 归并证据|`ModelRun`|FP startModelRun|running·preserve·call|runs.ts|
-|modelRuns.stopManuscript|候|preserve|无|4521|desktopCall.ts:1329|见 P0 归并证据|`ModelRun[]`|FP stopManuscriptTasks|task·preserve·call|runs.ts|
-|modelRuns.stopRecording|候|preserve|无|4525|desktopCall.ts:1335|见 P0 归并证据|`ModelRun[]`|FP stopRecordingTasks|task·preserve·call|runs.ts|
-|naming.edit|写|undoable|必|3128|desktopCall.ts:690|receipted@576|`NamingPreset &#124; null`|BU editNamingPreset|create·undoable·call / update·undoable·call / delete·undoable·call|naming.ts|
-|naming.list|查|read|无|3105|desktopCall.ts:675|once@568|`NamingPreset[]`|BR listNamingPresets|project·read·call|naming.ts|
-|naming.preview|查|read|无|3123|desktopCall.ts:686|once@574|`ReturnType<typeof previewPresetImport>`|BR previewPresetImport assetScope|single·read·call|naming.ts|
-|naming.previewFile|查|read|无|3118|desktopCall.ts:682|once@572|`ReturnType<typeof previewFileImport>`|BR previewFileImport assetScope|single·read·call|naming.ts|
-|naming.previewManuscript|查|read|无|3113|desktopCall.ts:676|once@570|`ReturnType<typeof previewManuscriptName>`|BR previewManuscriptName|source·read·call|naming.ts|
-|notes.create|写|undoable|选|4414|desktopCall.ts:1148|receipted@1359|`ContentNote`|EU editContentNote createContentNote|project·undoable·call|contentNotes.ts|
-|notes.delete|写|undoable|选|4430|desktopCall.ts:1160|receipted@1368|`{ id: string }`|EU editContentNote deleteContentNote|unit·undoable·call|contentNotes.ts|
-|notes.editUnits|写|undoable|选|4379|desktopCall.ts:1131|receipted@1116|`ContentNote[]`|CU withEditReceipt manuscriptIdOf editUnitNotes rememberSessionEdit|batch·undoable·call / update·undoable·call / delete·undoable·call|notes.ts|
-|notes.list|查|read|无|4437|desktopCall.ts:1166|once@1370|`ContentNote[]`|FR listContentNotes|unit·read·call|runReads.ts|
-|notes.listLexeme|查|read|无|4478|desktopCall.ts:1176|once@1383|`JieyuAnchoredNote[]`|ER listLexemeNotes|sense·read·call|lexicon.ts|
-|notes.saveLexeme|写|undoable|选|4465|desktopCall.ts:1170|receipted@1381|`JieyuAnchoredNote`|EU editLexicon saveLexemeNote|sense·undoable·call|lexicon.ts|
-|notes.update|写|undoable|选|4426|desktopCall.ts:1154|receipted@1367|`ContentNote`|EU editContentNote updateContentNote|unit·undoable·call|contentNotes.ts|
-|orthographies.create|写|undoable|选|4236|desktopCall.ts:1027|receipted@1248|`ProjectOrthography`|EU editCatalog assertProjectDirectoryLanguage createOrthography|new·undoable·call|catalog.ts|
-|orthographies.list|查|read|无|4244|desktopCall.ts:1037|once@1260|`ProjectOrthography[]`|ER listOrthographies|language·read·call|catalog.ts|
-|orthographies.update|写|undoable|选|4251|desktopCall.ts:1041|receipted@1265|`ProjectOrthography`|EU editCatalog updateOrthography|script·undoable·call|catalog.ts|
-|participants.detail|查|read|无|5107|desktopCall.ts:2118|once@1296|`ParticipantDetail`|CR participantDetail|profile·read·call|participants.ts|
-|participants.directory|查|read|无|5100|desktopCall.ts:2117|once@1294|`ParticipantRow[]`|CR participantDirectory|roles·read·call|participants.ts|
-|participants.save|写|undoable|必|5123|desktopCall.ts:2122|receipted@1298|`{ id: string }`|CU withEditReceipt saveParticipant assetScope|localProof·undoable·call / create·undoable·call / edit·undoable·call / clearRoles·undoable·call / delete·undoable·call|participants.ts|
-|points.create|写|undoable|选|4438|desktopCall.ts:1180|receipted@1385|`Point`|CU withEditReceipt createPoint rememberSessionEdit|event·undoable·call|points.ts|
-|points.delete|写|undoable|选|4450|desktopCall.ts:1257|receipted@1390|`{ id: string }`|CU withEditReceipt getPoint deletePoint rememberSessionEdit|event·undoable·call|points.ts|
-|points.get|查|read|无|4460|desktopCall.ts:1283|once@1391|`Point &#124; null`|CR getPoint|identity·read·call|points.ts|
-|points.list|查|read|无|4464|desktopCall.ts:1287|once@1392|`Point[]`|CR listPoints|order·read·call|points.ts|
-|points.move|写|undoable|选|4446|desktopCall.ts:1231|receipted@1389|`Point`|CU withEditReceipt getPoint movePoint rememberSessionEdit|time·undoable·call|points.ts|
-|points.updateLabel|写|undoable|选|4442|desktopCall.ts:1202|receipted@1387|`Point`|CU withEditReceipt getPoint updatePointLabel rememberSessionEdit|label·undoable·call|points.ts|
-|project.get|查|read|无|3268|desktopCall.ts:813|once@743|`ProjectIdentity &#124; null`|AR getProjectIdentity|identity·read·call|queries.ts|
-|project.location|宿|read|无|3272|desktopCall.ts:816|once@622|`string`|AR ctx.folder|folder·read·call|queries.ts|
-|project.metadata.get|查|read|无|3200|desktopCall.ts:764|once@636|`MetadataSnapshot`|AR readMetadata|fields·read·call|queries.ts|
-|project.metadata.update|写|undoable|必|3204|desktopCall.ts:770|receipted@643|`MetadataSnapshot`|AU updateMetadata|membership·undoable·call / detach·undoable·call|edits.ts|
-|project.overview|并|read|无|3259|desktopCall.ts:810|once@744|`ProjectOverview`|AR readProjectOverview|manuscripts·read·call|queries.ts|
-|recordings.attach|宿|undoable|必|3722|desktopCall.ts:2584|src/pages/desktopTranscriptionViewHost.ts:75|`{ fileId: string; audioId: string }`|DU editRecording attachRecording|append·undoable·call|recordings.ts|
-|recordings.createPair|宿|undoable|选|3708|desktopCall.ts:2575|src/pages/useDesktopTranscriptionLayerController.ts:217|`RecordingPair`|DU layerEditReceipt createRecordingPair|voice·undoable·call|recordings.ts|
-|recordings.detach|宿|undoable|选|3735|desktopCall.ts:2594|src/pages/desktopTranscriptionViewHost.ts:76|`{ fileId: string }`|DU editRecording detachRecording finishAttachmentCleanup|first·undoable·call|recordings.ts|
-|recordings.list|查|read|无|3760|desktopCall.ts:2612|src/pages/oralTake.ts:144|`RecordingClipRef[]`|DR listRecordings|attached·read·call|recordings.ts|
-|recordings.listTargets|查|read|无|3764|desktopCall.ts:2616|src/pages/oralControllerApi.ts:454|`TranscriptionTargetList`|DR listTranscriptionTargets|host·read·call|recordings.ts|
-|recordings.planTranscription|查|read|无|3771|desktopCall.ts:2622|src/pages/oralControllerApi.ts:459|`TranscriptionPlan`|DR planTranscription|host·read·call|recordings.ts|
-|recordings.read|宿|read|无|3748|desktopCall.ts:2608|src/pages/DesktopTranscriptionMergeDialog.tsx:458|`{ mimeType: string; bytes: Uint8Array }`|DR readRecording|bytes·read·call|recordings.ts|
-|recordings.transcribe|候|undoable|选|3783|desktopCall.ts:2633|src/pages/oralControllerApi.ts:505|`{ textLayerId: string }`|DU recordingFileId assertTranscriptionWrite readRecording oralTextBaseline listRecordings transcribeWavClip withHistoryTransaction requireDesktopSession withEditReceipt layerManuscript assertSourceAlignmentOperation commitOralTranscript recordTranscriptionUnit commit|create·undoable·call / write·preserve·call|recordings.ts|
-|references.listLinks|查|read|无|5274|desktopCall.ts:2301|once@1228|`LexemeLinkReading[]`|ER readLexemeLinks|token·read·call|lexicon.ts|
-|sources.create|写|undoable|选|5073|desktopCall.ts:2083|receipted@1492|`SourceRecord`|FU editProjectRecord createSource|project·undoable·call|records.ts|
-|sources.patch|写|undoable|必|5077|desktopCall.ts:2089|once@1493|`SourceReading`|FU editProjectRecord patchSource|project·undoable·call|records.ts|
-|sources.redeliver|内|preserve|必|5078|desktopCall.ts:2095|once@1495|`SourceReading`|FP redeliverSource|pending·preserve·call|delivery.ts|
-|speakers.assign|写|undoable|必|5161|desktopCall.ts:2181|receipted@1313|`AssignmentUnit[]`|CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit assignmentResult|pair·undoable·call / recipients·undoable·call|speakers.ts|
-|speakers.clear|写|undoable|必|5194|desktopCall.ts:2200|receipted@1318|`AssignmentUnit[]`|CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit assignmentResult|one·undoable·call|speakers.ts|
-|speakers.create|写|undoable|必|5135|desktopCall.ts:2143|receipted@1270|`Speaker`|CU createDirectorySpeaker|directory·undoable·call|speakers.ts|
-|speakers.createAndAssign|写|undoable|必|5147|desktopCall.ts:2147|receipted@1274|`{ speaker: Speaker; units: AssignmentUnit[] }`|CU resolveAssignedSpeaker withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit assignmentResult|retain·undoable·call|speakers.ts|
-|speakers.list|查|read|无|5155|desktopCall.ts:2177|once@1305|`Speaker[]`|CR listSpeakers|directory·read·call|speakers.ts|
-|speakers.patch|写|undoable|必|5127|desktopCall.ts:2135|once@1335|`SpeakerReading`|CU editDirectorySpeaker|fields·undoable·call|speakers.ts|
-|speakers.redeliver|内|preserve|必|5128|desktopCall.ts:2139|见 P0 归并证据|`SpeakerReading`|FP redeliverSpeaker|pending·preserve·call|delivery.ts|
-|units.assignTime|写|undoable|选|4813|desktopCall.ts:1702|receipted@998|`Unit`|CU withEditReceipt manuscriptIdOf assignUnitTime rememberSessionEdit|untimed·undoable·call|times.ts|
-|units.autoSegment|写|undoable|选|4545|desktopCall.ts:1380|receipted@740|`Unit[]`|CU withEditReceipt createAutoSegments rememberSessionEdit|gaps·undoable·call|times.ts|
-|units.clearAlignment|写|undoable|选|4801|desktopCall.ts:1679|receipted@993|`Unit[]`|CU withEditReceipt manuscriptIdOf clearAlignment rememberSessionEdit|timed·undoable·call|times.ts|
-|units.clearAlignmentPreview|查|read|无|4793|desktopCall.ts:1673|once@988|`ReturnType<typeof clearAlignmentPreview>`|CR clearAlignmentPreview|timed·read·call|previews.ts|
-|units.clearSourceRangeReview|写|undoable|必|4160|desktopCall.ts:3018|receipted@1066|`{ unitId: string; cleared: boolean }`|DU withEditReceipt clearUnitSourceRangeReview rememberSessionEdit|clipped·undoable·call|alignment.ts|
-|units.create|写|undoable|选|4541|desktopCall.ts:1355|receipted@738|`Unit`|CU withEditReceipt manuscriptIdOf createUnit rememberSessionEdit readRemovedUnit|timed·undoable·call|times.ts|
-|units.createUntimed|写|undoable|选|4746|desktopCall.ts:1628|receipted@986|`Unit[]`|CU withEditReceipt createUntimedUnits rememberSessionEdit|batch·undoable·call|times.ts|
-|units.delete|写|undoable|选|4842|desktopCall.ts:1819|receipted@1174|`{ id: string }`|CU withEditReceipt manuscriptIdOf clearUnitTexts rememberSessionEdit removeUnit|tree·undoable·call / spelling·undoable·call|trees.ts|
-|units.deleteMany|写|undoable|选|4854|desktopCall.ts:1850|receipted@1179|`{ ids: string[] }`|CU withEditReceipt manuscriptIdOf clearUnitTexts rememberSessionEdit removeUnits|trees·undoable·call / spelling·undoable·call|trees.ts|
-|units.deleteManyPreview|查|read|无|4834|desktopCall.ts:1810|once@1166|`UnitDeletePreview`|CR previewUnitsDeletion textClearPreview|selection·read·call|previews.ts|
-|units.deletePreview|查|read|无|4827|desktopCall.ts:1801|once@1161|`UnitDeletePreview`|CR previewUnitDeletion textClearPreview|single·read·call|previews.ts|
-|units.discardTextDraft|会|preserve|无|3672|desktopCall.ts:2551|once@947|`null`|AP discardUnitTextDraft dropOralEngine|discard·preserve·call|drafts.ts|
-|units.discardTimeDraft|会|preserve|无|4901|desktopCall.ts:1891|once@1193|`null`|AP discardUnitTimeDraft|edge·preserve·call|drafts.ts|
-|units.dropRedo|会|history|无|4573|desktopCall.ts:1449|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|redo·history·call|controls.ts|
-|units.dropUndo|会|history|无|4569|desktopCall.ts:1444|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|undo·history·call|controls.ts|
-|units.get|查|read|无|4549|desktopCall.ts:1403|once@741|`Unit &#124; null`|AR getUnit|existing·read·call|test.ts|
-|units.inspectEdit|查|read|必|4609|desktopCall.ts:1462|once@388, once@465, once@502, once@519, once@527, once@628, once@660, once@668, once@693, once@725, once@806, once@821, once@974, once@1280, once@1300, once@1326|`EditInspection`|AR check inspectEditReceipt|receipt·read·call|queries.ts|
-|units.inspectTextSave|查|read|必|3647|desktopCall.ts:2497|once@941|`'committed' &#124; 'not-submitted' &#124; 'conflict'`|AR resolveUnitTextContext inspectUnitTextSave textSaveDigest|receipt·read·call|queries.ts|
-|units.language.get|查|read|无|3546|desktopCall.ts:2516|once@920|`TextLanguageState`|AR readTextLanguageState|ranges·read·call|queries.ts|
-|units.language.mark|写|undoable|必|3556|desktopCall.ts:2520|receipted@926|`TextLanguageState`|AU withEditReceipt manuscriptIdOf editTextLanguage rememberSessionEdit|range·undoable·call|edits.ts|
-|units.list|查|read|无|4552|desktopCall.ts:1407|once@883|`Unit[]`|AR listUnits|layer·read·call|queries.ts|
-|units.merge|写|undoable|选|4655|desktopCall.ts:1544|receipted@1144|`Unit`|CU manuscriptIdOf withEditReceipt mergeUnits rememberSessionEdit|pair·undoable·call|trees.ts|
-|units.mergePreview|查|read|无|4674|desktopCall.ts:1540|src/pages/desktopTranscriptionViewHost.ts:53|`{ recipientConflict?: (RecipientSelection & { unitId: string })[]; recordConflicts?: MergeRecordConflict[]; unitIds?: string[]; keepId: string; removeId: string; gapMs: number; noteCount: number; separator: string; baseline: string; earlier: { id: string; unitId: string; layerId: string; fileId: string }[]; later: { id: string; unitId: string; layerId: string; fileId: string }[]; }`|CR mergePreview|adjacent·read·call|previews.ts|
-|units.moveEdge|写|undoable|选|4707|desktopCall.ts:1725|receipted@1153|`Unit`|CU withEditReceipt manuscriptIdOf moveUnitEdge rememberSessionEdit discardUnitTimeDraft|end·undoable·call|times.ts|
-|units.moveSharedBoundary|写|undoable|选|4818|desktopCall.ts:1750|receipted@1157|`{ left: Unit; right: Unit }`|CU withEditReceipt manuscriptIdOf moveSharedBoundary rememberSessionEdit discardUnitTimeDraft|touching·undoable·call|times.ts|
-|units.moveUnit|写|undoable|选|4823|desktopCall.ts:1776|receipted@1159|`Unit`|CU withEditReceipt manuscriptIdOf moveUnitSpan rememberSessionEdit discardUnitTimeDraft timedDescendants|span·undoable·call|times.ts|
-|units.prepareTextEdit|会|preserve|无|3595|desktopCall.ts:2537|once@928|`UnitTextBasis`|AP prepareUnitTextEdit|empty·preserve·call|drafts.ts|
-|units.previewFrameEdges|查|read|无|4696|desktopCall.ts:1721|once@1148|`{ start: boolean; end: boolean }`|CR previewUnitFrameEdges|inside·read·call|previews.ts|
-|units.previewViewEdit|查|read|无|4614|desktopCall.ts:1491|once@901|`UnitViewGuard`|AR isDesktopOperation prepareUnitViewEdit|restricted·read·call|queries.ts|
-|units.putTextDraft|会|preserve|无|3621|desktopCall.ts:2547|once@945|`UnitTextDraft &#124; null`|AP putUnitTextDraft|pending·preserve·call|drafts.ts|
-|units.putTimeDraft|会|preserve|无|4883|desktopCall.ts:1887|once@1191|`{ unitId: string; edge: 'start' &#124; 'end'; rawInput: string; baseMs: number; issue: string &#124; null; updatedAt: string; }`|AP putUnitTimeDraft|pending·preserve·call|drafts.ts|
-|units.readTextDraft|会|read|无|3608|desktopCall.ts:2543|once@930|`UnitTextDraft &#124; null`|AR readUnitTextDraft|draft·read·call|queries.ts|
-|units.readTimeDraft|会|read|无|4866|desktopCall.ts:1883|once@1181|`{ unitId: string; edge: 'start' &#124; 'end'; rawInput: string; baseMs: number; issue: string &#124; null; updatedAt: string; currentMs: number &#124; null; conflict: boolean; }[]`|AR readUnitTimeDrafts|draft·read·call|queries.ts|
-|units.record.get|查|read|无|3426|desktopCall.ts:2383|src/pages/useDesktopUnitRecord.tsx:58|`UnitRecord`|AR readUnitRecord|grammar·read·call|queries.ts|
-|units.record.update|写|undoable|必|3437|desktopCall.ts:2387|receipted@1118|`UnitRecord`|AU withEditReceipt manuscriptIdOf updateUnitRecord rememberSessionEdit|grammar·undoable·call|edits.ts|
-|units.redo|会|history|选|4564|desktopCall.ts:1429|receipted@952|`Unit &#124; Unit[] &#124; Point &#124; Point[] &#124; MetadataSnapshot[] &#124; { stale: HistoryDropRequest }`|AH sessionEditManuscript withEditReceipt redoSessionEdit|redo·history·call|controls.ts|
-|units.reorder|旧|read|选|4779|desktopCall.ts:1655|src/desktop/transcriptionViewMethods.ts:21|`Unit[]`|CL withEditReceipt manuscriptIdOf|receipt·read·call|trees.ts|
-|units.saveAndNext|写|undoable|选|4712|desktopCall.ts:1602|receipted@980|`Unit[]`|CU withEditReceipt manuscriptIdOf saveAndCreateNext rememberSessionEdit|enter·undoable·call|times.ts|
-|units.setCertainty|写|undoable|选|3456|desktopCall.ts:2426|receipted@1126|`Unit[]`|AU withEditReceipt manuscriptIdOf setUnitCertainty rememberSessionEdit|manual·undoable·call|edits.ts|
-|units.setManySkipProcessing|写|undoable|选|3483|desktopCall.ts:2444|receipted@905|`Unit[]`|AU withEditReceipt manuscriptIdOf setUnitsProcessing rememberSessionEdit|mixed·undoable·call|edits.ts|
-|units.setSkipProcessing|写|undoable|选|3441|desktopCall.ts:2405|receipted@903|`Unit`|AU withEditReceipt manuscriptIdOf setUnitsProcessing rememberSessionEdit|independent·undoable·call|test.ts|
-|units.split|写|undoable|选|4636|desktopCall.ts:1508|receipted@1114|`{ left: Unit; right: Unit; recordingCount: number }`|CU manuscriptIdOf withEditReceipt splitUnit rememberSessionEdit|cut·undoable·call / direct·undoable·call|trees.ts|
-|units.splitPreview|查|read|无|4626|desktopCall.ts:1504|src/pages/desktopTranscriptionViewHost.ts:56|`SplitTextPreview`|CR splitTextPreview|body·read·call|previews.ts|
-|units.undo|会|history|选|4559|desktopCall.ts:1414|receipted@950|`Unit &#124; Unit[] &#124; Point &#124; Point[] &#124; MetadataSnapshot[] &#124; { stale: HistoryDropRequest }`|AH sessionEditManuscript withEditReceipt undoSessionEdit|undo·history·call|controls.ts|
-|units.undoText|会|history|无|4555|desktopCall.ts:1411|once@948|`Unit &#124; Unit[]`|AH undoSessionEdit|undo·history·call|controls.ts|
-|units.untimedInsertPreview|查|read|无|4729|desktopCall.ts:1622|once@984|`ReturnType<typeof untimedInsertPreview>`|CR untimedInsertPreview|after·read·call|previews.ts|
-|units.updateBoundary|写|undoable|无|4691|desktopCall.ts:1572|once@1146|`{ left: Unit; right: Unit }`|CU readStoredUnit updateBoundary rememberSessionEdit manuscriptIdOf|legacy·undoable·call|times.ts|
-|units.updateText|写|replace-on-success|选|3500|desktopCall.ts:2465|once@918|`Unit`|AT readUnitTextDraft peekOralEngine oralProvenanceJson updateUnitText dropOralEngine rememberSessionEdit|grouped·replace-on-success·call|test.ts|
+|analysis.accept|候|undoable|选|5331|desktopCall.ts:2358|receipted@1442|`AnalysisAcceptResult`|FU editAnalysis acceptAnalysis|graph·undoable·call|analysis.ts|
+|analysis.apply|写|undoable|选|5301|desktopCall.ts:2304|receipted@1404|`AnalysisApplyResult`|FU editAnalysis applyAnalysis|graph·undoable·call|analysis.ts|
+|analysis.import|写|undoable|选|5322|desktopCall.ts:2348|receipted@1415|`AnalysisImportResult`|FU editAnalysis importAnalysis|graph·undoable·call|analysis.ts|
+|analysis.listCandidates|查|read|无|5307|desktopCall.ts:2314|once@1419|`AnalysisCandidateRecord[]`|FR listAnalysisCandidates|empty·read·call|runReads.ts|
+|analysis.listMorphemes|查|read|无|5316|desktopCall.ts:2333|once@1425|`UnitMorpheme[]`|FR listUnitMorphemes|tokens·read·call|runReads.ts|
+|analysis.listWords|查|read|无|5311|desktopCall.ts:2320|once@1421|`UnitWord[]`|FR listUnitWords|tokens·read·call|runReads.ts|
+|analysis.merge|写|undoable|选|5346|desktopCall.ts:2376|receipted@1464|`AnalysisRoot`|FU editAnalysis mergeAnalysisNodes|graph·undoable·call|analysis.ts|
+|analysis.readState|查|read|无|5306|desktopCall.ts:2310|once@1417|`AnalysisReadState`|FR readAnalysisState|unit·read·call|runReads.ts|
+|analysis.restore|写|undoable|选|5336|desktopCall.ts:2364|receipted@1446|`AnalysisRoot`|FU editAnalysis restoreAnalysis|graph·undoable·call|analysis.ts|
+|analysis.segmentMorphemes|写|undoable|选|5317|desktopCall.ts:2339|receipted@1429|`UnitMorpheme[]`|FU editAnalysis segmentUnitMorphemes|graph·undoable·call|analysis.ts|
+|analysis.segmentWords|写|undoable|选|5312|desktopCall.ts:2324|receipted@1423|`UnitWord[]`|FU editAnalysis segmentUnitWords|graph·undoable·call|analysis.ts|
+|analysis.split|写|undoable|选|5341|desktopCall.ts:2370|receipted@1455|`AnalysisRoot`|FU editAnalysis splitAnalysisNode|graph·undoable·call|analysis.ts|
+|analysis.submit|候|preserve|无|5327|desktopCall.ts:2354|once@1438|`AnalysisCandidateRecord`|FP submitAnalysis|suggestion·preserve·call|runs.ts|
+|assets.cancelImport|宿|read|无|3150|desktopCall.ts:702|once@585|`{ cancelled: true }`|BX cancelAssetCandidate assetScope|staged·read·call|assets.ts|
+|assets.candidate|宿|read|无|3146|desktopCall.ts:698|once@583|`AssetCandidateView`|BR describeAssetCandidate assetScope|duplicate·read·call|assets.ts|
+|assets.catalog|查|read|无|3172|desktopCall.ts:724|once@593|`AssetCatalogItem[]`|BR readAssetCatalog|linked·read·call|assets.ts|
+|assets.delete|写|undoable|必|3081|desktopCall.ts:644|receipted@545|`AssetSnapshot`|BU changeAssetLifecycle|recycle·undoable·call|links.ts|
+|assets.get|查|read|无|3154|desktopCall.ts:706|once@587|`AssetSnapshot & Pick<AssetCatalogItem, 'sensitivity'>`|BR readProjectAssetDetails|linked·read·call|assets.ts|
+|assets.import|宿|undoable|必|3142|desktopCall.ts:694|receipted@581|`AssetSnapshot`|BU importProjectAsset assetScope|standalone·undoable·call / capture-language·undoable·call / new-linked·undoable·call / reuse-linked·undoable·call / preset·undoable·call / file·undoable·call|links.ts,naming.ts|
+|assets.inspect|宿|read|无|3097|desktopCall.ts:657|once@558|`AssetContentInfo`|BX inspectAssetContent|ready·read·call|assets.ts|
+|assets.link|写|undoable|必|3188|desktopCall.ts:736|receipted@605|`AssetSnapshot`|BU linkProjectAsset|second·undoable·call|links.ts|
+|assets.linkPatch|写|undoable|必|3192|desktopCall.ts:740|receipted@610|`AssetSnapshot`|BU patchProjectAssetLink|purpose·undoable·call|links.ts|
+|assets.list|查|read|无|3180|desktopCall.ts:728|once@595|`ProjectAssetRow[]`|BR listProjectAssets|deleted·read·call|assets.ts|
+|assets.manuscriptAttachments|查|read|无|3167|desktopCall.ts:718|once@589|`ReturnType<typeof readManuscriptAttachments>`|BR readManuscriptAttachments|linked·read·call|assets.ts|
+|assets.patch|写|undoable|必|3184|desktopCall.ts:732|receipted@600|`AssetSnapshot`|BU patchProjectAsset|shared·undoable·call / languages·undoable·call / roster·undoable·call|test.ts,assets.ts,participants.ts|
+|assets.preview|宿|read|无|3101|desktopCall.ts:661|once@560|`Awaited<ReturnType<typeof previewProjectAsset>>`|BX previewProjectAsset assetScope|grant·read·call|assets.ts|
+|assets.previewDelete|查|read|无|3076|desktopCall.ts:638|once@540|`ReturnType<typeof previewAssetDeletion>`|BR previewAssetDeletion|linked·read·call|assets.ts|
+|assets.previewPurge|查|read|无|3068|desktopCall.ts:630|once@533|`ReturnType<typeof previewAssetPurge>`|BR previewAssetPurge|deleted·read·call|assets.ts|
+|assets.purge|险|history|必|3072|desktopCall.ts:634|receipted@538|`AssetPurgeResult`|BH! purgeProjectAsset|manual·history·call|cleanup.ts|
+|assets.reconnect|宿|preserve|必|3110|desktopCall.ts:671|receipted@567|`{ assetId: string; status: 'ready' }`|BU reconnectProjectAsset assetScope|identical·preserve·call|repairs.ts|
+|assets.releasePreview|宿|read|无|3106|desktopCall.ts:665|once@562|`{ released: true }`|BX releaseAssetPreview assetScope|revoke·read·call|assets.ts|
+|assets.reminder|内|preserve|必|3089|desktopCall.ts:652|receipted@555|`AssetSnapshot`|BP showAssetReminder|acknowledge·preserve·call|repairs.ts|
+|assets.reminders|内|read|无|3093|desktopCall.ts:656|once@556|`ProjectAssetRow[]`|BR listAssetReminders|due·read·call|assets.ts|
+|assets.restore|写|undoable|必|3085|desktopCall.ts:648|receipted@550|`AssetSnapshot`|BU changeAssetLifecycle|recycle·undoable·call|links.ts|
+|assets.targets|查|read|无|3159|desktopCall.ts:710|once@529|`ReturnType<typeof searchAssetTargets>`|BR searchAssetTargets|manuscripts·read·call|assets.ts|
+|assets.unlink|写|undoable|必|3196|desktopCall.ts:744|receipted@615|`AssetSnapshot`|BU unlinkProjectAsset|shared·undoable·call|links.ts|
+|assets.uses|查|read|无|3163|desktopCall.ts:714|once@531|`ReturnType<typeof readAssetUses>`|BR readAssetUses|linked·read·call|assets.ts|
+|attachments.finishCleanup|内|preserve|无|4968|desktopCall.ts:1921|once@1537|`AttachmentCleanup`|BP! finishAttachmentCleanup|queued·preserve·call|cleanup.ts|
+|attachments.list|查|read|无|4960|desktopCall.ts:1913|once@1533|`AttachmentLinkView[]`|BR listAttachmentLinks|lexeme·read·call|assets.ts|
+|attachments.publish|宿|undoable|必|4927|desktopCall.ts:1903|receipted@1548|`AttachmentPublication`|BU publishAttachment|lexeme·undoable·call|links.ts|
+|attachments.read|宿|read|无|4964|desktopCall.ts:1917|once@1535|`AttachmentBytes`|BR readAttachmentLink|bytes·read·call|assets.ts|
+|attachments.removeLink|写|undoable|必|4931|desktopCall.ts:1907|receipted@1553|`AttachmentLinkRemoval`|BU removeAttachmentLink|last·undoable·call|links.ts|
+|bibliography.patch|写|undoable|必|5283|desktopCall.ts:2289|见 P0 归并证据|`BibliographyReading`|FU editProjectRecord patchBibliography|project·undoable·call|records.ts|
+|bibliography.redeliver|内|preserve|必|5287|desktopCall.ts:2295|见 P0 归并证据|`BibliographyReading`|FP redeliverBibliography|pending·preserve·call|delivery.ts|
+|bridges.create|写|undoable|选|4291|desktopCall.ts:1050|receipted@1250|`ProjectBridge`|EU editCatalog createBridge|new·undoable·call|catalog.ts|
+|bridges.get|查|read|无|4298|desktopCall.ts:1056|once@1251|`ProjectBridge &#124; null`|ER getBridge|existing·read·call|catalog.ts|
+|bridges.list|查|read|无|4301|desktopCall.ts:1060|once@1266|`ProjectBridge[]`|ER listBridges|project·read·call|catalog.ts|
+|bridges.update|写|undoable|选|4305|desktopCall.ts:1063|receipted@1268|`ProjectBridge`|EU editCatalog updateBridge|rules·undoable·call|catalog.ts|
+|catalog.ensureProjectDefinition|写|undoable|选|4184|desktopCall.ts:1002|receipted@1245|`ProjectLanguage`|EU editCatalog ensureProjectLanguage|new·undoable·call|catalog.ts|
+|catalog.getLanguage|查|read|无|4207|desktopCall.ts:1011|once@1246|`ProjectLanguage &#124; null`|ER getProjectLanguage|existing·read·call / tile·read·distribution-tile / search·read·distribution-search / reverse·read·distribution-reverse|catalog.ts|
+|catalog.listLanguages|查|read|无|4210|desktopCall.ts:1015|once@1252|`ProjectLanguage[]`|ER listProjectLanguages|project·read·call|catalog.ts|
+|catalog.updateLanguage|写|undoable|选|4217|desktopCall.ts:1018|receipted@1258|`ProjectLanguage`|EU editCatalog updateProjectLanguage|bound·undoable·call / place·undoable·call / observation·undoable·call / extensions·undoable·call|catalog.ts|
+|conversations.create|写|undoable|选|5233|desktopCall.ts:2243|receipted@1470|`Conversation`|FU editProjectRecord createConversation|project·undoable·call|records.ts|
+|conversations.list|查|read|无|5238|desktopCall.ts:2252|once@1474|`Conversation[]`|FR listConversations|project·read·call|runReads.ts|
+|conversations.patch|写|undoable|必|5242|desktopCall.ts:2255|once@1486|`ConversationReading`|FU editProjectRecord patchConversation|project·undoable·call|records.ts|
+|conversations.redeliver|内|preserve|必|5246|desktopCall.ts:2261|见 P0 归并证据|`ConversationReading`|FP redeliverConversation|pending·preserve·call|delivery.ts|
+|corpus.query|查|read|无|4549|desktopCall.ts:1351|once@897|`CorpusQueryPage`|ER queryCorpus|text·read·call|lexicon.ts|
+|customFields.addOption|写|undoable|无|4983|desktopCall.ts:1956|receipted@1199|`CustomFieldDefinition`|EU editFieldDefinition|select·undoable·call|fields.ts|
+|customFields.createDefinition|写|undoable|无|4975|desktopCall.ts:1930|receipted@1195|`CustomFieldDefinition`|EU editFieldDefinition|new·undoable·call|fields.ts|
+|customFields.importDefinition|写|undoable|无|4994|desktopCall.ts:1975|receipted@1203|`CustomFieldDefinition`|EU editFieldDefinition|create·undoable·call|fields.ts|
+|customFields.listDefinitions|查|read|无|5051|desktopCall.ts:2043|once@1227|`CustomFieldDefinition[]`|ER listDefinitions|stored·read·call|fields.ts|
+|customFields.locateValues|查|read|无|5058|desktopCall.ts:2046|once@1230|`CustomFieldLocation[]`|ER locateCustomFieldValues|shared·read·call|fields.ts|
+|customFields.migrateDefinition|险|undoable|无|5067|desktopCall.ts:2058|receipted@1236|`CustomFieldDefinition`|EU editFieldDefinition|twoManuscripts·undoable·call|fields.ts|
+|customFields.missingFields|查|read|无|5033|desktopCall.ts:2031|once@1219|`string[]`|ER missingFields|required·read·call|fields.ts|
+|customFields.missingUnitFields|查|read|无|5010|desktopCall.ts:2007|once@1211|`string[]`|ER missingUnitFields|required·read·call|fields.ts|
+|customFields.previewMigration|查|read|无|5062|desktopCall.ts:2052|once@1232|`CustomFieldMigrationPreview`|ER previewMigration|shared·read·call|fields.ts|
+|customFields.previewPurge|查|read|无|5074|desktopCall.ts:2071|once@1238|`CustomFieldPurgePreview`|ER previewPurge|shared·read·call|fields.ts|
+|customFields.previewUnitValue|查|read|无|4998|desktopCall.ts:1988|once@1205|`CustomFieldPreview`|ER previewUnitValue|unit·read·call|fields.ts|
+|customFields.previewValue|查|read|无|5014|desktopCall.ts:2013|once@1213|`CustomFieldHostPreview`|ER previewFieldValue|manuscript·read·call|fields.ts|
+|customFields.purgeDefinition|险|history|无|5078|desktopCall.ts:2077|once@1240|`void`|EU! purgeDefinition|confirmed·history·call|fields.ts|
+|customFields.removeUnitValue|写|undoable|无|5006|desktopCall.ts:2000|receipted@1209|`void`|EU editFieldValue|unit·undoable·call|fields.ts|
+|customFields.removeValue|写|undoable|无|5030|desktopCall.ts:2025|receipted@1217|`void`|EU editFieldValue|manuscript·undoable·call|fields.ts|
+|customFields.searchReferences|查|read|无|5047|desktopCall.ts:2037|once@1225|`CustomReferencePage`|ER searchCustomReferences|paged·read·call|fields.ts|
+|customFields.setUnitValue|写|undoable|无|5002|desktopCall.ts:1994|receipted@1207|`CustomFieldUnitValue`|EU editFieldValue|unit·undoable·call|fields.ts|
+|customFields.setValue|写|undoable|无|5018|desktopCall.ts:2019|receipted@1215|`CustomFieldHostValue`|EU editFieldValue|manuscript·undoable·call|fields.ts|
+|customFields.updateDefinition|写|undoable|无|4979|desktopCall.ts:1943|receipted@1197|`CustomFieldDefinition`|EU editFieldDefinition|rename·undoable·call|fields.ts|
+|customFields.updateOptionLabel|写|undoable|无|4987|desktopCall.ts:1962|receipted@1201|`CustomFieldDefinition`|EU editFieldDefinition|select·undoable·call|fields.ts|
+|deletion.listDue|内|read|无|4920|desktopCall.ts:1900|once@811|`DueDeletionReminder[]`|DR listDueDeletionReminders|week·read·call|media.ts|
+|exchange.exportJym|并|read|无|5388|exchangeCommands.ts:100|once@783|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJym|project·read·call|exchange.ts|
+|exchange.exportJyt|并|read|无|5382|exchangeCommands.ts:90|once@781|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopJyt|project·read·call|exchange.ts|
+|exchange.exportManuscript|宿|read|无|5394|exchangeCommands.ts:110|once@785|`{ file: string }`|DX consumeExchangePath assertExportTarget mediaRelpaths saveDesktopPackage exportDesktopManuscriptJyt|single·read·call|exchange.ts|
+|exchange.importFile|宿|undoable|选|5378|exchangeCommands.ts:39|receipted@759|`ImportResult`|DU withEditReceipt confirmForeignSource consumeExchangePath Error captureImportObjects importForeignFile|annotation·undoable·call / lift·undoable·call / sourceOnly·undoable·call|exchange.ts|
+|exchange.previewImport|宿|read|无|5351|exchangeCommands.ts:25|once@746|`import('./annotationParticipants').ImportPreview`|DR previewForeignFile previewExchangePath|participants·read·call|exchange.ts|
+|exchange.releaseImport|宿|read|无|5364|exchangeCommands.ts:120|once@761|`{ released: true }`|DX releaseExchangePath|roles·read·call|exchange.ts|
+|fieldwork.batch|写|undoable|必|5099|desktopCall.ts:2103|receipted@1278|`BatchResult`|EU editFieldworkBatch|asset·undoable·call / manuscript·undoable·call / capture·undoable·call|fieldwork.ts|
+|fieldwork.read|查|read|无|5094|desktopCall.ts:2099|once@1276|`BatchRead`|ER readFieldworkBatch|selection·read·call|fieldwork.ts|
+|history.drop|会|history|无|3246|desktopCall.ts:797|once@674|`boolean`|AH dropHistory desktopSessionEpoch|undo·history·call|controls.ts|
+|history.jump|会|history|必|3241|desktopCall.ts:793|receipted@666|`ReturnType<typeof jumpHistory>`|AH jumpHistory desktopSessionEpoch|multiple·history·call|controls.ts|
+|history.readSummary|会|read|无|3233|desktopCall.ts:789|once@651|`ReturnType<typeof readHistorySummary>`|AR readHistorySummary desktopSessionEpoch|shared·read·call / inspect·read·inspect-project-close / release·read·close-project-session|queries.ts|
+|history.redo|会|history|必|3262|desktopCall.ts:805|receipted@678|`ReturnType<typeof replaySessionHistory>`|AH replaySessionHistory|redo·history·call|controls.ts|
+|history.state|会|read|无|3226|desktopCall.ts:785|once@653|`ReturnType<typeof historyState>`|AR readSessionHistory|shared·read·call|queries.ts|
+|history.undo|会|history|必|3257|desktopCall.ts:801|receipted@676|`ReturnType<typeof replaySessionHistory>`|AH replaySessionHistory|undo·history·call|controls.ts|
+|imports.reconcile|宿|read|无|4586|desktopCall.ts:1454|once@412, once@476|`ImportTicket &#124; ImportOutcome &#124; null`|AR inspectImportTicket prepareImportTicket assetScope|receipt·read·call|queries.ts|
+|layers.clearHosts|写|undoable|选|3382|desktopCall.ts:932|receipted@850|`{ layerId: string }`|CU layerEditReceipt clearLayerHosts|legacy·undoable·call|layers.ts|
+|layers.clearLaneLocks|会|undoable|选|5228|desktopCall.ts:2234|receipted@1334|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CU layerEditReceipt clearLaneLocks|partial·undoable·call|layers.ts|
+|layers.conversionOptions|查|read|无|3316|desktopCall.ts:853|once@708|`import('../../types/orthographyConversion').ConversionOptions`|CR conversionOptions|source·read·call|conversion.ts|
+|layers.convert|写|undoable|必|3346|desktopCall.ts:867|once@719|`import('../../types/orthographyConversion').ConversionResult`|CU withEditReceipt captureLayerChange generateConversion rememberSessionEdit|shared·undoable·call|conversion.ts|
+|layers.create|写|undoable|选|3366|desktopCall.ts:901|receipted@736|`Layer`|CU withEditReceipt recordLayerChange createLayer|root·undoable·call|layers.ts|
+|layers.delete|写|undoable|选|3407|desktopCall.ts:966|receipted@876|`{ id: string }`|CU withEditReceipt purgeDeletedLayer historyHoldsIds manuscriptScope layerEditReceipt deleteLayer|soft·undoable·call / migrate·undoable·call / purge·preserve·call|layers.ts|
+|layers.list|查|read|无|3370|desktopCall.ts:914|once@827|`Layer[]`|CR listLayers|order·read·call|layerQueries.ts|
+|layers.listDeleted|查|read|无|3411|desktopCall.ts:993|once@877|`DeletedLayer[]`|CR listDeletedLayers|soft·read·call|layerQueries.ts|
+|layers.listLaneLocks|会|read|无|5218|desktopCall.ts:2219|once@1328|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CR listManuscriptLaneLocks|speaker·read·call|layerQueries.ts|
+|layers.listLanguageMembers|查|read|无|3285|desktopCall.ts:819|src/pages/useDesktopTextLanguages.tsx:113|`LayerMetadataView['members']`|CR readLayerLanguageMembers|default·read·call|layerQueries.ts|
+|layers.listLinks|查|read|无|3373|desktopCall.ts:918|once@829|`LayerLink[]`|CR listLayerLinks|preferred·read·call|layerQueries.ts|
+|layers.metadata.get|查|read|无|3292|desktopCall.ts:825|src/pages/useDesktopLayerMetadata.tsx:58|`LayerMetadataView`|CR readLayerMetadata|hosts·read·call|layerQueries.ts|
+|layers.metadata.preview|查|read|无|3296|desktopCall.ts:829|src/pages/useDesktopLayerMetadata.tsx:98|`ReturnType<typeof previewLayerMetadata>`|CR previewLayerMetadata|blocked·read·call|layerQueries.ts|
+|layers.metadata.update|写|undoable|必|3304|desktopCall.ts:835|receipted@1096|`LayerMetadataView`|CU layerManuscript withEditReceipt recordLayerChange updateLayerMetadata|participantLabel·undoable·call|layers.ts|
+|layers.move|写|undoable|选|3403|desktopCall.ts:962|receipted@872|`Layer`|CU layerEditReceipt moveLayer|up·undoable·call|layers.ts|
+|layers.place|写|undoable|选|3387|desktopCall.ts:940|receipted@854|`{ layerId: string }`|CU layerEditReceipt placeLayer|first·undoable·call|layers.ts|
+|layers.previewConversion|查|read|无|3324|desktopCall.ts:857|once@714|`import('../../types/orthographyConversion').ConversionPreview`|CR previewConversion|page·read·call|conversion.ts|
+|layers.previewHosts|查|read|无|3377|desktopCall.ts:922|once@838|`LayerHostsPreview`|CR previewLayerHosts|replace·read·call|layerQueries.ts|
+|layers.rename|写|undoable|选|3391|desktopCall.ts:948|receipted@856|`Layer`|CU layerEditReceipt renameLayer|title·undoable·call|layers.ts|
+|layers.replaceLaneLocks|会|undoable|选|5223|desktopCall.ts:2225|receipted@1332|`{ layerId: string; speakerId: string; laneIndex: number }[]`|CU layerEditReceipt replaceLaneLocks|swap·undoable·call|layers.ts|
+|layers.restore|写|undoable|选|3415|desktopCall.ts:996|receipted@879|`Layer`|CU layerEditReceipt restoreLayer|soft·undoable·call|layers.ts|
+|layers.setHeight|会|undoable|选|3395|desktopCall.ts:952|receipted@858|`Layer`|CU layerEditReceipt setLayerHeight|taller·undoable·call|layers.ts|
+|layers.setHosts|写|undoable|选|3378|desktopCall.ts:926|receipted@848|`LayerLink[]`|CU layerEditReceipt setLayerHosts|replace·undoable·call|layers.ts|
+|layers.setStyle|会|undoable|选|3399|desktopCall.ts:958|receipted@870|`Layer`|CU layerEditReceipt setLayerStyle|font·undoable·call|layers.ts|
+|lexicon.clearTokenLink|写|undoable|选|4367|desktopCall.ts:1113|receipted@1357|`TokenLexemeLink[]`|EU editLexicon clearTokenLexemeLink|existing·undoable·call|lexicon.ts|
+|lexicon.createLinkedEntry|写|undoable|选|4375|desktopCall.ts:1122|receipted@1355|`TokenLexemeLink`|EU editLexicon createLinkedLexeme|combined·undoable·call|lexicon.ts|
+|lexicon.getEntry|查|read|无|4322|desktopCall.ts:1075|once@1338|`ProjectLexeme &#124; null`|ER getLexemeEntry|entry·read·call|lexicon.ts|
+|lexicon.linkSense|写|undoable|选|4325|desktopCall.ts:1079|receipted@1340|`ProjectLexemeLink`|EU editLexicon linkSense|token·undoable·call|lexicon.ts|
+|lexicon.listLinkCandidates|查|read|无|4339|desktopCall.ts:1091|once@1343|`LexemeLinkCandidate[]`|ER listLexemeLinkCandidates|entry·read·call|lexicon.ts|
+|lexicon.listTokenLinks|查|read|无|4350|desktopCall.ts:1098|once@1347|`TokenLexemeLink[]`|ER listTokenLexemeLinks|token·read·call|lexicon.ts|
+|lexicon.matchLink|查|read|无|4346|desktopCall.ts:1094|once@1345|`LexemeLinkCandidate`|ER matchLexemeLinkQuery|folded·read·call|lexicon.ts|
+|lexicon.removeSense|写|undoable|选|4330|desktopCall.ts:1085|receipted@1342|`ProjectLexeme`|EU editLexicon removeSense|free·undoable·call|lexicon.ts|
+|lexicon.replaceTokenLink|写|undoable|选|4354|desktopCall.ts:1104|receipted@1351|`TokenLexemeLink`|EU editLexicon replaceTokenLexemeLink|existing·undoable·call|lexicon.ts|
+|lexicon.saveEntry|写|undoable|选|4318|desktopCall.ts:1069|receipted@1337|`ProjectLexeme`|EU editLexicon saveLexemeEntry|new·undoable·call / linked·undoable·call|lexicon.ts|
+|manuscripts.attachMedia|宿|undoable|选|3987|desktopCall.ts:2849|receipted@1077|`Manuscript`|DU withEditReceipt manuscriptSource attachManuscriptMedia rememberSessionEdit|replacement·undoable·call|manuscripts.ts|
+|manuscripts.attachMediaPreview|查|read|无|3975|desktopCall.ts:2843|once@1005|`ReturnType<typeof previewAttachMedia>`|DR previewAttachMedia|replacement·read·call|manuscripts.ts|
+|manuscripts.beginSourceAlignment|写|undoable|必|4034|desktopCall.ts:2910|receipted@1016|`SourceAlignment`|DU withEditReceipt beginSourceAlignment rememberSessionEdit|timed·undoable·call|alignment.ts|
+|manuscripts.cancelSourceAlignment|会|history|必|4073|desktopCall.ts:2958|receipted@1031|`Manuscript`|DH withEditReceipt cancelSourceAlignment dropSourceAlignmentFrames retargetGeneration|pending·history·call|alignment.ts|
+|manuscripts.completeSourceAlignment|险|undoable|必|4106|desktopCall.ts:2988|receipted@1061|`Manuscript & { backup: SourceAlignmentBackupResult }`|DU withEditReceipt completeSourceAlignment dropSourceAlignmentFrames rememberSessionEdit|offset·undoable·call|alignment.ts|
+|manuscripts.create|写|undoable|选|3893|desktopCall.ts:2800|receipted@706|`Manuscript`|DU withEditReceipt rememberCreatedManuscript createManuscript|media·undoable·call|creations.ts|
+|manuscripts.createConfigured|写|undoable|选|3880|desktopCall.ts:2761|receipted@687|`ConfiguredManuscriptResult`|DU createConfiguredManuscript rememberCreatedManuscript|roles·undoable·call / named·undoable·call|creations.ts|
+|manuscripts.createText|写|undoable|选|3885|desktopCall.ts:2778|receipted@704|`Manuscript`|DU withEditReceipt rememberCreatedManuscript createManuscript|empty·undoable·call|creations.ts|
+|manuscripts.delete|写|undoable|选|3922|desktopCall.ts:2819|receipted@796|`Manuscript`|DU changeManuscriptLifecycle deleteManuscript|retained·undoable·call|manuscripts.ts|
+|manuscripts.detachMedia|宿|undoable|选|4021|desktopCall.ts:2882|receipted@1088|`Manuscript`|DU withEditReceipt detachManuscriptMedia rememberSessionEdit|timed·undoable·call|manuscripts.ts|
+|manuscripts.detachMediaPreview|查|read|无|4014|desktopCall.ts:2876|once@1079|`DetachMediaPreview`|DR previewDetachMedia|timed·read·call|manuscripts.ts|
+|manuscripts.list|查|read|无|3914|desktopCall.ts:2813|once@742|`Manuscript[]`|DR listManuscripts|active·read·call|manuscripts.ts|
+|manuscripts.listDeleted|查|read|无|3918|desktopCall.ts:2816|once@1500|`Manuscript[]`|DR listDeletedManuscripts|retained·read·call|manuscripts.ts|
+|manuscripts.metadata.get|查|read|无|3217|desktopCall.ts:774|once@638|`MetadataSnapshot`|AR publicMetadata readMetadata|switch·read·call|queries.ts|
+|manuscripts.metadata.update|写|undoable|必|3221|desktopCall.ts:780|receipted@648|`MetadataSnapshot`|AU updateMetadata|title·undoable·call / roster·undoable·call|edits.ts,participants.ts|
+|manuscripts.previewDelete|查|read|无|3941|desktopCall.ts:2825|once@787|`ManuscriptDeletePreview`|DR previewManuscriptDelete|linked·read·call|manuscripts.ts|
+|manuscripts.previewSourceAlignmentCompletion|查|read|无|4086|desktopCall.ts:2981|once@1040|`SourceAlignmentPreview`|DR previewSourceAlignmentCompletion|pending·read·call|alignment.ts|
+|manuscripts.purge|险|history|无|4180|desktopCall.ts:3078|once@1497|`{ id: string }`|DH! purgeSessionManuscript|expired·history·call|manuscripts.ts|
+|manuscripts.readSourceAlignment|查|read|无|4026|desktopCall.ts:2904|once@1011|`ReturnType<typeof readSourceAlignment>`|DR readSourceAlignment|pending·read·call|alignment.ts|
+|manuscripts.restore|写|undoable|选|3948|desktopCall.ts:2831|receipted@1503|`Manuscript`|DU changeManuscriptLifecycle restoreManuscript|retained·undoable·call|manuscripts.ts|
+|manuscripts.retime|写|undoable|选|3962|desktopCall.ts:3055|receipted@817|`{ count: number }`|DU withEditReceipt retimeManuscript rememberSessionEdit|timed·undoable·call|manuscripts.ts|
+|manuscripts.saveSourceAlignment|宿|undoable|必|4047|desktopCall.ts:2932|receipted@1026|`SourceAlignment`|DU withEditReceipt saveSourceAlignmentOffset reviseSourceAlignmentFrame rememberSessionEdit|offset·undoable·call|alignment.ts|
+|manuscripts.showReminder|内|preserve|无|3955|desktopCall.ts:2837|once@813|`DeletionReminder`|DP showDeletionReminder|first·preserve·call|media.ts|
+|material.options|查|read|无|5104|desktopCall.ts:2113|once@1293|`MaterialOptions`|CR materialOptions|source·read·call|participants.ts|
+|materialTerms.remove|写|undoable|必|5120|desktopCall.ts:2107|receipted@1290|`{ id: string }`|EU removeMaterialTerm|unused·undoable·call|catalog.ts|
+|media.create|宿|undoable|选|3703|desktopCall.ts:2570|receipted@681|`Media`|DU registerWithHistory createMedia|register·undoable·call|media.ts|
+|media.delete|写|undoable|选|3838|desktopCall.ts:2728|见 P0 归并证据|`RecordingDeletion`|DU changeMediaLifecycle deleteRecording|linked·undoable·call|media.ts|
+|media.finishCleanup|内|preserve|必|3693|desktopCall.ts:2561|once@1499|`MediaCleanup`|BP! finishMediaCleanup|expired·preserve·call|cleanup.ts|
+|media.list|查|read|无|3872|desktopCall.ts:2755|once@1504|`Media[]`|DR listActiveMedia|active·read·call|media.ts|
+|media.listDeleted|查|read|无|3876|desktopCall.ts:2758|once@1501|`DeletedMedia[]`|DR listDeletedMedia|retention·read·call|media.ts|
+|media.previewDelete|查|read|无|3845|desktopCall.ts:2732|见 P0 归并证据|`RecordingDeletePreview`|DR previewRecordingDelete|linked·read·call|media.ts|
+|media.reregister|宿|undoable|选|3853|desktopCall.ts:2740|receipted@1506|`MediaReregistration`|DU registerWithHistory reregisterMedia|created·undoable·call|media.ts|
+|media.restoreRegistered|写|undoable|选|3865|desktopCall.ts:2746|receipted@1508|`{ id: string }`|DU changeMediaLifecycle restoreRegisteredMedia|deleted·undoable·call|media.ts|
+|media.showReminder|内|preserve|无|3849|desktopCall.ts:2736|once@819|`DeletionReminder`|DP showDeletionReminder|first·preserve·call|media.ts|
+|messages.append|写|undoable|选|5253|desktopCall.ts:2267|receipted@1476|`Message`|FU editProjectRecord appendMessage|project·undoable·call|records.ts|
+|messages.clear|写|undoable|选|5268|desktopCall.ts:2279|见 P0 归并证据|`{ conversationId: string; cleared: number }`|FU editProjectRecord clearConversationMessages|project·undoable·call|records.ts|
+|messages.list|查|read|无|5279|desktopCall.ts:2285|once@1478|`Message[]`|FR listMessages|conversation·read·call|runReads.ts|
+|messages.update|写|undoable|选|5257|desktopCall.ts:2273|见 P0 归并证据|`Message`|FU editProjectRecord updateMessageBody|project·undoable·call|records.ts|
+|metadata.languageRemoval|查|read|无|3200|desktopCall.ts:755|once@634|`LanguageRemoval[]`|AR readLanguageRemoval|references·read·call|queries.ts|
+|metadata.languageUses|查|read|无|3048|desktopCall.ts:749|once@621|`MetadataLanguageUse[]`|AR metadataLanguageRemovalUses readMetadata|layer·read·call|queries.ts|
+|modelRuns.abandon|候|preserve|无|4519|desktopCall.ts:1322|once@1512|`ModelRun`|FP abandonPending|task·preserve·call|runs.ts|
+|modelRuns.accept|候|undoable|必|4505|desktopCall.ts:1309|once@1531|`TranscriptionAcceptance`|FU acceptTranscriptionCandidate rememberSessionEdit manuscriptIdOf readRemovedUnit|new-unit·undoable·call|runs.ts|
+|modelRuns.finish|候|preserve|无|4499|desktopCall.ts:1301|见 P0 归并证据|`ModelRun`|FP finishModelRun|task·preserve·call|runs.ts|
+|modelRuns.get|候|read|无|4538|desktopCall.ts:1341|见 P0 归并证据|`ModelRun &#124; null`|FR getModelRun|running·read·call|runReads.ts|
+|modelRuns.interrupt|候|preserve|无|4523|desktopCall.ts:1326|见 P0 归并证据|`ModelRun[]`|FP interruptUnfinishedRuns|task·preserve·call|runs.ts|
+|modelRuns.listAcceptable|候|read|无|4491|desktopCall.ts:1291|once@1514|`AcceptableRun[]`|FR listAcceptableRuns|finished·read·call|runReads.ts|
+|modelRuns.preview|候|preserve|无|4500|desktopCall.ts:1305|once@1518|`{ pendingCount: number; candidates: PreviewCandidate[] }`|FP previewModelRun|task·preserve·call|runs.ts|
+|modelRuns.readAcceptance|候|read|必|4542|desktopCall.ts:1345|once@1510|`TranscriptionAcceptance &#124; null`|FR readTranscriptionAcceptance|missing·read·call|runReads.ts|
+|modelRuns.start|候|preserve|无|4498|desktopCall.ts:1297|见 P0 归并证据|`ModelRun`|FP startModelRun|running·preserve·call|runs.ts|
+|modelRuns.stopManuscript|候|preserve|无|4530|desktopCall.ts:1329|见 P0 归并证据|`ModelRun[]`|FP stopManuscriptTasks|task·preserve·call|runs.ts|
+|modelRuns.stopRecording|候|preserve|无|4534|desktopCall.ts:1335|见 P0 归并证据|`ModelRun[]`|FP stopRecordingTasks|task·preserve·call|runs.ts|
+|naming.edit|写|undoable|必|3137|desktopCall.ts:690|receipted@576|`NamingPreset &#124; null`|BU editNamingPreset|create·undoable·call / update·undoable·call / delete·undoable·call|naming.ts|
+|naming.list|查|read|无|3114|desktopCall.ts:675|once@568|`NamingPreset[]`|BR listNamingPresets|project·read·call|naming.ts|
+|naming.preview|查|read|无|3132|desktopCall.ts:686|once@574|`ReturnType<typeof previewPresetImport>`|BR previewPresetImport assetScope|single·read·call|naming.ts|
+|naming.previewFile|查|read|无|3127|desktopCall.ts:682|once@572|`ReturnType<typeof previewFileImport>`|BR previewFileImport assetScope|single·read·call|naming.ts|
+|naming.previewManuscript|查|read|无|3122|desktopCall.ts:676|once@570|`ReturnType<typeof previewManuscriptName>`|BR previewManuscriptName|source·read·call|naming.ts|
+|notes.create|写|undoable|选|4423|desktopCall.ts:1148|receipted@1359|`ContentNote`|EU editContentNote createContentNote|project·undoable·call|contentNotes.ts|
+|notes.delete|写|undoable|选|4439|desktopCall.ts:1160|receipted@1368|`{ id: string }`|EU editContentNote deleteContentNote|unit·undoable·call|contentNotes.ts|
+|notes.editUnits|写|undoable|选|4388|desktopCall.ts:1131|receipted@1116|`ContentNote[]`|CU withEditReceipt manuscriptIdOf editUnitNotes rememberSessionEdit|batch·undoable·call / update·undoable·call / delete·undoable·call|notes.ts|
+|notes.list|查|read|无|4446|desktopCall.ts:1166|once@1370|`ContentNote[]`|FR listContentNotes|unit·read·call|runReads.ts|
+|notes.listLexeme|查|read|无|4487|desktopCall.ts:1176|once@1383|`JieyuAnchoredNote[]`|ER listLexemeNotes|sense·read·call|lexicon.ts|
+|notes.saveLexeme|写|undoable|选|4474|desktopCall.ts:1170|receipted@1381|`JieyuAnchoredNote`|EU editLexicon saveLexemeNote|sense·undoable·call|lexicon.ts|
+|notes.update|写|undoable|选|4435|desktopCall.ts:1154|receipted@1367|`ContentNote`|EU editContentNote updateContentNote|unit·undoable·call|contentNotes.ts|
+|orthographies.create|写|undoable|选|4245|desktopCall.ts:1027|receipted@1248|`ProjectOrthography`|EU editCatalog assertProjectDirectoryLanguage createOrthography|new·undoable·call|catalog.ts|
+|orthographies.list|查|read|无|4253|desktopCall.ts:1037|once@1260|`ProjectOrthography[]`|ER listOrthographies|language·read·call|catalog.ts|
+|orthographies.update|写|undoable|选|4260|desktopCall.ts:1041|receipted@1265|`ProjectOrthography`|EU editCatalog updateOrthography|script·undoable·call|catalog.ts|
+|participants.detail|查|read|无|5116|desktopCall.ts:2118|once@1296|`ParticipantDetail`|CR participantDetail|profile·read·call|participants.ts|
+|participants.directory|查|read|无|5109|desktopCall.ts:2117|once@1294|`ParticipantRow[]`|CR participantDirectory|roles·read·call|participants.ts|
+|participants.save|写|undoable|必|5132|desktopCall.ts:2122|receipted@1298|`{ id: string }`|CU withEditReceipt saveParticipant assetScope|localProof·undoable·call / create·undoable·call / edit·undoable·call / clearRoles·undoable·call / delete·undoable·call|participants.ts|
+|points.create|写|undoable|选|4447|desktopCall.ts:1180|receipted@1385|`Point`|CU withEditReceipt createPoint rememberSessionEdit|event·undoable·call|points.ts|
+|points.delete|写|undoable|选|4459|desktopCall.ts:1257|receipted@1390|`{ id: string }`|CU withEditReceipt getPoint deletePoint rememberSessionEdit|event·undoable·call|points.ts|
+|points.get|查|read|无|4469|desktopCall.ts:1283|once@1391|`Point &#124; null`|CR getPoint|identity·read·call|points.ts|
+|points.list|查|read|无|4473|desktopCall.ts:1287|once@1392|`Point[]`|CR listPoints|order·read·call|points.ts|
+|points.move|写|undoable|选|4455|desktopCall.ts:1231|receipted@1389|`Point`|CU withEditReceipt getPoint movePoint rememberSessionEdit|time·undoable·call|points.ts|
+|points.updateLabel|写|undoable|选|4451|desktopCall.ts:1202|receipted@1387|`Point`|CU withEditReceipt getPoint updatePointLabel rememberSessionEdit|label·undoable·call|points.ts|
+|project.get|查|read|无|3277|desktopCall.ts:813|once@743|`ProjectIdentity &#124; null`|AR getProjectIdentity|identity·read·call|queries.ts|
+|project.location|宿|read|无|3281|desktopCall.ts:816|once@622|`string`|AR ctx.folder|folder·read·call|queries.ts|
+|project.metadata.get|查|read|无|3209|desktopCall.ts:764|once@636|`MetadataSnapshot`|AR readMetadata|fields·read·call|queries.ts|
+|project.metadata.update|写|undoable|必|3213|desktopCall.ts:770|receipted@643|`MetadataSnapshot`|AU updateMetadata|membership·undoable·call / detach·undoable·call|edits.ts|
+|project.overview|并|read|无|3268|desktopCall.ts:810|once@744|`ProjectOverview`|AR readProjectOverview|manuscripts·read·call|queries.ts|
+|recordings.attach|宿|undoable|必|3731|desktopCall.ts:2584|src/pages/desktopTranscriptionViewHost.ts:75|`{ fileId: string; audioId: string }`|DU editRecording attachRecording|append·undoable·call|recordings.ts|
+|recordings.createPair|宿|undoable|选|3717|desktopCall.ts:2575|src/pages/useDesktopTranscriptionLayerController.ts:217|`RecordingPair`|DU layerEditReceipt createRecordingPair|voice·undoable·call|recordings.ts|
+|recordings.detach|宿|undoable|选|3744|desktopCall.ts:2594|src/pages/desktopTranscriptionViewHost.ts:76|`{ fileId: string }`|DU editRecording detachRecording finishAttachmentCleanup|first·undoable·call|recordings.ts|
+|recordings.list|查|read|无|3769|desktopCall.ts:2612|src/pages/oralTake.ts:144|`RecordingClipRef[]`|DR listRecordings|attached·read·call|recordings.ts|
+|recordings.listTargets|查|read|无|3773|desktopCall.ts:2616|src/pages/oralControllerApi.ts:454|`TranscriptionTargetList`|DR listTranscriptionTargets|host·read·call|recordings.ts|
+|recordings.planTranscription|查|read|无|3780|desktopCall.ts:2622|src/pages/oralControllerApi.ts:459|`TranscriptionPlan`|DR planTranscription|host·read·call|recordings.ts|
+|recordings.read|宿|read|无|3757|desktopCall.ts:2608|src/pages/DesktopTranscriptionMergeDialog.tsx:458|`{ mimeType: string; bytes: Uint8Array }`|DR readRecording|bytes·read·call|recordings.ts|
+|recordings.transcribe|候|undoable|选|3792|desktopCall.ts:2633|src/pages/oralControllerApi.ts:505|`{ textLayerId: string }`|DU recordingFileId assertTranscriptionWrite readRecording oralTextBaseline listRecordings transcribeWavClip withHistoryTransaction requireDesktopSession withEditReceipt layerManuscript assertSourceAlignmentOperation commitOralTranscript recordTranscriptionUnit commit|create·undoable·call / write·preserve·call|recordings.ts|
+|references.listLinks|查|read|无|5294|desktopCall.ts:2301|once@1228|`LexemeLinkReading[]`|ER readLexemeLinks|token·read·call|lexicon.ts|
+|sources.create|写|undoable|选|5082|desktopCall.ts:2083|receipted@1492|`SourceRecord`|FU editProjectRecord createSource|project·undoable·call|records.ts|
+|sources.patch|写|undoable|必|5086|desktopCall.ts:2089|once@1493|`SourceReading`|FU editProjectRecord patchSource|project·undoable·call|records.ts|
+|sources.redeliver|内|preserve|必|5087|desktopCall.ts:2095|once@1495|`SourceReading`|FP redeliverSource|pending·preserve·call|delivery.ts|
+|speakers.assign|写|undoable|必|5181|desktopCall.ts:2181|receipted@1313|`AssignmentUnit[]`|CU withEditReceipt manuscriptIdOf assertSpeakerAssignment assignSpeaker rememberSessionEdit assignmentResult|pair·undoable·call / recipients·undoable·call|speakers.ts|
+|speakers.clear|写|undoable|必|5214|desktopCall.ts:2200|receipted@1318|`AssignmentUnit[]`|CU withEditReceipt manuscriptIdOf assertSpeakerAssignment clearSpeaker rememberSessionEdit assignmentResult|one·undoable·call|speakers.ts|
+|speakers.create|写|undoable|必|5144|desktopCall.ts:2143|receipted@1270|`Speaker`|CU createDirectorySpeaker|directory·undoable·call|speakers.ts|
+|speakers.createAndAssign|写|undoable|必|5167|desktopCall.ts:2147|receipted@1274|`{ speaker: Speaker; units: AssignmentUnit[] }`|CU resolveAssignedSpeaker withEditReceipt manuscriptIdOf assertSpeakerAssignment createSpeaker assignSpeaker rememberSessionEdit assignmentResult|retain·undoable·call|speakers.ts|
+|speakers.list|查|read|无|5175|desktopCall.ts:2177|once@1305|`Speaker[]`|CR listSpeakers|directory·read·call|speakers.ts|
+|speakers.patch|写|undoable|必|5136|desktopCall.ts:2135|once@1335|`SpeakerReading`|CU editDirectorySpeaker|fields·undoable·call|speakers.ts|
+|speakers.redeliver|内|preserve|必|5137|desktopCall.ts:2139|见 P0 归并证据|`SpeakerReading`|FP redeliverSpeaker|pending·preserve·call|delivery.ts|
+|units.assignTime|写|undoable|选|4822|desktopCall.ts:1702|receipted@998|`Unit`|CU withEditReceipt manuscriptIdOf assignUnitTime rememberSessionEdit|untimed·undoable·call|times.ts|
+|units.autoSegment|写|undoable|选|4554|desktopCall.ts:1380|receipted@740|`Unit[]`|CU withEditReceipt createAutoSegments rememberSessionEdit|gaps·undoable·call|times.ts|
+|units.clearAlignment|写|undoable|选|4810|desktopCall.ts:1679|receipted@993|`Unit[]`|CU withEditReceipt manuscriptIdOf clearAlignment rememberSessionEdit|timed·undoable·call|times.ts|
+|units.clearAlignmentPreview|查|read|无|4802|desktopCall.ts:1673|once@988|`ReturnType<typeof clearAlignmentPreview>`|CR clearAlignmentPreview|timed·read·call|previews.ts|
+|units.clearSourceRangeReview|写|undoable|必|4169|desktopCall.ts:3018|receipted@1066|`{ unitId: string; cleared: boolean }`|DU withEditReceipt clearUnitSourceRangeReview rememberSessionEdit|clipped·undoable·call|alignment.ts|
+|units.create|写|undoable|选|4550|desktopCall.ts:1355|receipted@738|`Unit`|CU withEditReceipt manuscriptIdOf createUnit rememberSessionEdit readRemovedUnit|timed·undoable·call|times.ts|
+|units.createUntimed|写|undoable|选|4755|desktopCall.ts:1628|receipted@986|`Unit[]`|CU withEditReceipt createUntimedUnits rememberSessionEdit|batch·undoable·call|times.ts|
+|units.delete|写|undoable|选|4851|desktopCall.ts:1819|receipted@1174|`{ id: string }`|CU withEditReceipt manuscriptIdOf clearUnitTexts rememberSessionEdit removeUnit|tree·undoable·call / spelling·undoable·call|trees.ts|
+|units.deleteMany|写|undoable|选|4863|desktopCall.ts:1850|receipted@1179|`{ ids: string[] }`|CU withEditReceipt manuscriptIdOf clearUnitTexts rememberSessionEdit removeUnits|trees·undoable·call / spelling·undoable·call|trees.ts|
+|units.deleteManyPreview|查|read|无|4843|desktopCall.ts:1810|once@1166|`UnitDeletePreview`|CR previewUnitsDeletion textClearPreview|selection·read·call|previews.ts|
+|units.deletePreview|查|read|无|4836|desktopCall.ts:1801|once@1161|`UnitDeletePreview`|CR previewUnitDeletion textClearPreview|single·read·call|previews.ts|
+|units.discardTextDraft|会|preserve|无|3681|desktopCall.ts:2551|once@947|`null`|AP discardUnitTextDraft dropOralEngine|discard·preserve·call|drafts.ts|
+|units.discardTimeDraft|会|preserve|无|4910|desktopCall.ts:1891|once@1193|`null`|AP discardUnitTimeDraft|edge·preserve·call|drafts.ts|
+|units.dropRedo|会|history|无|4582|desktopCall.ts:1449|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|redo·history·call|controls.ts|
+|units.dropUndo|会|history|无|4578|desktopCall.ts:1444|见 P0 归并证据|`{ dropped: boolean }`|AH dropSessionEdit|undo·history·call|controls.ts|
+|units.get|查|read|无|4558|desktopCall.ts:1403|once@741|`Unit &#124; null`|AR getUnit|existing·read·call|test.ts|
+|units.inspectEdit|查|read|必|4618|desktopCall.ts:1462|once@388, once@465, once@502, once@519, once@527, once@628, once@660, once@668, once@693, once@725, once@806, once@821, once@974, once@1280, once@1300, once@1326|`EditInspection`|AR check inspectEditReceipt|receipt·read·call|queries.ts|
+|units.inspectTextSave|查|read|必|3656|desktopCall.ts:2497|once@941|`'committed' &#124; 'not-submitted' &#124; 'conflict'`|AR resolveUnitTextContext inspectUnitTextSave textSaveDigest|receipt·read·call|queries.ts|
+|units.language.get|查|read|无|3555|desktopCall.ts:2516|once@920|`TextLanguageState`|AR readTextLanguageState|ranges·read·call|queries.ts|
+|units.language.mark|写|undoable|必|3565|desktopCall.ts:2520|receipted@926|`TextLanguageState`|AU withEditReceipt manuscriptIdOf editTextLanguage rememberSessionEdit|range·undoable·call|edits.ts|
+|units.list|查|read|无|4561|desktopCall.ts:1407|once@883|`Unit[]`|AR listUnits|layer·read·call|queries.ts|
+|units.merge|写|undoable|选|4664|desktopCall.ts:1544|receipted@1144|`Unit`|CU manuscriptIdOf withEditReceipt mergeUnits rememberSessionEdit|pair·undoable·call|trees.ts|
+|units.mergePreview|查|read|无|4683|desktopCall.ts:1540|src/pages/desktopTranscriptionViewHost.ts:53|`{ recipientConflict?: (RecipientSelection & { unitId: string })[]; recordConflicts?: MergeRecordConflict[]; unitIds?: string[]; keepId: string; removeId: string; gapMs: number; noteCount: number; separator: string; baseline: string; earlier: { id: string; unitId: string; layerId: string; fileId: string }[]; later: { id: string; unitId: string; layerId: string; fileId: string }[]; }`|CR mergePreview|adjacent·read·call|previews.ts|
+|units.moveEdge|写|undoable|选|4716|desktopCall.ts:1725|receipted@1153|`Unit`|CU withEditReceipt manuscriptIdOf moveUnitEdge rememberSessionEdit discardUnitTimeDraft|end·undoable·call|times.ts|
+|units.moveSharedBoundary|写|undoable|选|4827|desktopCall.ts:1750|receipted@1157|`{ left: Unit; right: Unit }`|CU withEditReceipt manuscriptIdOf moveSharedBoundary rememberSessionEdit discardUnitTimeDraft|touching·undoable·call|times.ts|
+|units.moveUnit|写|undoable|选|4832|desktopCall.ts:1776|receipted@1159|`Unit`|CU withEditReceipt manuscriptIdOf moveUnitSpan rememberSessionEdit discardUnitTimeDraft timedDescendants|span·undoable·call|times.ts|
+|units.prepareTextEdit|会|preserve|无|3604|desktopCall.ts:2537|once@928|`UnitTextBasis`|AP prepareUnitTextEdit|empty·preserve·call|drafts.ts|
+|units.previewFrameEdges|查|read|无|4705|desktopCall.ts:1721|once@1148|`{ start: boolean; end: boolean }`|CR previewUnitFrameEdges|inside·read·call|previews.ts|
+|units.previewViewEdit|查|read|无|4623|desktopCall.ts:1491|once@901|`UnitViewGuard`|AR isDesktopOperation prepareUnitViewEdit|restricted·read·call|queries.ts|
+|units.putTextDraft|会|preserve|无|3630|desktopCall.ts:2547|once@945|`UnitTextDraft &#124; null`|AP putUnitTextDraft|pending·preserve·call|drafts.ts|
+|units.putTimeDraft|会|preserve|无|4892|desktopCall.ts:1887|once@1191|`{ unitId: string; edge: 'start' &#124; 'end'; rawInput: string; baseMs: number; issue: string &#124; null; updatedAt: string; }`|AP putUnitTimeDraft|pending·preserve·call|drafts.ts|
+|units.readTextDraft|会|read|无|3617|desktopCall.ts:2543|once@930|`UnitTextDraft &#124; null`|AR readUnitTextDraft|draft·read·call|queries.ts|
+|units.readTimeDraft|会|read|无|4875|desktopCall.ts:1883|once@1181|`{ unitId: string; edge: 'start' &#124; 'end'; rawInput: string; baseMs: number; issue: string &#124; null; updatedAt: string; currentMs: number &#124; null; conflict: boolean; }[]`|AR readUnitTimeDrafts|draft·read·call|queries.ts|
+|units.record.get|查|read|无|3435|desktopCall.ts:2383|src/pages/useDesktopUnitRecord.tsx:58|`UnitRecord`|AR readUnitRecord|grammar·read·call|queries.ts|
+|units.record.update|写|undoable|必|3446|desktopCall.ts:2387|receipted@1118|`UnitRecord`|AU withEditReceipt manuscriptIdOf updateUnitRecord rememberSessionEdit|grammar·undoable·call|edits.ts|
+|units.redo|会|history|选|4573|desktopCall.ts:1429|receipted@952|`Unit &#124; Unit[] &#124; Point &#124; Point[] &#124; MetadataSnapshot[] &#124; { stale: HistoryDropRequest }`|AH sessionEditManuscript withEditReceipt redoSessionEdit|redo·history·call|controls.ts|
+|units.reorder|旧|read|选|4788|desktopCall.ts:1655|src/desktop/transcriptionViewMethods.ts:21|`Unit[]`|CL withEditReceipt manuscriptIdOf|receipt·read·call|trees.ts|
+|units.saveAndNext|写|undoable|选|4721|desktopCall.ts:1602|receipted@980|`Unit[]`|CU withEditReceipt manuscriptIdOf saveAndCreateNext rememberSessionEdit|enter·undoable·call|times.ts|
+|units.setCertainty|写|undoable|选|3465|desktopCall.ts:2426|receipted@1126|`Unit[]`|AU withEditReceipt manuscriptIdOf setUnitCertainty rememberSessionEdit|manual·undoable·call|edits.ts|
+|units.setManySkipProcessing|写|undoable|选|3492|desktopCall.ts:2444|receipted@905|`Unit[]`|AU withEditReceipt manuscriptIdOf setUnitsProcessing rememberSessionEdit|mixed·undoable·call|edits.ts|
+|units.setSkipProcessing|写|undoable|选|3450|desktopCall.ts:2405|receipted@903|`Unit`|AU withEditReceipt manuscriptIdOf setUnitsProcessing rememberSessionEdit|independent·undoable·call|test.ts|
+|units.split|写|undoable|选|4645|desktopCall.ts:1508|receipted@1114|`{ left: Unit; right: Unit; recordingCount: number }`|CU manuscriptIdOf withEditReceipt splitUnit rememberSessionEdit|cut·undoable·call / direct·undoable·call|trees.ts|
+|units.splitPreview|查|read|无|4635|desktopCall.ts:1504|src/pages/desktopTranscriptionViewHost.ts:56|`SplitTextPreview`|CR splitTextPreview|body·read·call|previews.ts|
+|units.undo|会|history|选|4568|desktopCall.ts:1414|receipted@950|`Unit &#124; Unit[] &#124; Point &#124; Point[] &#124; MetadataSnapshot[] &#124; { stale: HistoryDropRequest }`|AH sessionEditManuscript withEditReceipt undoSessionEdit|undo·history·call|controls.ts|
+|units.undoText|会|history|无|4564|desktopCall.ts:1411|once@948|`Unit &#124; Unit[]`|AH undoSessionEdit|undo·history·call|controls.ts|
+|units.untimedInsertPreview|查|read|无|4738|desktopCall.ts:1622|once@984|`ReturnType<typeof untimedInsertPreview>`|CR untimedInsertPreview|after·read·call|previews.ts|
+|units.updateBoundary|写|undoable|无|4700|desktopCall.ts:1572|once@1146|`{ left: Unit; right: Unit }`|CU readStoredUnit updateBoundary rememberSessionEdit manuscriptIdOf|legacy·undoable·call|times.ts|
+|units.updateText|写|replace-on-success|选|3509|desktopCall.ts:2465|once@918|`Unit`|AT readUnitTextDraft peekOralEngine oralProvenanceJson updateUnitText dropOralEngine rememberSessionEdit|grouped·replace-on-success·call|test.ts|
 
 ### 宿主通道
 

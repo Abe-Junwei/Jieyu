@@ -1,3 +1,4 @@
+import { speakerSummary, speakerDetail } from './speakerCommand';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import {
@@ -80,14 +81,15 @@ function query(argv: string[], dict: Dictionary) {
   if (new Set(options).size !== options.length) return 'usage';
   const [command, id] = positionals;
   if (command === 'capabilities' && positionals.length === 1) {
-    const results = cliResults.filter(
-      (spec) => values.domain === undefined || spec.domain === values.domain,
-    );
+    const results = [
+      ...cliResults.map((s) => summary(s, dict)),
+      speakerSummary(dict['cli.purpose.cli.speakerCreate']),
+    ].filter((spec) => values.domain === undefined || spec.domain === values.domain);
     if (!results.length) return 'unknownDomain';
     return {
       schemaVersion: 1,
       command,
-      capabilities: results.map((s) => summary(s, dict)),
+      capabilities: results,
     } as const;
   }
   if (
@@ -96,6 +98,12 @@ function query(argv: string[], dict: Dictionary) {
     id?.trim() &&
     values.domain === undefined
   ) {
+    if (id === 'cli.speakerCreate')
+      return {
+        schemaVersion: 1,
+        command,
+        capability: speakerDetail(dict['cli.purpose.cli.speakerCreate']),
+      } as const;
     const spec = resolveCliResult('cli', id);
     if (!spec) return 'unknownCapability';
     return { schemaVersion: 1, command, capability: detail(spec, dict) } as const;

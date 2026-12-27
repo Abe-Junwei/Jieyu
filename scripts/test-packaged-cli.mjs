@@ -47,7 +47,7 @@ function run(code, ...args) {
   if (args[0] === 'capabilities' || args[0] === 'schema') {
     assert.doesNotMatch(
       result.stdout + result.stderr,
-      /private-cli-sentinel|speakers\.create|project\.overview/,
+      /private-cli-sentinel|speakers\.patch|project\.overview/,
     );
     assert.ok(!result.stdout.includes(JSON.stringify(project).slice(1, -1)));
   }
@@ -63,6 +63,7 @@ function discovery() {
     'cli.exportJym': 'exchange',
     'cli.exportJyt': 'exchange',
     'cli.inspect': 'project',
+    'cli.speakerCreate': 'speakers',
   };
   const marker = 'private-cli-sentinel';
   const list = run(0, 'capabilities');
@@ -77,7 +78,14 @@ function discovery() {
     assert.equal(detail.command, 'schema');
     assert.equal(detail.capability.id, id);
     assert.equal(detail.capability.inputSchema.type, 'object');
-    assert.equal(detail.capability.outputSchema.type, 'object');
+    if (id === 'cli.speakerCreate') {
+      assert.equal(detail.capability.command, 'speakers.create');
+      assert.equal(detail.capability.projectWrite, true);
+      assert.equal(detail.capability.preview, 'default');
+      assert.equal(detail.capability.authorization, 'explicitConfirmation');
+      assert.equal(detail.capability.receipt, 'speakerCreate');
+      assert.ok(detail.capability.outputSchema.anyOf.length);
+    } else assert.equal(detail.capability.outputSchema.type, 'object');
   }
   for (const domain of new Set(Object.values(domains))) {
     const filtered = run(0, 'capabilities', '--domain', domain);

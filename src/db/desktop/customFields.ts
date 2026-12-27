@@ -1018,7 +1018,7 @@ function requireHost(
   if (!targetExists(db, ref)) throw new Error(`${targetType} is missing`);
 }
 
-function requiredDefinitionIds(db: SqliteDatabase, targetType: string): string[] {
+export function requiredDefinitionIds(db: SqliteDatabase, targetType: string): string[] {
   const rows = db
     .prepare(
       `SELECT id FROM custom_field_definitions

@@ -22,6 +22,58 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/db/desktop/standaloneSpeaker.test.ts',
+    required: [
+      "expect(call(folder, request, 'verify')).toEqual(result)",
+      'expect(files(folder)).toEqual(before)',
+      'expect(receiptOf(db, request.operationId)).toBeUndefined()',
+      "expect(() => call(folder, request, 'commit')).toThrow(SpeakerApprovalError)",
+    ],
+    points: {
+      'src/db/desktop/standaloneSpeaker.ts#checked|domain-call:codeKey': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|domain-call:withReadOnlyProject': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.lease|domain-call:projectLease': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute.projectId|domain-call:getProjectIdentity': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute.row|domain-call:receiptOf': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute.existing|domain-call:inspectEditReceipt': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute|domain-call:assertProjectBusinessIntegrity': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute.{ code }|domain-call:planCode': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute|domain-call:requiredDefinitionIds': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute|domain-call:codeKey': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.execute.person|domain-call:createDirectorySpeaker': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|commit:transaction': 2,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|domain-call:assertDatabaseInsideFolder': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker.writer|connection:Database': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|sql:pragma:f43cf5f5bdf7': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|domain-call:guardProjectWrites': 1,
+      'src/db/desktop/standaloneSpeaker.ts#callStandaloneSpeaker|domain-call:acceptedSchema': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/cli.process.test.ts',
+    required: [
+      "expect(killed.stdout).toBe('')",
+      'expect(run(0, ...commit)).toEqual(receipt)',
+      'expect(state()).toEqual(initial)',
+    ],
+    points: {
+      'src/desktop/cli/speakerCommand.ts#key|file:writeFileSync': 1,
+      'src/desktop/cli/speakerCommand.ts#speakerCommand.result|domain-call:callStandaloneSpeaker': 1,
+      'src/desktop/cli/runCli.ts#runCli|domain-call:speakerCommand': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/discovery.test.ts',
+    required: [
+      'expect(emits(committed)).toBe(true)',
+      "expect(call(other, ...confirm).error).toBe('invalidConfirmation')",
+    ],
+    points: {
+      'src/desktop/cli/discovery.ts#query.results|domain-call:speakerSummary': 1,
+      'src/desktop/cli/discovery.ts#query.capability|domain-call:speakerDetail': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/cli.process.test.ts',
     required: [
       'expect(files()).toEqual(initial)',

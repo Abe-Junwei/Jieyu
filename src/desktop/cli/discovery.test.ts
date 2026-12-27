@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import Ajv from 'ajv';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runCli } from './runCli';
@@ -36,12 +36,12 @@ it('discovers only sorted public results without accessing environment or networ
     expect(JSON.parse(result.stdout)).toEqual({
       schemaVersion: 1,
       command: 'capabilities',
-      capabilities: ids.map((id) =>
+      capabilities: [...ids, 'cli.speakerCreate'].map((id) =>
         expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' }),
       ),
     });
     expect(result.stdout).not.toMatch(
-      /sentinel|desktop:|project\.overview|speakers|grantId|inputSchema/,
+      /sentinel|desktop:|project\.overview|speakers.patch|grantId|inputSchema/,
     );
     expect(
       JSON.parse(run('capabilities', '--domain', 'exchange').stdout).capabilities.map(
@@ -133,6 +133,7 @@ it('retains legacy invocation shapes and rejects alternate branch and write atte
   expect(argumentsFor(['inspect', '--', '--domain'])).toMatchObject({ path: '--domain' });
   for (const args of [
     ['schema', 'cli.inspect', '--confirm'],
+    ['speakers.create', 'project'],
     ['capabilities', '--entry', 'mcp'],
     ['schema', 'cli.inspect', '--json=false'],
   ]) {
@@ -141,9 +142,56 @@ it('retains legacy invocation shapes and rejects alternate branch and write atte
   for (const args of [
     ['export', 'project', '--out', '.jyt'],
     ['diagnose', 'project', '--out', 'sample.jym'],
-    ['speakers.create', 'project'],
     ['cli.inspect', 'project'],
   ]) {
     expect(JSON.parse(run(...args).stdout)).toEqual({ schemaVersion: 1, error: 'usage' });
+  }
+});
+
+it('binds a five-minute confirmation to the exact request, project and profile', () => {
+  const home = root(),
+    dir = root(),
+    other = root();
+  const file = join(home, 'request.json');
+  const request = { operationId: 'example', name: 'sensitive-name' };
+  const call = (project: string, ...opts: string[]) =>
+    JSON.parse(
+      runCli(['speakers.create', project, '--input', file, '--json', ...opts], {
+        ...env,
+        userData: home,
+      }).stdout,
+    );
+  try {
+    openConfiguredFixture(dir).close();
+    openConfiguredFixture(other).close();
+    writeFileSync(file, JSON.stringify(request));
+    const spec = JSON.parse(run('schema', 'cli.speakerCreate').stdout).capability;
+    const ajv = new Ajv();
+    const accepts = ajv.compile(spec.inputSchema),
+      emits = ajv.compile(spec.outputSchema);
+    expect(accepts(spec.examples.valid)).toBe(true);
+    expect(accepts({ ...request, consentStatus: 'granted' })).toBe(false);
+    const preview = call(dir);
+    expect(emits(preview)).toBe(true);
+    const confirm = ['--confirm', preview.confirmation];
+    expect(call(other, ...confirm).error).toBe('invalidConfirmation');
+    writeFileSync(file, JSON.stringify({ ...request, name: 'changed' }));
+    expect(call(dir, ...confirm).error).toBe('invalidConfirmation');
+    writeFileSync(file, JSON.stringify(request));
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 300001);
+    try {
+      expect(call(dir, ...confirm).error).toBe('invalidConfirmation');
+    } finally {
+      clock.mockRestore();
+    }
+    expect(call(dir, '--verify').status).toBe('not-submitted');
+    expect(call(other, '--verify').status).toBe('not-submitted');
+    const committed = call(dir, ...confirm);
+    expect(committed.status).toBe('committed');
+    expect(emits(committed)).toBe(true);
+    expect(call(dir, '--verify')).toEqual(committed);
+  } finally {
+    for (const path of [home, dir, other]) rmSync(path, { recursive: true, force: true });
   }
 });

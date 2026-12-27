@@ -444,6 +444,21 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/discovery.test.ts',
+      'src/desktop/cli/discovery.ts#query.results|domain-call:speakerSummary',
+      'expect(emits(committed)).toBe(true)',
+    ],
+    [
+      'src/desktop/cli/cli.process.test.ts',
+      'src/desktop/cli/speakerCommand.ts#key|file:writeFileSync',
+      "expect(killed.stdout).toBe('')",
+    ],
+    [
+      'src/db/desktop/standaloneSpeaker.test.ts',
+      'src/db/desktop/standaloneSpeaker.ts#checked|domain-call:codeKey',
+      "expect(call(folder, request, 'verify')).toEqual(result)",
+    ],
+    [
       'src/desktop/cli/cli.process.test.ts',
       'src/desktop/cli/runCli.ts#runCli|domain-call:discover',
       'expect(files()).toEqual(initial)',

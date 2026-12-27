@@ -160,7 +160,7 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
             $proc.Dispose()
         }
         node scripts/test-packaged-cli.mjs $command $seed $hostExe
-        node scripts/test-packaged-cli-host.mjs $hostExe
+        node scripts/test-packaged-cli-host.mjs $hostExe $command
     } finally {
         $env:Path = $runnerPath
         if (Test-Path -LiteralPath $uninstaller) { Invoke-Installer $uninstaller @('/S','/currentuser') }

@@ -154,7 +154,7 @@ export function report(rows) {
       return table(domain, s.covered, s.total, s.gap, s.restricted, s.excluded, 0, s.rate);
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2–P5 均未获入口授权。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，完整人员表单与 P3–P5 未开放。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

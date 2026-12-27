@@ -1,3 +1,4 @@
+import { speakerCommand } from './speakerCommand';
 import { InvalidLibrary, ProjectBusy } from '../../db/desktop/readOnlyProject';
 import { DesktopPackageTooLarge } from '../../db/desktop/projectExchange';
 import {
@@ -13,6 +14,7 @@ import { cliLocale } from './locale';
 import { renderCli } from './output';
 
 export function runCli(argv: string[], env: CliEnvironment) {
+  if (argv[0] === 'speakers.create') return speakerCommand(argv, env.userData);
   if (argv[0] === 'capabilities' || argv[0] === 'schema') return discover(argv, env);
   const locale = cliLocale(env.userData, env.systemLocale);
   try {
