@@ -1,10 +1,10 @@
 // Run only on a disposable project produced by projectFlowSeed.test.ts.
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { copyFileSync } from 'node:fs';
+import { createSyntheticDir, syntheticWriteFile } from './lib/synthetic-write-target.mjs';
 import { spawnSync } from 'node:child_process';
 import {
-  mkdtempSync,
+  copyFileSync,
   readFileSync,
   writeFileSync,
   mkdirSync,
@@ -14,7 +14,6 @@ import {
   utimesSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import fuses from '@electron/fuses';
 
@@ -22,7 +21,7 @@ const [exe, seedFile, electron] = process.argv.slice(2);
 const project = readFileSync(seedFile, 'utf8').trim();
 const wire = await fuses.getCurrentFuseWire(resolve(electron));
 assert.equal(wire[fuses.FuseV1Options.RunAsNode], 48);
-const root = mkdtempSync(join(tmpdir(), 'jieyu cli-'));
+const root = createSyntheticDir('jieyu cli-');
 const hash = () =>
   createHash('sha256')
     .update(readFileSync(join(project, 'project.sqlite')))
@@ -51,7 +50,7 @@ try {
   mkdirSync(broken);
   const file = join(broken, 'project.sqlite');
   copyFileSync(join(project, 'project.sqlite'), file);
-  const db = new DatabaseSync(file);
+  const db = new DatabaseSync(syntheticWriteFile(file));
   try {
     db.exec("PRAGMA foreign_keys=OFF; UPDATE project_languages SET project_id='missing'");
   } finally {

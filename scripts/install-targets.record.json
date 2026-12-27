@@ -9,5 +9,5 @@
   },
   "publish": "github",
   "updaterInApp": false,
-  "installerWorkflow": false
+  "installerWorkflow": true
 }
