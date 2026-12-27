@@ -1,4 +1,9 @@
 export const desktopCliZh = {
+  'cli.install': '安装 jieyu 命令',
+  'cli.uninstall': '卸载 jieyu 命令',
+  'cli.installed': '已安装 jieyu 命令。如果终端找不到命令，请将 ~/.local/bin 加入 PATH。',
+  'cli.removed': '已卸载 jieyu 命令。',
+  'cli.installFailed': '无法更改 jieyu 命令。请检查目录权限或已有同名文件。',
   'cli.usage':
     '用法：jieyu inspect|doctor|diagnose <项目目录> [--json]；jieyu export <项目目录> --out <文件.jyt 或 文件.jym>。诊断加 --out <文件.json> 可保存报告。',
   'cli.busy': '项目正在使用，请先在解语中关闭项目。',
@@ -13,6 +18,11 @@ export const desktopCliZh = {
   'cli.preview': '诊断预览',
 };
 export const desktopCliEn: Record<keyof typeof desktopCliZh, string> = {
+  'cli.install': 'Install jieyu Command',
+  'cli.uninstall': 'Uninstall jieyu Command',
+  'cli.installed': 'Installed jieyu. If the command is unavailable, add ~/.local/bin to PATH.',
+  'cli.removed': 'Uninstalled jieyu.',
+  'cli.installFailed': 'Cannot change the command. Check permissions and existing files.',
   'cli.usage':
     'Usage: jieyu inspect|doctor|diagnose <project> [--json] or jieyu export <project> --out <file.jyt or file.jym>. Add --out <file.json> to save diagnostics.',
   'cli.busy': 'Close this project in Jieyu first.',

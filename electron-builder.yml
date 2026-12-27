@@ -12,7 +12,13 @@ files:
   - package.json
 asarUnpack:
   - node_modules/better-sqlite3/**
+electronFuses:
+  runAsNode: false
+  resetAdHocDarwinSignature: true
 mac:
+  extraResources:
+    - from: build/cli/jieyu
+      to: jieyu
   category: public.app-category.productivity
   minimumSystemVersion: '13.0'
   extendInfo:

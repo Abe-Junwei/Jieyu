@@ -1,3 +1,5 @@
+import * as electronHost from 'electron';
+import { insertCliMenu } from './cliInstall';
 import { rememberCliLocale } from '../src/desktop/cli/locale';
 import { startTechLog } from './techLog';
 import { projectCloseEn, projectCloseZh } from '../src/i18n/dictionaries/projectClose';
@@ -1390,6 +1392,7 @@ function installAppMenu(history?: { label: string; sender: Electron.WebContents 
       ],
     },
   ]);
+  if (isMac && menu.items[0]?.submenu) insertCliMenu(electronHost,menu.items[0].submenu);
   const edit = menu.items.find((item) => item.role?.toLowerCase() === 'editmenu')?.submenu;
   if (history && edit) {
     const index = edit.items.findIndex((item) => item.role === 'redo');

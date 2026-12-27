@@ -22,6 +22,22 @@ const logs = {
 };
 const groups = [
   {
+    test: 'electron/cliInstall.test.ts',
+    required: [
+      'expect(readlinkSync(command.file)).toBe(target)',
+      'expect(existsSync(command.file)).toBe(false)',
+      "expect(readFileSync(command.file, 'utf8')).toBe('user')",
+      'expect(() => other.uninstall()).toThrow()',
+    ],
+    points: {
+      'electron/main.ts#installAppMenu|domain-call:insertCliMenu': 1,
+      'electron/cliInstall.ts#commandLink.install|file:mkdirSync': 1,
+      'electron/cliInstall.ts#commandLink.install|file:symlinkSync': 1,
+      'electron/cliInstall.ts#commandLink.uninstall|file:unlinkSync': 1,
+      'electron/cliInstall.ts#insertCliMenu.messages|domain-call:cliLocale': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/runCli.test.ts',
     required: [
       'expect(readFileSync(out).equals(bytes)).toBe(true)',

@@ -83,12 +83,12 @@ export default defineConfig({
     emptyOutDir: false,
     rollupOptions: {
       input: {
-        main: 'electron/main.ts',
+        main: 'electron/entry.ts',
         projectCreationWorker: 'electron/projectCreationWorker.ts',
         projectCreationProcess: 'electron/projectCreationProcess.ts',
       },
       external,
-      output: { entryFileNames: '[name].js', format: 'es' },
+      output: { entryFileNames: '[name].js', chunkFileNames: '[name]-[hash].js', format: 'es' },
     },
   },
 });
