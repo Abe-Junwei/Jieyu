@@ -12,7 +12,7 @@ export const record = z.object({
         ['startup', 'project.open', 'project.close', 'reopen'].includes(m) || isDesktopOperation(m),
     ),
   elapsedMs: z.int().nonnegative(),
-  outcome: z.enum(['ok', 'failed', 'blocked']),
+  outcome: z.enum(['ok', 'failed', 'blocked', 'unknown']),
   category: z.enum(['sqlite', 'filesystem', 'other']).optional(),
   operationHash: z
     .string()

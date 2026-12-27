@@ -65,6 +65,7 @@ const SOURCE_PATH = /^sources\/[0-9a-f]{64}(?:\.[a-z0-9]+)?$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 /** ponytail: one zip, audio included, 32 MiB. Raise this when a real project exceeds it. */
 const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
+export class DesktopPackageTooLarge extends Error {}
 const IDENT = /^[a-z_]+$/;
 const SHARED_FIELD_TARGETS = new Set([
   'project',
@@ -428,6 +429,59 @@ export function openDesktopManuscriptPackage(folder: string, file: string): void
   installPackage(folder, readFileSync(file), extension === '.jyt' ? 'jyt' : 'jym');
 }
 
+// Validate the serialized bytes with the same reader and in-memory SQLite import as restore.
+export function assertImportableExchange(bytes: Uint8Array, expected: 'jyt' | 'jym') {
+  const parsed = readPackage(bytes);
+  if (parsed.kind !== expected || parsed.purpose !== 'exchange' || parsed.selected)
+    throw new Error('desktop package scope is invalid');
+  validateInstallationPayload(parsed);
+  // Plan the same exclusive writes as import, without touching the filesystem.
+  // Reject collisions on case-insensitive and Unicode-normalizing destinations too.
+  const root = path.resolve(path.sep);
+  const names = new Set([
+    'project.sqlite',
+    'project.sqlite-journal',
+    'project.sqlite-wal',
+    'project.sqlite-shm',
+    '.jieyu.lock',
+    '.jieyu-creation.json',
+  ]);
+  const directories = new Set<string>();
+  for (const file of installationFiles(root, parsed)) {
+    const parts = path.relative(root, file.path).normalize('NFC').toLowerCase().split(path.sep);
+    for (let i = 1; i < parts.length; i++) {
+      const parent = parts.slice(0, i).join('/');
+      if (names.has(parent)) throw new Error('desktop package path conflict');
+      directories.add(parent);
+    }
+    const key = parts.join('/');
+    if (names.has(key) || directories.has(key)) throw new Error('desktop package path conflict');
+    names.add(key);
+  }
+}
+
+function installationFiles(folder: string, parsed: ReturnType<typeof readPackage>) {
+  if (parsed.kind === 'jyt') return [];
+  return [
+    ...mediaWrites(folder, parsed.tables.media ?? [], parsed.media),
+    ...attachmentWrites(folder, parsed.tables.attachment_files ?? [], parsed.attachments),
+    ...sourceWrites(folder, parsed.sources),
+    ...sourceWrites(folder, parsed.videoProxies),
+  ];
+}
+
+function validateInstallationPayload(parsed: ReturnType<typeof readPackage>) {
+  assertCurrentProjectPayload(parsed.tables, parsed);
+  if (parsed.purpose === 'exchange' || parsed.kind === 'jyt' || parsed.selected) {
+    // Older exchanges may carry local operations. Strip these only after validation.
+    parsed.tables.edit_receipts = exchangeReceipts(parsed.tables);
+    parsed.tables.text_save_receipts = [];
+    for (const [name, rows] of Object.entries(parsed.tables))
+      if (rows.length > 0 && !EXCHANGE_TABLES.has(name))
+        throw Error('desktop package scope is invalid');
+  }
+}
+
 function installPackage(
   folder: string,
   bytes: Uint8Array,
@@ -448,26 +502,9 @@ function installPackage(
     throw new Error('import destination is not empty');
   }
   // Validate the complete payload before creating the target or publishing any originals.
-  assertCurrentProjectPayload(parsed.tables, parsed);
-  if (parsed.purpose === 'exchange' || parsed.kind === 'jyt' || parsed.selected) {
-    // Older exchanges can include local operations. Validate their original shape
-    // above, then retain only the evidence needed by the installed project.
-    parsed.tables.edit_receipts = exchangeReceipts(parsed.tables);
-    parsed.tables.text_save_receipts = [];
-    for (const [name, rows] of Object.entries(parsed.tables))
-      if (rows.length > 0 && !EXCHANGE_TABLES.has(name))
-        throw Error('desktop package scope is invalid');
-  }
+  validateInstallationPayload(parsed);
   const target = path.join(folder, 'project.sqlite');
-  const files =
-    expected === 'jym'
-      ? [
-          ...mediaWrites(folder, parsed.tables.media ?? [], parsed.media),
-          ...attachmentWrites(folder, parsed.tables.attachment_files ?? [], parsed.attachments),
-          ...sourceWrites(folder, parsed.sources),
-          ...sourceWrites(folder, parsed.videoProxies),
-        ]
-      : [];
+  const files = installationFiles(folder, parsed);
   const written: string[] = [];
   try {
     for (const file of files) {
@@ -738,8 +775,15 @@ function pack(
     for (const [relpath, bytes] of sources ?? []) entries[relpath] = [bytes, { level: 0 }];
   }
   for (const [name, bytes] of videoProxies ?? []) entries[name] = [bytes, { level: 0 }];
+  let expanded = 0;
+  for (const entry of Object.values(entries)) {
+    expanded += (Array.isArray(entry) ? entry[0] : entry).byteLength;
+    if (expanded > MAX_PACKAGE_BYTES)
+      throw new DesktopPackageTooLarge('desktop package is too large');
+  }
   const zipped = zipSync(entries);
-  if (zipped.byteLength > MAX_PACKAGE_BYTES) throw new Error('desktop package is too large');
+  if (zipped.byteLength > MAX_PACKAGE_BYTES)
+    throw new DesktopPackageTooLarge('desktop package is too large');
   return zipped;
 }
 

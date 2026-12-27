@@ -52,7 +52,8 @@ export function withReadOnlyProject<T>(
   } catch {
     throw new InvalidLibrary();
   }
-  if (!tryAcquireProjectLock(folder, { createFolder: false }).ok) throw new ProjectBusy();
+  if (!tryAcquireProjectLock(folder, { createFolder: false, reclaimStale: false }).ok)
+    throw new ProjectBusy();
   const lease = projectLease(folder);
   try {
     const db = connect(folder);

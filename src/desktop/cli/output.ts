@@ -4,7 +4,10 @@ import type { executeCli } from './commands';
 
 type Result =
   | ReturnType<typeof executeCli>
-  | { schemaVersion: 1; error: 'usage' | 'busy' | 'invalid' | 'output' | 'failed' };
+  | {
+      schemaVersion: 1;
+      error: 'usage' | 'busy' | 'invalid' | 'output' | 'failed' | 'tooLarge' | 'inconsistent';
+    };
 export function renderCli(result: Result, locale: Locale, json: boolean, saved: boolean) {
   if (json) return JSON.stringify(result);
   const dict = locale === 'en-US' ? desktopCliEn : desktopCliZh;

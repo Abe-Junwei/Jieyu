@@ -30,7 +30,7 @@ const heldByFolder = new Map<string, HeldLock>();
 
 export function tryAcquireProjectLock(
   projectDir: string,
-  options: { createFolder?: boolean } = {},
+  options: { createFolder?: boolean; reclaimStale?: boolean } = {},
 ): ProjectLockResult {
   const folder = path.resolve(projectDir);
   if (options.createFolder !== false) fs.mkdirSync(folder, { recursive: true });
@@ -42,6 +42,8 @@ export function tryAcquireProjectLock(
       fs.mkdirSync(lockDir);
     } catch (error) {
       if (errorCode(error) !== 'EEXIST') throw error;
+      // A missed heartbeat alone cannot prove that a desktop writer has exited.
+      if (options.reclaimStale === false) return { ok: false, reason: 'busy' };
       if (!lockIsStale(lockDir) || !removeStaleLock(lockDir)) return { ok: false, reason: 'busy' };
       continue;
     }

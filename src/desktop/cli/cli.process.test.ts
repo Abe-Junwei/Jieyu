@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest';
 import { rolldown } from 'rolldown';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, utimesSync } from 'node:fs';
+import { PROJECT_LOCK_NAME, PROJECT_LOCK_STALE_MS } from '../skeleton/projectLock';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
@@ -46,6 +47,11 @@ process.exitCode=result.exitCode;
     const project = openConfiguredFixture(dir);
     try {
       check(3, 'inspect', dir);
+      // A stalled writer is still alive. Age the heartbeat while spawnSync blocks its timer.
+      const stale = new Date(Date.now() - PROJECT_LOCK_STALE_MS - 1000);
+      utimesSync(join(dir, PROJECT_LOCK_NAME), stale, stale);
+      check(3, 'inspect', dir);
+      expect(project.db.prepare('UPDATE project SET id=id').run().changes).toBe(1);
     } finally {
       project.close();
     }

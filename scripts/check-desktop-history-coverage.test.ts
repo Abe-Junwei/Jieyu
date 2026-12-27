@@ -427,6 +427,8 @@ it('requires CLI file publication evidence and rejects extra writes', async () =
   f.points[point] = 1;
   for (const source of [
     text.replace('not.toContain(secret)', 'toBeDefined()'),
+    text.replace('readdirSync(dest)', '[]'),
+    text.replace('readdirSync(collisionDest)', '[]'),
     text.replace('it.each', 'it.skip.each'),
   ]) {
     Object.assign(f.files, { [path]: source });

@@ -1,5 +1,13 @@
-import { openSync, closeSync, linkSync, realpathSync, writeFileSync, unlinkSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, isAbsolute, sep } from 'node:path';
+import {
+  openSync,
+  closeSync,
+  linkSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+  unlinkSync,
+} from 'node:fs';
+import { basename, dirname, extname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { release } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -9,6 +17,7 @@ import { readProjectOverview } from '../../db/desktop/projectOverview';
 import { DESKTOP_PROJECT_USER_VERSION } from '../../db/desktop/schema';
 import {
   assertExportTarget,
+  assertImportableExchange,
   exportDesktopJyt,
   exportDesktopJym,
 } from '../../db/desktop/projectExchange';
@@ -22,6 +31,7 @@ export type CliEnvironment = {
 };
 export class UsageError extends Error {}
 export class OutputError extends Error {}
+export class InconsistentProject extends Error {}
 
 export function argumentsFor(argv: string[]) {
   try {
@@ -61,9 +71,13 @@ export function argumentsFor(argv: string[]) {
 function publish(folder: string, out: string, bytes: Uint8Array | string) {
   try {
     const parent = realpathSync(dirname(out));
-    const toParent = relative(folder, parent);
-    if (!isAbsolute(toParent) && toParent !== '..' && !toParent.startsWith('..' + sep))
-      throw new OutputError();
+    // realpath can preserve case and Unicode aliases on case-insensitive volumes.
+    const project = statSync(folder, { bigint: true });
+    for (let dir = parent; ; dir = dirname(dir)) {
+      const ancestor = statSync(dir, { bigint: true });
+      if (ancestor.dev === project.dev && ancestor.ino === project.ino) throw new OutputError();
+      if (dirname(dir) === dir) break;
+    }
     const target = join(parent, basename(out));
     assertExportTarget(folder, target);
     const temp = join(parent, '.jieyu-' + randomUUID() + '.tmp');
@@ -102,13 +116,19 @@ export function executeCli(input: ReturnType<typeof argumentsFor>, env: CliEnvir
         recordings: overview.recordings.count,
       } as const;
     }
+    const report = projectDoctor(db);
     if (command === 'export' && out) {
-      const format = extname(out).toLowerCase().slice(1);
+      if (!report.ok) throw new InconsistentProject();
+      const format = extname(out).toLowerCase() === '.jyt' ? 'jyt' : 'jym';
       const bytes = format === 'jyt' ? exportDesktopJyt(db) : exportDesktopJym(db, folder);
+      try {
+        assertImportableExchange(bytes, format);
+      } catch (cause) {
+        throw new InconsistentProject('invalid exchange', { cause });
+      }
       publishResult = () => publish(folder, out, bytes);
       return { schemaVersion: 1, command: 'export', format, bytes: bytes.byteLength } as const;
     }
-    const report = projectDoctor(db);
     if (command === 'doctor') return { schemaVersion: 1, command: 'doctor', report } as const;
     const bundle = {
       schemaVersion: 1,

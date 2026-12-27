@@ -23,7 +23,7 @@ depends_on:
 ## 2. 架构选择
 
 - **启动**：打包时用 `@electron/fuses`（electron-builder 已带）关闭 `runAsNode`。`entry.ts` 在 `app.whenReady` 前识别 `jieyu` 子命令：不建窗口，macOS 隐藏 Dock，执行完以退出码 `app.exit`。Windows 先用独立控制台入口保证 cmd 同步等待，原生 GUI 探针另测。
-- **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。
+- **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false, reclaimStale: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。锁超时也拒绝接管，崩溃遗留锁交给桌面端处理。
 - **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。仅返回分类计数，避免泄露 SQLite 原始消息和业务标识。仅检查 active 备注的目标身份与从属关系，保留已脱离的历史备注。
 - **语言**：渲染进程设置或启动时把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读它，读不到用 `app.getLocale()` 规范化，再不行 `zh-CN`。文案键进字典，CLI 与界面共用 `Locale`。
 - **技术日志**：`electron/techLog.ts` 封装 electron-log，只允许结构化字段（事件、操作名、操作 id 的 SHA-256 摘要、耗时、结果、错误类别、版本），不接受任意字符串入参。会话入口覆盖文件预检、事务结算和异步结果，跳过 read；读回最近 100 条时重新校验白名单。
@@ -42,7 +42,9 @@ depends_on:
 
 - `inspect <目录>` 复用项目概览，只输出版本、文稿数和录音数。`doctor <目录>` 输出版本与三项问题数。已识别的库出现 SQLITE_CORRUPT 时，对应计数为 null，保留可用结果，退出 5。
 - `diagnose <目录>` 默认预览，追加 `--out <新文件.json>` 才落盘。诊断报告保留检查结果、系统与应用版本及最近最多 100 条重新校验的日志。即使检查不通过也能输出报告，退出 5。
-- `export <目录> --out <新文件.jyt|新文件.jym>` 依扩展名选用既有项目交换函数。两种文件写出均在二次验锁、关闭连接并释放锁后发布。拒绝项目内目标与覆盖。使用同目录临时文件和排他硬链接，文件系统不支持时安全失败。
+- `export <目录> --out <新文件.jyt|新文件.jym>` 依扩展名选用既有项目交换函数。两种文件写出均在二次验锁、关闭连接并释放锁后发布。按目录设备号和 inode 逐级检查输出父目录，拒绝项目内目标及其别名，禁止覆盖。使用同目录临时文件和排他硬链接，文件系统不支持时安全失败。
+- 导出前运行项目检查，再用导入端的解包、内存 SQLite 校验和文件写入计划复核。项目或交换包不一致、媒体目标路径冲突均返回 5（`inconsistent`）。压缩前后任一超过既有 32 MiB 限制返回 2（`tooLarge`）。两类失败均不发布文件。
+- 清理回执中的失败记录为 `failed`，无法确认的结果记录为 `unknown`，附件仍受保护而暂缓清理时记录为 `blocked`。诊断包保留这些状态，不收录原始异常。
 - 统一支持 `--json`，stdout 只返回 schemaVersion 1 的单个对象。人读错误走 stderr。通过受信任主框架同步设备语言，主进程仅接受 zh-CN／en-US，未同步时按系统语言回退。测试适配器不进入生产启动逻辑。
 
 ## 2.5 UI 精稿对照
@@ -85,7 +87,7 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 以下命令用于对应模块和测试落地后的验收。
 
 | 验证类型 | 命令 | 期望结果 |
-| CLI · `commands.ts` | --- | --- |
+| --- | --- | --- |
 | typecheck | `npm run typecheck` | 0 errors |
 | 单元测试 | `npx vitest run src/desktop/cli src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts electron/techLog.test.ts` | all pass |
 | 进程级 | `npx vitest run src/desktop/cli/cli.process.test.ts` | 退出码 0／2／3／4／5，字节哈希不变 |
@@ -108,3 +110,9 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 - macOS arm64 本地临时签名包 Electron 44.10.0 通过 `scripts/test-packaged-cli.mjs` 和 `scripts/test-packaged-cli-host.mjs`。用合成库验证 0、2、3、4、5、诊断回读、两种导出、防覆盖、库哈希、GUI preload 与创建项目。首次在工作目录翻转 fuse 被系统拒绝，改用系统临时目录。stderr 可能有系统沙盒警告，未人工验收 Dock 瞬时闪现。
 - Windows 由系统 .NET Framework 编译控制台启动器，独立管道转发两路输出并等待退出。NSIS 仅对当前用户提供 PATH 勾选，默认不选；静默安装参数 `/JIEYUCLI=1`。只登记安装目录下的 bin，不改系统 PATH。升级前保存原归属，旧卸载器移除自己的项，同目录静默重装恢复选择，重新追加可能改变顺序。
 - 本机通过 Mono 编译两个 C# 工具、隔离注册表模拟和 NSIS 3.13 宏编译。Windows 原生验证待 [.github/workflows/desktop-cli.yml](../../../../.github/workflows/desktop-cli.yml) 执行。直接 GUI 探针允许 Windows 失败以便继续验证控制台入口；打包版验收必须通过。窗口轮询不能证明没有短暂闪现，真实安装界面勾选和跨用户模式升级尚未手验。
+
+## 2026-12-27 复审回归
+
+- macOS arm64 打包版中，真实项目会话保存 P001 后暂停主进程，锁心跳间隔超过 11 秒。独立命令仍返回 3。原窗口恢复后保存 P002，关闭应用再用只读 SQLite 连接查到两人。
+- 大小写别名下的导出与诊断均返回 2，项目目录无新增文件。健康项目两种格式分别回导新目录，重开均读回 2 篇文稿。外键损坏返回 5，8,200 条大备注夹具超过解包上限返回 2，源库哈希均未变。另测缺失语言角色、媒体路径分隔符冲突。
+- 媒体清理、资料永久删除与附件清理分别模拟失败或结果未知。关闭并重开桌面会话，核对清理表、操作回执、附件状态与诊断日志，原始错误未进入报告。

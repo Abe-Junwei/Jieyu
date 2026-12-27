@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { it, expect, vi } from 'vitest';
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { importDesktopJyt, importDesktopJym } from '../../db/desktop/projectExchange';
@@ -38,6 +39,92 @@ it.each(['jyt', 'jym'])('exports and imports %s without replacing existing files
   expect(run('export', dir, '--out', join(dir, 'bad.jyt')).exitCode).toBe(2);
   expect(existsSync(join(dir, 'bad.jyt'))).toBe(false);
 });
+it('rejects aliases of the project and its descendants for every output', () => {
+  const parent = make(),
+    dir = join(parent, 'Café');
+  openConfiguredFixture(dir).close();
+  fs.mkdirSync(join(dir, 'nested'));
+  const aliases = [dir, join(parent, 'CAFÉ'), dir.normalize('NFD')].filter(existsSync);
+  const link = join(parent, 'alias');
+  fs.symlinkSync(dir, link, 'junction');
+  aliases.push(link);
+  const before = readdirSync(dir, { recursive: true });
+  for (const alias of aliases) {
+    for (const folder of [alias, join(alias, 'nested')]) {
+      for (const ext of ['json', 'jyt', 'jym']) {
+        const result = runCli(
+          [ext === 'json' ? 'diagnose' : 'export', dir, '--out', join(folder, 'copy.' + ext)],
+          { version: '1.1.0', logs: parent, userData: parent, systemLocale: 'en-US' },
+        );
+        expect(result.exitCode).toBe(2);
+        expect(readdirSync(dir, { recursive: true })).toEqual(before);
+      }
+    }
+  }
+});
+
+it.each(['missing roles', 'foreign key', 'expanded size'])(
+  'never publishes unreadable packages: %s',
+  (problem) => {
+    const { dir, run, id } = setup(),
+      dest = make();
+    const project = openConfiguredFixture(dir);
+    try {
+      if (problem === 'missing roles') project.db.exec('DELETE FROM project_languages');
+      else if (problem === 'foreign key')
+        project.db.exec(
+          "PRAGMA foreign_keys=OFF; UPDATE project_languages SET project_id='missing'",
+        );
+      else {
+        const insert = project.db.prepare(
+          "INSERT INTO notes(id,anchor_kind,project_id,content_json,created_at,updated_at) VALUES(?,'project',?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)",
+        );
+        const content = JSON.stringify({ und: 'x'.repeat(4096) });
+        project.db.transaction(() => {
+          for (let i = 0; i < 8200; i++) insert.run(String(i), id, content);
+        })();
+      }
+    } finally {
+      project.close();
+    }
+    const before = readFileSync(join(dir, 'project.sqlite'));
+    expect(run('doctor', dir).exitCode).toBe(problem === 'foreign key' ? 5 : 0);
+    for (const ext of ['jyt', 'jym']) {
+      const result = run('export', dir, '--out', join(dest, 'copy.' + ext), '--json');
+      expect(result.exitCode).toBe(problem === 'expanded size' ? 2 : 5);
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        schemaVersion: 1,
+        error: problem === 'expanded size' ? 'tooLarge' : 'inconsistent',
+      });
+      expect(readdirSync(dest)).toEqual([]);
+      expect(readFileSync(join(dir, 'project.sqlite')).equals(before)).toBe(true);
+    }
+  },
+  30000,
+);
+
+it('refuses a JYM whose media ids would collide on installation', () => {
+  const { dir, run } = setup(),
+    collisionDest = make();
+  const project = openConfiguredFixture(dir);
+  try {
+    fs.mkdirSync(join(dir, 'media'), { recursive: true });
+    writeFileSync(join(dir, 'media', 'a.wav'), 'test');
+    const digest = createHash('sha256').update('test').digest('hex');
+    const insert = project.db.prepare(
+      "INSERT INTO media(id,relpath,sha256,filename,duration,created_at) VALUES(?,?,?,'a.wav',1,CURRENT_TIMESTAMP)",
+    );
+    insert.run('a', 'media/a.wav', digest);
+    insert.run('b', 'media\\a.wav', digest);
+  } finally {
+    project.close();
+  }
+  const out = join(collisionDest, 'alias.jym');
+  const result = run('export', dir, '--out', out, '--json');
+  expect(result.exitCode).toBe(5);
+  expect(readdirSync(collisionDest)).toEqual([]);
+});
+
 it('previews and reopens a redacted report with validated log data', () => {
   const { dir, logs, run } = setup(),
     out = join(make(), 'report.json');
