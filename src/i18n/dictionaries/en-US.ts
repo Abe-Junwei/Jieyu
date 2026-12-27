@@ -2244,6 +2244,7 @@ export const enUSDictionary = {
   'app.transcriptionStatus.refreshFailed': 'Text saved; refresh failed',
   'app.transcriptionStatus.conflict': 'Text conflict needs resolution',
   'app.transcriptionStatus.selection': '{count} segments selected',
+  'app.transcriptionStatus.single': '1 segment',
   'app.transcriptionStatus.total': '{total} segments',
   'app.desktopTranscription.draftSaved': 'Draft saved. It is not applied yet.',
   'app.desktopTranscription.noMediaLinked': 'No recording linked',

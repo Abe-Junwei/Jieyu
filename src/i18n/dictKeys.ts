@@ -1986,6 +1986,7 @@ export const DICT_KEYS = [
   'app.transcriptionStatus.refreshFailed',
   'app.transcriptionStatus.conflict',
   'app.transcriptionStatus.selection',
+  'app.transcriptionStatus.single',
   'app.transcriptionStatus.total',
   'app.desktopTranscription.noMediaLinked',
   'app.desktopTranscription.linkBoundary',

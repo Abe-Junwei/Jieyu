@@ -13,6 +13,7 @@
   --lane-label-width: round(nearest, 148px * var(--ui-control-scale, 1), 1px);
   /* Keep the canvas height in desktopWaveGeometry in sync with the five controls. */
   --desktop-wave-height: max(224px, 16px + 5 * var(--control-32) + 4 * var(--control-4));
+  --desktop-ruler-height: calc(10px + 20px * var(--ui-font-scale, 1));
   --desktop-wave-folded-width: round(nearest, 48px * var(--ui-control-scale, 1), 1px);
   transition: --lane-label-width var(--shell-motion-base) ease;
 }
@@ -357,6 +358,33 @@
   color: var(--text-primary);
   font-size: var(--type-code-time-size);
   line-height: calc(18px * var(--ui-font-scale, 1));
+}
+
+/* Keep one full default lane below the fixed wave and ruler. On shorter
+   windows the controls and stage can scroll together instead of clipping. */
+.desktop-tx-workspace__main:has(> .desktop-tx-source-align) {
+  overflow-y: auto;
+}
+
+.desktop-tx-workspace__main:has(> .desktop-tx-source-align)
+  > :is(.desktop-tx-bar, .desktop-tx-source-align) {
+  flex-shrink: 0;
+}
+
+.desktop-tx-source-align
+  + .desktop-video-workspace:not(.is-video):has(.desktop-tx-tiers:not([hidden])) {
+  min-height: calc(var(--desktop-wave-height) + var(--desktop-ruler-height) + 2px + 54px);
+}
+
+@media (max-height: 760px) {
+  .desktop-tx-bar:has(+ .desktop-tx-source-align) {
+    row-gap: var(--space-1);
+  }
+
+  .desktop-tx-source-align {
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
 }
 
 .desktop-tx-source-align__chip {
@@ -1211,7 +1239,6 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
   position: relative;
   flex: none;
   margin-bottom: 2px;
-  --desktop-ruler-height: calc(10px + 20px * var(--ui-font-scale, 1));
 }
 
 .desktop-tx-ruler .time-ruler {
@@ -2081,6 +2108,13 @@ button[aria-checked='true'] > .desktop-tx-wave-menu-check {
 .desktop-tx-lane
   .timeline-annotation:has(> .timeline-annotation-text, > .timeline-draft-editor-surface) {
   padding-inline: 0;
+}
+
+/* Physical left is time zero, including for RTL transcription text. */
+.desktop-tx-lane
+  .timeline-annotation
+  > :is(.timeline-annotation-text, .timeline-draft-editor-surface) {
+  margin-left: min(100%, var(--tx-before-zero, 0px));
 }
 
 .desktop-tx-lane .timeline-annotation > .timeline-annotation-text {

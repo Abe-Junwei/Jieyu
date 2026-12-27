@@ -11702,11 +11702,44 @@
       "focused": 25
     },
     "files": {
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "b5dd703f7da52b5a",
-      "src/styles/pages/desktop-transcription-workspace.css": "fae10f1cc8797714"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "b5dd703f7da52b5a"
     },
     "keyboard": "时间轴控件可获焦，关闭合并框返回原句段。",
     "error": "工作区加载失败采用公共错误提示。",
+    "related": [
+      {
+        "scope": "reading-timeline",
+        "spec": "tests/e2e-desktop/reading-panels.spec.ts",
+        "capturedAt": "2026-12-27T02:55:17.953Z",
+        "light": {
+          "image": "bc940e4c89d1a083",
+          "focused": 25
+        },
+        "dark": {
+          "image": "ced9a41ce5062a2b",
+          "focused": 25
+        },
+        "appearance": "qing"
+      }
+    ]
+  },
+  {
+    "scope": "alignment-crossing",
+    "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
+    "capturedAt": "2026-12-27T03:28:26.441Z",
+    "light": {
+      "image": "ae8a2655c8ad5e8b",
+      "focused": 4
+    },
+    "dark": {
+      "image": "4492e83543727c8a",
+      "focused": 4
+    },
+    "files": {
+      "src/styles/pages/desktop-transcription-workspace.css": "7755aa191e3e4034"
+    },
+    "keyboard": "对齐栏可键盘操作，跨界正文可用 F2 编辑，Esc 返回原句段。",
+    "error": "负偏移时分别显示越界和跨界警告，未核对稿末时完成按钮保持禁用。",
     "exceptions": {
       "4d7160dbaa0ac155": "层列表原位重命名需保留紧凑行高，字号改用工具文字尺度。",
       "050df5a1c8143f21": "层字号步进框保留数值列宽和紧凑行高，跟随工具文字尺度。",
@@ -11730,16 +11763,16 @@
     },
     "related": [
       {
-        "scope": "reading-timeline",
-        "spec": "tests/e2e-desktop/reading-panels.spec.ts",
-        "capturedAt": "2026-12-27T02:55:17.953Z",
+        "scope": "alignment-crossing",
+        "spec": "tests/e2e-desktop/source-alignment-ui.spec.ts",
+        "capturedAt": "2026-12-27T03:28:26.822Z",
         "light": {
-          "image": "bc940e4c89d1a083",
-          "focused": 25
+          "image": "6921dbae7b0229c0",
+          "focused": 4
         },
         "dark": {
-          "image": "ced9a41ce5062a2b",
-          "focused": 25
+          "image": "5c6220bf90989fb0",
+          "focused": 4
         },
         "appearance": "qing"
       }

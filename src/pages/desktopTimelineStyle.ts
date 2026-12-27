@@ -22,3 +22,21 @@ export function mainAnnotationStyle(
   const layer = layers?.find((item) => item.id === layerId);
   return layer === undefined ? undefined : annotationStyle(layer);
 }
+
+/** The track clips negative time. Keep the frame and handles on the time axis,
+ * but start the text and inline editor at the recording boundary. */
+export function projectedCardStyle(
+  style: CSSProperties | undefined,
+  timed: { startTime: number; endTime: number } | null,
+  zoomPxPerSec: number,
+): { layerStyle?: CSSProperties } {
+  if (timed && timed.startTime < 0 && timed.endTime > 0) {
+    // The add-paragraph button can narrow the editor without moving time zero.
+    const inset =
+      zoomPxPerSec > 0
+        ? `${-timed.startTime * zoomPxPerSec}px`
+        : `${(-timed.startTime / (timed.endTime - timed.startTime)) * 100}%`;
+    return { layerStyle: { ...style, '--tx-before-zero': inset } as CSSProperties };
+  }
+  return style === undefined ? {} : { layerStyle: style };
+}

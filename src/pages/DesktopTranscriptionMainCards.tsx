@@ -1,3 +1,4 @@
+import { projectedCardStyle } from './desktopTimelineStyle';
 import { keepTimed } from './desktopTimeWindow';
 import { nativeTextEdit } from '../desktop/nativeTextEdit';
 import { textFlowFrameKey } from '../utils/timelineTextFlowLayout';
@@ -151,7 +152,7 @@ export function DesktopTranscriptionMainCards({
                 title={unit.text}
                 draft={draft}
                 {...(typeof unit.confidence === 'number' ? { confidence: unit.confidence } : {})}
-                {...(painted === undefined ? {} : { layerStyle: painted })}
+                {...projectedCardStyle(painted, textLayout ? null : shown, props.zoomPxPerSec)}
                 {...(props.layerId === null
                   ? {}
                   : speakerPaint(

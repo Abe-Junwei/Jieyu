@@ -2046,6 +2046,7 @@ export const zhCNDictionary = {
   'app.transcriptionStatus.refreshFailed': '正文已保存，刷新失败',
   'app.transcriptionStatus.conflict': '正文有冲突，需处理',
   'app.transcriptionStatus.selection': '已选择 {count} 段',
+  'app.transcriptionStatus.single': '共 1 段',
   'app.transcriptionStatus.total': '共 {total} 段',
   'app.desktopTranscription.draftSaved': '草稿已保存，尚未生效',
   'app.desktopTranscription.noMediaLinked': '未关联媒体',
