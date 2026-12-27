@@ -33,7 +33,7 @@ describe('desktop operation contract', () => {
   });
 
   it('stays free of main-process modules, and the client imports only its type', () => {
-    const imports = contractSource.split('\n').filter((line) => line.startsWith('import '));
+    const imports = contractSource.split(/\r?\n/).filter((line) => line.startsWith('import '));
     expect(imports.length).toBeGreaterThan(0);
     for (const line of imports)
       expect(line.startsWith('import type ') || line.includes("from './desktopInputChecks'")).toBe(
@@ -46,7 +46,7 @@ describe('desktop operation contract', () => {
     expect(checks).not.toMatch(/node:|better-sqlite3/);
     expect(
       checks
-        .split('\n')
+        .split(/\r?\n/)
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
       "import { normalizePrefix, normalizePresetName } from './namingRules';",
