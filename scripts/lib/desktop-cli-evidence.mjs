@@ -22,6 +22,42 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/db/desktop/formalRead.test.ts',
+    required: [
+      'expect(members).toEqual(roster.map(pick))',
+      'expect(documents).toHaveLength(2)',
+      "expect(JSON.stringify(page)).not.toContain('private-draft')",
+      'expect(query).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:listManuscripts': 1,
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:getManuscript': 1,
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:listSpeakers': 1,
+      'src/db/desktop/formalRead.ts#formalRows.layers|domain-call:listLayers': 1,
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:listUnits': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/formalQuery.test.ts',
+    required: [
+      "expect(stale).not.toHaveProperty('items')",
+      'expect(state()).toEqual(initial)',
+      'expect(() => formalPage(folder, request, () => null)).toThrow(ReadDenied)',
+      'expect(items.map((row) => row.id)).toEqual(rows.map((row) => row.id))',
+    ],
+    points: {
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:withReadOnlyProject': 1,
+      'src/db/desktop/formalPage.ts#formalPage|commit:transaction': 1,
+      'src/db/desktop/formalPage.ts#formalPage.projectId|domain-call:getProjectIdentity': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalRows': 1,
+      'src/desktop/cli/queryCommand.ts#queryCommand.dict|domain-call:cliLocale': 1,
+      'src/desktop/cli/queryCommand.ts#queryCommand.page|domain-call:formalPage': 1,
+      'src/desktop/cli/discovery.ts#query.results|domain-call:querySummary': 1,
+      'src/desktop/cli/discovery.ts#query.capability|domain-call:queryDetail': 1,
+      'src/desktop/cli/runCli.ts#runCli|domain-call:queryCommand': 1,
+    },
+  },
+  {
     test: 'src/db/desktop/standaloneSpeaker.test.ts',
     required: [
       "expect(call(folder, request, 'verify')).toEqual(result)",

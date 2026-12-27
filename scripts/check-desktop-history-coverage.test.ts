@@ -444,6 +444,16 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/formalQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:withReadOnlyProject',
+      "expect(stale).not.toHaveProperty('items')",
+    ],
+    [
+      'src/db/desktop/formalRead.test.ts',
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:listManuscripts',
+      'expect(members).toEqual(roster.map(pick))',
+    ],
+    [
       'src/desktop/cli/discovery.test.ts',
       'src/desktop/cli/discovery.ts#query.results|domain-call:speakerSummary',
       'expect(emits(committed)).toBe(true)',

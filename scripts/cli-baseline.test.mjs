@@ -24,14 +24,14 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
     total: 259,
-    covered: 6,
-    gap: 241,
+    covered: 11,
+    gap: 236,
     restricted: 12,
     excluded: 148,
-    rate: '2.32%',
+    rate: '4.25%',
   });
   assert.equal(summarize(gui).total, 253);
-  assert.equal(summarize(gui).covered, 0);
+  assert.equal(summarize(gui).covered, 5);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
   assert.equal(status('layers.move'), 'excluded');
@@ -43,7 +43,7 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   assert.equal(status('center.purgeAsset'), 'restricted');
   assert.equal(status('assets.purge'), 'excluded');
   assert.equal(status('speakers.create'), 'excluded');
-  assert.equal(status('speakers.list/roster'), 'gap');
+  assert.equal(status('speakers.list/roster'), 'covered');
 });
 
 test('a missing scenario, stale branch name or unregistered channel blocks the report', () => {
@@ -87,7 +87,9 @@ test('read history cannot grant CLI eligibility or substitute for verified evide
   assert.throws(() => baseline(f), /invalid CLI claim/);
   const direct = baseline(fixture()).find((r) => r.id === 'units.list');
   assert.equal(f.history.cases[f.history.methods['units.list'][0]].expectedPolicy, 'read');
-  assert.equal(direct.status, 'gap');
+  assert.equal(direct.status, 'covered');
+  assert.match(direct.evidence, /formalQuery\.test/);
+  assert.equal(baseline(fixture()).find((r) => r.id === 'manuscripts.metadata.get')?.status, 'gap');
   f.host[0][4] = 'src/desktop/cli/commands.ts';
   assert.throws(() => baseline(f), /missing CLI proof/);
 });

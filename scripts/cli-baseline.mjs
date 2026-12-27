@@ -3,7 +3,16 @@ import { existsSync } from 'node:fs';
 import { exclusions } from './cli-exclusions.mjs';
 import { outcomes } from './cli-results.mjs';
 
+const queryProof = 'src/desktop/cli/formalQuery.test.ts';
+const queryTasks = [
+  'manuscripts.list',
+  'layers.list',
+  'units.list',
+  'speakers.list',
+  'speakers.list/roster',
+];
 const verified = [
+  ...queryTasks,
   'cli.inspect',
   'cli.doctor',
   'cli.diagnosePreview',
@@ -12,7 +21,7 @@ const verified = [
   'cli.exportJym',
 ];
 const gates = {
-  P2: '独立写试点，需同事务回执与重开',
+  P2: '仅完成独立写最小结果，完整表单待验',
   P3: '查询待范围、版本及字段裁剪',
   P4: '写者转交或会话状态未接入',
   P5: '需文件授权或跨资源恢复',
@@ -85,6 +94,11 @@ export function baseline({
     const [id, ...words] = line.split(' ');
     const label = words.join(' ');
     assert(phase && label, 'unclassified ' + line);
+    if (queryTasks.includes(id)) {
+      assert(phase === 'P3' && existsSync(queryProof), 'missing P3 evidence ' + id);
+      add(id, label, 'covered', 'P3 · ' + queryProof + ' · ' + reference(id, true));
+      continue;
+    }
     add(
       id,
       label,
@@ -145,7 +159,7 @@ export function report(rows) {
     '',
     `正式图形界面任务中，具备完整同结果 CLI 证据的有 ${gui.covered}/${gui.total}（${gui.rate}）。首程命令的独有或局部结果单列在 cli 域。下表合计为桌面产品全部入口的可程序化率。inspect 只读数量，不能顶替完整仪表盘。旧交换面板不算正式图形入口。`,
     '',
-    '基准 b9fe34c2a。分子仅含首程已验收的命令结果。分母为已验收、普通缺口和受限待验之和。无任务域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。',
+    '基准 b9fe34c2a。分子包含首程 6 项和 P3 已对照桌面的 5 项列表结果。分母为已验收、普通缺口和受限待验之和。无任务域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。',
     '',
     '|域|已验收|应覆盖|普通缺口|受限待验|归并与排除|未映射|覆盖率|',
     '|---|---:|---:|---:|---:|---:|---:|---:|',
@@ -154,7 +168,7 @@ export function report(rows) {
       return table(domain, s.covered, s.total, s.gap, s.restricted, s.excluded, 0, s.rate);
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，完整人员表单与 P3–P5 未开放。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，完整人员表单与其余查询另行验收。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

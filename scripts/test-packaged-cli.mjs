@@ -63,7 +63,11 @@ function discovery() {
     'cli.exportJym': 'exchange',
     'cli.exportJyt': 'exchange',
     'cli.inspect': 'project',
+    'cli.layers': 'layers',
+    'cli.manuscripts': 'manuscripts',
     'cli.speakerCreate': 'speakers',
+    'cli.speakers': 'speakers',
+    'cli.units': 'units',
   };
   const marker = 'private-cli-sentinel';
   const list = run(0, 'capabilities');
@@ -124,6 +128,31 @@ function discovery() {
 }
 try {
   assert.equal(run(0, 'inspect', project).manuscripts, 2);
+  const first = run(0, 'manuscripts.list', project, '--limit', '1');
+  assert.equal(first.total, 2);
+  const identity = ['--project-id', first.source.projectId];
+  const second = run(
+    0,
+    'manuscripts.list',
+    project,
+    ...identity,
+    '--limit',
+    '1',
+    '--cursor',
+    first.nextCursor,
+  );
+  assert.equal(second.nextCursor, null);
+  assert.equal(first.revision, second.revision);
+  const documents = [...first.items, ...second.items];
+  assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
+  const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  const layers = run(0, 'layers.list', project, ...scope);
+  const texts = layers.items.flatMap((layer) =>
+    run(0, 'units.list', project, ...scope, '--layer', layer.id).items.map((unit) => unit.text),
+  );
+  assert.ok(texts.includes('one') && texts.includes('two'));
+  assert.equal(run(0, 'speakers.list', project, ...scope).totalExact, true);
+  assert.equal(run(2, 'speakers.list', project, '--project-id', 'wrong').error, 'denied');
   assert.equal(run(0, 'doctor', project).report.ok, true);
   assert.equal(run(2, 'unknown', project).error, 'usage');
   assert.equal(run(4, 'doctor', join(root, 'missing')).error, 'invalid');

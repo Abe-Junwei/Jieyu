@@ -129,7 +129,11 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.exportJym',
       'cli.exportJyt',
       'cli.inspect',
+      'cli.layers',
+      'cli.manuscripts',
       'cli.speakerCreate',
+      'cli.speakers',
+      'cli.units',
     ]);
     expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(
       list.capabilities.filter(({ domain }: { domain: string }) => domain === 'project'),

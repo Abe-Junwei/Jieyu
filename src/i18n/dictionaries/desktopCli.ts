@@ -1,4 +1,13 @@
 export const desktopCliZh = {
+  'cli.purpose.cli.manuscripts': '列出项目文稿',
+  'cli.purpose.cli.layers': '列出文稿的层',
+  'cli.purpose.cli.units': '按文稿和层列出已生效的片段文本',
+  'cli.purpose.cli.speakers': '列出项目说话人，指定文稿时仅列成员',
+  'cli.staleCursor': '查询已过期，请从第一页重新查询。',
+  'cli.denied': '无权读取该项目范围。',
+  'cli.invalidScope': '请核对文稿和层的范围。',
+  'cli.invalidResult': '查询结果不符合合同。',
+  'cli.queryUsage': '查询参数无效，请使用 jieyu schema 查看用法。',
   'cli.purpose.cli.speakerCreate': '预演新增一位未分配的说话人，确认后写入，不可撤销',
   'cli.discovery.list': '可用命令（需要指定项目目录）',
   'cli.discovery.detail': '使用 jieyu schema <能力 ID> 查看参数、结果和示例。',
@@ -33,7 +42,17 @@ export const desktopCliZh = {
   'cli.preview': '诊断预览',
 };
 export const desktopCliEn: Record<keyof typeof desktopCliZh, string> = {
-  'cli.purpose.cli.speakerCreate': 'Preview one unassigned speaker. Confirm to create without undo.',
+  'cli.purpose.cli.manuscripts': 'List project manuscripts',
+  'cli.purpose.cli.layers': 'List manuscript layers',
+  'cli.purpose.cli.units': 'List committed units by manuscript and layer',
+  'cli.purpose.cli.speakers': 'List speakers or filter by manuscript membership',
+  'cli.staleCursor': 'Query expired. Restart from the first page.',
+  'cli.denied': 'Access denied.',
+  'cli.invalidScope': 'Check manuscript and layer scope.',
+  'cli.invalidResult': 'Invalid query result.',
+  'cli.queryUsage': 'Invalid query. Use jieyu schema for details.',
+  'cli.purpose.cli.speakerCreate':
+    'Preview one unassigned speaker. Confirm to create without undo.',
   'cli.discovery.list': 'Available commands (project folder required)',
   'cli.discovery.detail': 'Run jieyu schema <capability ID> for parameters, results and examples.',
   'cli.discovery.usage':

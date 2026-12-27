@@ -1,7 +1,9 @@
+import { querySummary, queryDetail } from './queryCommand';
 import { speakerSummary, speakerDetail } from './speakerCommand';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import {
+  readQueries,
   cliResults,
   resolveCliResult,
   type CliResultSpec,
@@ -82,9 +84,12 @@ function query(argv: string[], dict: Dictionary) {
   const [command, id] = positionals;
   if (command === 'capabilities' && positionals.length === 1) {
     const results = [
+      ...readQueries.map((q) => querySummary(q, dict)),
       ...cliResults.map((s) => summary(s, dict)),
       speakerSummary(dict['cli.purpose.cli.speakerCreate']),
-    ].filter((spec) => values.domain === undefined || spec.domain === values.domain);
+    ]
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .filter((spec) => values.domain === undefined || spec.domain === values.domain);
     if (!results.length) return 'unknownDomain';
     return {
       schemaVersion: 1,
@@ -98,6 +103,8 @@ function query(argv: string[], dict: Dictionary) {
     id?.trim() &&
     values.domain === undefined
   ) {
+    const read = readQueries.find((q) => q.id === id);
+    if (read) return { schemaVersion: 1, command, capability: queryDetail(read, dict) } as const;
     if (id === 'cli.speakerCreate')
       return {
         schemaVersion: 1,

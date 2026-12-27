@@ -1,0 +1,75 @@
+import { createHash } from 'node:crypto';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+import { formalRows, InvalidReadScope, type FormalScope } from './formalRead';
+import { desktopOperations } from './operationContract';
+import { getProjectIdentity } from './projectIdentity';
+import { InvalidLibrary, withReadOnlyProject } from './readOnlyProject';
+
+export class StaleCursor extends Error {}
+export class ReadDenied extends Error {}
+export const pageLimit = 100;
+type Request = FormalScope & { limit: number; cursor?: string | undefined };
+type Authority = (projectId: string, scope: Readonly<FormalScope>) => string | null;
+
+// A cursor is a consistency check, never an access grant. Recheck the active
+// contract and the caller's authority even when the previous page was empty.
+export function formalPage(path: string, input: Request, authority: Authority) {
+  const { command, manuscriptId, layerId, limit, cursor } = input;
+  const scope = Object.freeze({ command, manuscriptId, layerId });
+  const spec = desktopOperations[command];
+  if (spec?.query?.entry !== 'cli' || spec.query.command !== command || spec.undo !== 'read')
+    throw new ReadDenied();
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > pageLimit) throw new InvalidReadScope();
+  return withReadOnlyProject(path, (db, folder) =>
+    db.transaction(() => {
+      const projectId = getProjectIdentity(db)?.id;
+      if (projectId === undefined || projectId.trim() === '') throw new InvalidLibrary();
+      const grant = authority(projectId, scope);
+      if (typeof grant !== 'string' || grant === '') throw new ReadDenied();
+      const file = statSync(join(folder, 'project.sqlite'), { bigint: true });
+      const source = { projectId, command, manuscriptId, layerId, order: 'desktop' };
+      const digest = createHash('sha256').update(
+        JSON.stringify([1, folder, source, grant, limit, String(file.ino), String(file.mtimeNs)]),
+      );
+      let rows;
+      try {
+        rows = formalRows(db, scope);
+      } catch (error) {
+        if (cursor !== undefined && error instanceof InvalidReadScope) throw new StaleCursor();
+        throw error;
+      }
+      for (const row of rows) digest.update(JSON.stringify(row));
+      const revision = digest.digest('hex');
+      const token = (index: number) =>
+        index +
+        '.' +
+        createHash('sha256')
+          .update(revision + ':' + index)
+          .digest('hex');
+      const offset = cursor === undefined ? 0 : Number(cursor.split('.')[0]);
+      if (
+        cursor !== undefined &&
+        (!Number.isSafeInteger(offset) ||
+          offset <= 0 ||
+          offset >= rows.length ||
+          offset % limit !== 0 ||
+          cursor !== token(offset))
+      )
+        throw new StaleCursor();
+      const end = offset + limit;
+      const truncated = end < rows.length;
+      return {
+        schemaVersion: 1,
+        command,
+        source,
+        revision,
+        total: rows.length,
+        totalExact: true,
+        truncated,
+        nextCursor: truncated ? token(end) : null,
+        items: rows.slice(offset, end),
+      };
+    })(),
+  );
+}

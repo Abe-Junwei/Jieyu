@@ -213,6 +213,14 @@ type CliProjection =
   | { id: 'cli.inspect'; domain: 'project'; command: 'inspect'; branch: 'counts' }
   | { id: 'cli.exportJyt'; domain: 'exchange'; command: 'export'; branch: 'jyt' }
   | { id: 'cli.exportJym'; domain: 'exchange'; command: 'export'; branch: 'jym' };
+export type ReadQuery = {
+  [D in 'manuscripts' | 'layers' | 'units' | 'speakers']: Readonly<{
+    id: `cli.${D}`;
+    domain: D;
+    command: `${D}.list`;
+    entry: 'cli';
+  }>;
+}['manuscripts' | 'layers' | 'units' | 'speakers'];
 type StandaloneWrite = Readonly<{
   method: 'speakers.create';
   receipt: 'speakerCreate';
@@ -220,6 +228,7 @@ type StandaloneWrite = Readonly<{
   preview: 'required';
 }>;
 type OperationSpec<U extends UndoPolicy, I, O> = {
+  readonly query: ReadQuery | undefined;
   readonly standaloneWrite: StandaloneWrite | undefined;
   readonly cliProjection: Readonly<CliProjection> | undefined;
   readonly undo: U;
@@ -257,17 +266,23 @@ function readUnitViewScope(value: unknown): UnitViewScope {
   return parsed;
 }
 
+function readProjection(projection?: CliProjection | ReadQuery) {
+  return {
+    query: projection && 'entry' in projection ? Object.freeze(projection) : undefined,
+    cliProjection: projection && !('entry' in projection) ? Object.freeze(projection) : undefined,
+  };
+}
 function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
-  cliProjection?: U extends 'read' ? CliProjection : never,
+  projection?: U extends 'read' ? CliProjection | ReadQuery : never,
   standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
     standaloneWrite: standaloneWrite && Object.freeze(standaloneWrite),
-    cliProjection: cliProjection && Object.freeze<CliProjection>(cliProjection),
+    ...readProjection(projection),
     output: undefined as O,
     check: (input) => {
       const guard: UnitViewGuard = {};
@@ -3367,9 +3382,14 @@ export const desktopOperations = {
     'undoable',
     checkLayerCreate,
   ),
-  'layers.list': spec<'read', { manuscriptId: string }, Layer[]>('read', (input) => ({
-    manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
-  })),
+  'layers.list': spec<'read', { manuscriptId: string }, Layer[]>(
+    'read',
+    (input) => ({
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+    }),
+    'unit',
+    { id: 'cli.layers', domain: 'layers', command: 'layers.list', entry: 'cli' },
+  ),
   'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>('read', (input) => {
     knownKeys(input, ['manuscriptId']);
     return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
@@ -3914,6 +3934,8 @@ export const desktopOperations = {
   'manuscripts.list': spec<'read', Record<string, never>, Manuscript[]>(
     'read',
     () => ({}) as Record<string, never>,
+    'unit',
+    { id: 'cli.manuscripts', domain: 'manuscripts', command: 'manuscripts.list', entry: 'cli' },
   ),
   'manuscripts.listDeleted': spec<'read', Record<string, never>, Manuscript[]>('read', (input) => {
     knownKeys(input, []);
@@ -4558,9 +4580,14 @@ export const desktopOperations = {
   'units.get': spec<'read', { id: string }, Unit | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'units.list': spec<'read', { layerId: string }, Unit[]>('read', (input) => ({
-    layerId: requiredString(input.layerId, 'layerId'),
-  })),
+  'units.list': spec<'read', { layerId: string }, Unit[]>(
+    'read',
+    (input) => ({
+      layerId: requiredString(input.layerId, 'layerId'),
+    }),
+    'unit',
+    { id: 'cli.units', domain: 'units', command: 'units.list', entry: 'cli' },
+  ),
   'units.undoText': spec<'history', Record<string, never>, Unit | Unit[]>(
     'history',
     () => ({}) as Record<string, never>,
@@ -5172,12 +5199,17 @@ export const desktopOperations = {
     knownKeys(input, ['name', 'unitIds', 'operationId', 'assignmentBasis']);
     return { ...assignmentInput(input), name: requiredString(input.name, 'name').trim() };
   }),
-  'speakers.list': spec<'read', { manuscriptId?: string }, Speaker[]>('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return input.manuscriptId === undefined
-      ? {}
-      : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  'speakers.list': spec<'read', { manuscriptId?: string }, Speaker[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return input.manuscriptId === undefined
+        ? {}
+        : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    { id: 'cli.speakers', domain: 'speakers', command: 'speakers.list', entry: 'cli' },
+  ),
   'speakers.assign': spec<'undoable', AssignmentInput & AssignmentChange, AssignmentUnit[]>(
     'undoable',
     (input) => {
@@ -5399,6 +5431,12 @@ export const desktopOperations = {
 };
 
 export type DesktopOperations = typeof desktopOperations;
+
+export const readQueries: readonly ReadQuery[] = Object.freeze(
+  Object.entries(desktopOperations).flatMap(([key, spec]) =>
+    spec.query?.command === key && spec.undo === 'read' ? [spec.query] : [],
+  ),
+);
 
 export function isDesktopOperation(method: string): method is keyof DesktopOperations {
   return Object.prototype.hasOwnProperty.call(desktopOperations, method);

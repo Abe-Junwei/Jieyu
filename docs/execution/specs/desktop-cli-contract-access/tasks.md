@@ -7,7 +7,7 @@ last_reviewed: 2026-12-27
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
-# 业务接入任务（P2 本地验收，待双平台 CI）
+# 业务接入任务（P3 首批本地验收，待 Windows）
 
 - [ ] 第二阶段 Plan：切片 4 已交身份／epoch 复用、owner 转交协议与本地权限验证，不另建会话真源。
 - [ ] 第二阶段验收：断连核实、重连不重放、旧 epoch 拒绝、现有写者单次提交、会话撤销及整体刷新。
@@ -35,7 +35,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 每批先提交失败反例，再跑业务域 Vitest、类型检查、历史与架构门禁。涉及持久化时独立复审，按写入、关闭、重开、读回留证；打包入口改动在两平台从真实安装命令验证。未通过单项保持不可调用，禁止回落到裸 SQL。实现冻结后评估把矩阵 --check 纳入 CI，当前只作审计工具。
 
-## P0–P2 工作包与交付顺序
+## P0–P3 工作包与交付顺序
 
 每个编号对应一个可独立审查的交付单元。先完成上批退出核对，再开放下批入口。详见[设计 §6](design.md)。
 ### P0 任务分母
@@ -49,11 +49,12 @@ source_of_truth: desktop-cli-contract-access-spec
 - [x] P1.1 在 operationContract.ts 扩展描述与分支资格，缺声明默认关闭外部入口，保留现有 GUI 行为。测试缺资格、伪造入口、参数与 Schema 漂移均失败。
 - [x] P1.2 在 src/desktop/cli 增加发现与详情适配，固定结构化示例、错误及恢复动作。验证无需项目即可调用，零建库、无网络、无敏感字段，不枚举裸 handler。
 - [x] P1.3 本地运行 `npx vitest run src/desktop/cli src/db/desktop/operationContract.test.ts`，新增真实子进程与打包用例，macOS 核对排序、未知域、非法 ID、中英文、stdout/stderr、退出码、旧 JSON 夹具。
-- [ ] P1.3 Windows 原生 runner 验证安装命令、双终端、无窗口及同组断言。失败时收回新增描述入口，不改首程接口。
+- [x] P1.3 Windows 原生 runner 验证安装命令、双终端、无窗口及同组断言。失败时收回新增描述入口，不改首程接口。
 ### P2 单个说话人
 
 - [x] P2.1 先写 speakers.create 独立资格测试，拒绝空 ID、缺回执、越权、错误项目和占锁。验证默认预演和取消前后对象、回执、原库哈希及目录不变。高风险组合即使传终端确认也拒绝。
 - [x] P2.2 复用正式处理器与 withEditReceipt，拆开会话历史挂接。测试重复编号、同 ID 并发、异载荷、预览后目标变化、事务中故障、审批过期；失败不得留下孤立人员或孤立回执。桌面创建仍可撤销和重做。
 - [x] P2.3 独立进程提交后在响应前中断，恢复后先核实回执，再用同 ID 重试。关闭连接、重启 GUI 与只读进程，核对仅一个新对象、关系、编号及原回执。再验证另一项目、未知回执与不可用锁不会误写。
-- [ ] P2.4 运行 `npx vitest run src/desktop/cli src/db/desktop/speakerDirectory.test.ts src/db/desktop/speakerReceipts.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/historyCoverage.test.ts`。两平台真实安装入口走预演→确认→失败恢复→重开读回，提交前独立持久化复审。若未通过则不交付该写入口，保留首程与 P1。
-- [ ] 退出逐项记录合成任务、基线与结果、进程重开层级、日志哨兵、审查结论和测试提交。试点通过不自动放行其余 21 项。成熟范围另列任务 ID、起始提交和回归命令，按工程规范 §5.6 强制对等。
+- [x] P2.4 运行 `npx vitest run src/desktop/cli src/db/desktop/speakerDirectory.test.ts src/db/desktop/speakerReceipts.test.ts src/db/desktop/editReceipts.test.ts src/db/desktop/historyCoverage.test.ts`。两平台真实安装入口走预演→确认→失败恢复→重开读回，提交前独立持久化复审。若未通过则不交付该写入口，保留首程与 P1。
+- [x] 退出逐项记录合成任务、基线与结果、进程重开层级、日志哨兵、审查结论和测试提交。试点通过不自动放行其余 21 项。成熟范围另列任务 ID、起始提交和回归命令，按工程规范 §5.6 强制对等。
+- [x] P3 首批文稿、层、片段、说话人目录和成员的[查询、分页与对等验收](design.md#p3-首批正式查询)。后续 Windows 实包及其他查询按矩阵逐项核销。

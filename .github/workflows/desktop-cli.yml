@@ -13,6 +13,7 @@ on:
       - 'electron/cliInstall.ts'
       - 'electron/vite*.ts'
       - 'src/desktop/cli/**'
+      - 'src/db/desktop/formal*.ts'
       - 'src/db/desktop/standaloneSpeaker*.ts'
       - 'src/db/desktop/speakerHistory.ts'
       - 'src/db/desktop/personSerials.ts'
@@ -69,6 +70,7 @@ jobs:
           npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts
           src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
           src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
+          src/db/desktop/formalRead.test.ts
           src/db/desktop/speakerReceipts.test.ts src/db/desktop/speakerDirectory.test.ts
           ${{ runner.os == 'Windows' && '--maxWorkers=1 --testTimeout=60000' || '' }}
       - name: Probe the Electron GUI binary without a launcher

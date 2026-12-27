@@ -36,9 +36,14 @@ it('discovers only sorted public results without accessing environment or networ
     expect(JSON.parse(result.stdout)).toEqual({
       schemaVersion: 1,
       command: 'capabilities',
-      capabilities: [...ids, 'cli.speakerCreate'].map((id) =>
-        expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' }),
-      ),
+      capabilities: [
+        ...ids,
+        'cli.layers',
+        'cli.manuscripts',
+        'cli.speakerCreate',
+        'cli.speakers',
+        'cli.units',
+      ].map((id) => expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' })),
     });
     expect(result.stdout).not.toMatch(
       /sentinel|desktop:|project\.overview|speakers.patch|grantId|inputSchema/,
@@ -48,7 +53,7 @@ it('discovers only sorted public results without accessing environment or networ
         (x: { id: string }) => x.id,
       ),
     ).toEqual(ids.slice(3, 5));
-    for (const id of ids) {
+    for (const { id } of JSON.parse(result.stdout).capabilities) {
       const response = runCli(['schema', id, '--json'], guarded);
       expect(response.exitCode).toBe(0);
       expect(response.stdout).not.toMatch(/sentinel|desktop:|grantId|operationHandlers/);

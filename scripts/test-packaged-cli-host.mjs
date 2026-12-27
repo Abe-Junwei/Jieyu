@@ -72,6 +72,10 @@ function standaloneWrite() {
   assert.equal(committed.status, 'committed');
   assert.equal(committed.projectId, preview.projectId);
   assert.ok(committed.speakerId);
+  const directory = invoke(0, 'speakers.list', folder, '--project-id', committed.projectId);
+  assert.deepEqual(directory.items, [
+    { id: committed.speakerId, name: request.name, code: preview.code },
+  ]);
   const after = snapshot();
   assert.notDeepEqual(after, before);
   const verify = () => {
