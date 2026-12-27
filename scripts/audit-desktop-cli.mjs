@@ -195,7 +195,7 @@ checkGuide(ledger);
 console.log(summarize(ledger));
 const md = [
   report(ledger),
-  '基于 b9fe34c2a。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。',
+  '以下为技术库存，含待交付与内部方法，不计作额外业务任务。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。',
   '',
   '### 领域汇总',
   '',

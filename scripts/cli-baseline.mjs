@@ -20,6 +20,12 @@ const verified = [
   'cli.exportJyt',
   'cli.exportJym',
 ];
+// Explicit delivery decisions, never inferred from the method prefix or route.
+const planned = {
+  slice2: '切片 2 标注与分析',
+  slice3: '切片 3 词典及词条附件',
+  slice4: '切片 4 语料检索',
+};
 const gates = {
   P2: '仅完成独立写最小结果，完整表单待验',
   P3: '查询待范围、版本及字段裁剪',
@@ -54,8 +60,16 @@ export function baseline({
     labels = new Set(),
     mapped = new Map();
   function add(id, label, status, evidence) {
+    if (Object.hasOwn(planned, status)) {
+      assert(evidence, 'missing planned evidence ' + id);
+      evidence = planned[status] + ' · ' + evidence;
+      status = 'planned';
+    } else assert(status !== 'planned', 'missing delivery slice ' + id);
     assert(
-      id && label && evidence && ['excluded', 'gap', 'covered', 'restricted'].includes(status),
+      id &&
+        label &&
+        evidence &&
+        ['excluded', 'gap', 'covered', 'restricted', 'planned'].includes(status),
       'invalid task ' + id,
     );
     assert(!seen.has(id), 'duplicate id ' + id);
@@ -87,7 +101,7 @@ export function baseline({
   }
   let phase;
   for (const line of decisions.trim().split('\n')) {
-    if (Object.hasOwn(gates, line)) {
+    if (Object.hasOwn(gates, line) || Object.hasOwn(planned, line)) {
       phase = line;
       continue;
     }
@@ -97,6 +111,10 @@ export function baseline({
     if (queryTasks.includes(id)) {
       assert(phase === 'P3' && existsSync(queryProof), 'missing P3 evidence ' + id);
       add(id, label, 'covered', 'P3 · ' + queryProof + ' · ' + reference(id, true));
+      continue;
+    }
+    if (Object.hasOwn(planned, phase)) {
+      add(id, label, phase, reference(id, true));
       continue;
     }
     add(
@@ -130,14 +148,20 @@ export function baseline({
 }
 
 export function summarize(rows) {
-  const total = rows.filter((r) => r.status !== 'excluded').length;
   const count = (status) => rows.filter((r) => r.status === status).length;
   const covered = count('covered');
+  const total = covered + count('restricted') + count('gap');
+  assert.equal(
+    total + count('planned') + count('excluded'),
+    rows.length,
+    'unclassified delivery status',
+  );
   return {
     total,
     covered,
     restricted: count('restricted'),
     gap: count('gap'),
+    planned: count('planned'),
     excluded: count('excluded'),
     rate: total ? ((100 * covered) / total).toFixed(2) + '%' : '—',
   };
@@ -152,6 +176,7 @@ export function report(rows) {
     covered: '已验收',
     restricted: '受限待验',
     gap: '普通缺口',
+    planned: '待随模块交付',
     excluded: '归并与排除',
   };
   return [
@@ -159,13 +184,23 @@ export function report(rows) {
     '',
     `正式图形界面任务中，具备完整同结果 CLI 证据的有 ${gui.covered}/${gui.total}（${gui.rate}）。首程命令的独有或局部结果单列在 cli 域。下表合计为桌面产品全部入口的可程序化率。inspect 只读数量，不能顶替完整仪表盘。旧交换面板不算正式图形入口。`,
     '',
-    '基准 b9fe34c2a。分子包含首程 6 项和 P3 已对照桌面的 5 项列表结果。分母为已验收、普通缺口和受限待验之和。无任务域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。',
+    '以 e827d5c25 校准。分子只计有 CLI 对等验收证据的结果。分母为已验收、普通缺口和受限待验之和。待随模块交付、归并与排除均不进分母，无当前任务的域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。',
     '',
-    '|域|已验收|应覆盖|普通缺口|受限待验|归并与排除|未映射|覆盖率|',
-    '|---|---:|---:|---:|---:|---:|---:|---:|',
+    '|域|已验收|应覆盖|普通缺口|受限待验|待随模块交付|归并与排除|未映射|覆盖率|',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
     ...[...domains, ['合计', rows]].map(([domain, items]) => {
       const s = summarize(items);
-      return table(domain, s.covered, s.total, s.gap, s.restricted, s.excluded, 0, s.rate);
+      return table(
+        domain,
+        s.covered,
+        s.total,
+        s.gap,
+        s.restricted,
+        s.planned,
+        s.excluded,
+        0,
+        s.rate,
+      );
     }),
     '',
     '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，完整人员表单与其余查询另行验收。',

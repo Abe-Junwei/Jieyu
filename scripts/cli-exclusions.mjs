@@ -16,7 +16,7 @@ export const exclusions = [
     'speakers.create speakers.patch',
   ],
   [
-    '分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核',
+    '分析内部合同，随切片 2 标注与候选审阅复核',
     'analysis.import analysis.merge analysis.split analysis.submit',
   ],
   [

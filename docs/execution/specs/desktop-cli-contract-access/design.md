@@ -48,7 +48,7 @@ source_of_truth: desktop-cli-contract-access-spec
 |34 个方法前缀|274 个合同键、274 个 handler、312 个场景，20 个方法有多个场景|验收按场景判断，不能用单个成功分支证明整个方法可开放|
 |正式历史策略|read 115、undoable 122、preserve 23、history 13、replace-on-success 1|历史只管撤销。read 中也有文件发布、资源释放和本机路径|
 |调用证据|243 个在 client.ts 有直接方法参数，15 个仅在补充扫描中命中字面量，16 个补查见下表后|类型引用、测试及历史登记均不能证明有可见 UI。动态分发须从调用方拦截实际方法、输入类别与结果，禁记正文|
-|103 个 W 候选|首条线索为 receipted 93、once 6、待查 4。类型必填 27、可选 66、未声明 10。两个正向条件相交仅 22|22 是优先检查池，独立写已验收数为零。类型可选须入口强制，未声明须核对通用对象解析器|
+|103 个 W 候选|首条线索为 receipted 93、once 6、待查 4。类型必填 27、可选 66、未声明 10。两个正向条件相交仅 22|22 是原始检查池，P2 仅验收单个说话人独立新增。类型可选须入口强制，未声明须核对通用对象解析器|
 |宿主边界|69 个 preload 属性，原 68 条通道加上委托模块中的 desktop:flush-close，共 69 条，含通知|不与 274 相加。追踪委托、窗口授权、建库进程、文件和网络。CLI 四条聚合另计|
 
 ### 4.1 输入到读回的关键差异
@@ -196,11 +196,25 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 - [正式投影](../../../../src/db/desktop/formalRead.ts)沿用桌面顺序和可见性。只列有效文稿和所属层。关联层的 source.layerId 表示查询层，片段 layerId 表示来源层。保留原文和空时间，排除草稿。项目说话人和文稿成员分别计数，手工成员即使最后使用时间为空串仍保留。只给 ID、编号及允许展示的名称。
 - [分页服务](../../../../src/db/desktop/formalPage.ts)每页重新取项目锁、只读打开、核对身份、授权、范围与字段，然后关闭释放。授权沿用本机显式路径及系统读权限，游标不授予权限。版本绑定规范路径、文件身份与修改时间、项目 ID、范围、顺序、授权、页大小和投影内容。当前每页重新读取范围内的桌面列表，分页限制输出量，大项目成本随范围增长。查询过期返回 staleCursor，退出 2，丢弃旧页重查。拒绝或过期均无业务内容。项目占用退出 3，不绕过锁。未开放 MCP、运行中转交或研究数据外发。
 - 回归命令 `npx vitest run src/db/desktop/formalRead.test.ts src/desktop/cli`。合成项目经桌面写入并关闭，[真实 CLI 分页](../../../../src/desktop/cli/formalQuery.test.ts)与桌面逐 ID 和计数核对，原库字节及目录不变。验证权限撤销、机密姓名、电话和草稿哨兵、错误项目、跨文稿关联、游标失效及锁收尾。macOS 打包命令跨进程翻页，安装命令读取新增人员后重启 GUI 核对。P3 Windows 原生待 CI。
-- P3 首批核销 manuscripts.list、layers.list、units.list、speakers.list、speakers.list/roster。基线从 6/259 提升到 11/259。P2 最小新增仍不等价于完整人员表单。资料、词典、标注、语料和字段查询继续按矩阵分项推进。
+- P3 首批核销 manuscripts.list、layers.list、units.list、speakers.list、speakers.list/roster。校准前的历史口径从 6/259 提升到 11/259。P2 最小新增仍不等价于完整人员表单。存量查询与未来模块分别按下文推进。
 
 ### 高风险路径与延期边界
 
 在入口、业务分支与组合请求处按实际影响判级。永久清理、覆盖恢复、授权变更、研究数据外发必须由可信桌面单独确认。普通终端确认不足，拒绝或无宿主时零副作用。首程本地新文件导出不等于外发。P2 只交普通写和拒绝反例，不提交高风险审批 UI、MCP 或任何批量命令。P0–P3 不改变现有用户数据格式和 1e 四条命令。
+
+### 交付范围校准
+
+以桌面主线 b9fe34c2a 和本地 P3 提交 e827d5c25 为依据。对照[桌面路由](../../../../src/DesktopApp.tsx)、[默认开关](../../../../src/ai/config/featureFlags.ts)、[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)和用户确定的交付边界。标注、词典和语料有页面或基础处理链，完整业务尚待所属切片。按任务结果而非模块前缀归类，未改变运行权限。以下是本地代码验收基线，P3 Windows 尚待运行。
+
+|归属|待随模块交付的现有线索|仍保留的当前任务举例|
+|---|---|---|
+|切片 2 标注与分析|9 项分析与候选操作，6 项词、语素和分析节点笔记|片段笔记、层内文本笔记、时间标记点、已交付的视频逐帧定位|
+|切片 3 词典|9 项词典操作，4 项词条附件，2 项宿主筛选与另存|项目资料库、文稿附件、已使用的字段定义和引用选择|
+|切片 4 语料|语料检索和从命中定位到文稿片段|当前文稿片段筛选、首批正式列表查询|
+
+本轮只调整分母。407 条记录保持完整，32 条待随模块交付，148 条归并与排除。原 259 项减去 32 项得 227 项，含 11 项已核实、204 项普通缺口、12 项受限待验。桌面任务单算 5/221，首程另有 6 项。研究笔记、未来模型与专业字段等尚无独立正式任务的内容不估算数量，开发时从实际结果拆分。当前未逐项重跑 227 个业务流程。
+
+在 [领域任务](../../../../scripts/cli-results.mjs) 与 [宿主任务](../../../../scripts/cli-host.json) 用 slice2、slice3、slice4 标明交付归属。它们对应产品路线图的切片，区别于 CLI 实施批次 P2、P3、P4。正式开发时先复核原始线索和风险分支，再在同一切片补齐统一合同、CLI、Agent 发现调用及核实测试，更新分组与分母。已交付但未通过对等验收的结果如实列缺口，不得留在未来栏。每次重算需复核分子、分母变化原因。完整技术清单继续保留未交付处理器和历史义务。
 
 ## 能力矩阵
 
@@ -208,62 +222,62 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 
 ### P0 业务结果基线
 
-正式图形界面任务中，具备完整同结果 CLI 证据的有 5/253（1.98%）。首程命令的独有或局部结果单列在 cli 域。下表合计为桌面产品全部入口的可程序化率。inspect 只读数量，不能顶替完整仪表盘。旧交换面板不算正式图形入口。
+正式图形界面任务中，具备完整同结果 CLI 证据的有 5/221（2.26%）。首程命令的独有或局部结果单列在 cli 域。下表合计为桌面产品全部入口的可程序化率。inspect 只读数量，不能顶替完整仪表盘。旧交换面板不算正式图形入口。
 
-基准 b9fe34c2a。分子包含首程 6 项和 P3 已对照桌面的 5 项列表结果。分母为已验收、普通缺口和受限待验之和。无任务域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。
+以 e827d5c25 校准。分子只计有 CLI 对等验收证据的结果。分母为已验收、普通缺口和受限待验之和。待随模块交付、归并与排除均不进分母，无当前任务的域显示 —。场景或通道未映射、同名结果重复或纳入任务缺少入口线索时审计失败，不发布新比率。归并与排除列按证据条目计。
 
-|域|已验收|应覆盖|普通缺口|受限待验|归并与排除|未映射|覆盖率|
-|---|---:|---:|---:|---:|---:|---:|---:|
-|alignment|0|1|1|0|1|0|0.00%|
-|analysis|0|9|9|0|4|0|0.00%|
-|assets|0|22|22|0|9|0|0.00%|
-|attachments|0|4|4|0|1|0|0.00%|
-|bibliography|0|0|0|0|2|0|—|
-|bridges|0|3|3|0|1|0|0.00%|
-|catalog|0|6|6|0|4|0|0.00%|
-|center|0|10|8|2|0|0|0.00%|
-|cli|6|6|0|0|0|0|100.00%|
-|conversations|0|0|0|0|4|0|—|
-|corpus|0|1|1|0|0|0|0.00%|
-|creation|0|6|6|0|1|0|0.00%|
-|customFields|0|2|2|0|18|0|0.00%|
-|deletion|0|0|0|0|1|0|—|
-|exchange|0|0|0|0|8|0|—|
-|fieldwork|0|4|4|0|0|0|0.00%|
-|files|0|0|0|0|3|0|—|
-|help|0|0|0|0|1|0|—|
-|history|0|5|5|0|3|0|0.00%|
-|imports|0|0|0|0|1|0|—|
-|layers|1|18|17|0|8|0|5.56%|
-|lexicon|0|9|9|0|2|0|0.00%|
-|manuscripts|1|15|14|0|11|0|6.67%|
-|map|0|9|2|7|0|0|0.00%|
-|material|0|1|1|0|0|0|0.00%|
-|materialTerms|0|1|1|0|0|0|0.00%|
-|media|0|7|7|0|9|0|0.00%|
-|messages|0|0|0|0|4|0|—|
-|metadata|0|2|2|0|0|0|0.00%|
-|model|0|0|0|0|1|0|—|
-|modelRuns|0|0|0|0|11|0|—|
-|naming|0|7|7|0|0|0|0.00%|
-|notes|0|16|16|0|2|0|0.00%|
-|orthographies|0|3|3|0|0|0|0.00%|
-|participants|0|9|7|2|0|0|0.00%|
-|points|0|5|5|0|1|0|0.00%|
-|project|0|7|7|0|0|0|0.00%|
-|recent|0|4|4|0|1|0|0.00%|
-|recordings|0|9|9|0|0|0|0.00%|
-|references|0|0|0|0|1|0|—|
-|session|0|6|5|1|4|0|0.00%|
-|settings|0|6|6|0|2|0|0.00%|
-|skeleton|0|0|0|0|1|0|—|
-|sources|0|0|0|0|3|0|—|
-|speakers|2|8|6|0|3|0|25.00%|
-|storage|0|0|0|0|1|0|—|
-|units|1|34|33|0|19|0|2.94%|
-|video|0|0|0|0|2|0|—|
-|workspace|0|4|4|0|0|0|0.00%|
-|合计|11|259|236|12|148|0|4.25%|
+|域|已验收|应覆盖|普通缺口|受限待验|待随模块交付|归并与排除|未映射|覆盖率|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|alignment|0|1|1|0|0|1|0|0.00%|
+|analysis|0|0|0|0|9|4|0|—|
+|assets|0|22|22|0|0|9|0|0.00%|
+|attachments|0|0|0|0|4|1|0|—|
+|bibliography|0|0|0|0|0|2|0|—|
+|bridges|0|3|3|0|0|1|0|0.00%|
+|catalog|0|6|6|0|0|4|0|0.00%|
+|center|0|10|8|2|0|0|0|0.00%|
+|cli|6|6|0|0|0|0|0|100.00%|
+|conversations|0|0|0|0|0|4|0|—|
+|corpus|0|0|0|0|1|0|0|—|
+|creation|0|6|6|0|0|1|0|0.00%|
+|customFields|0|2|2|0|0|18|0|0.00%|
+|deletion|0|0|0|0|0|1|0|—|
+|exchange|0|0|0|0|0|8|0|—|
+|fieldwork|0|4|4|0|0|0|0|0.00%|
+|files|0|0|0|0|0|3|0|—|
+|help|0|0|0|0|0|1|0|—|
+|history|0|5|5|0|0|3|0|0.00%|
+|imports|0|0|0|0|0|1|0|—|
+|layers|1|18|17|0|0|8|0|5.56%|
+|lexicon|0|0|0|0|9|2|0|—|
+|manuscripts|1|15|14|0|0|11|0|6.67%|
+|map|0|9|2|7|0|0|0|0.00%|
+|material|0|1|1|0|0|0|0|0.00%|
+|materialTerms|0|1|1|0|0|0|0|0.00%|
+|media|0|7|7|0|0|9|0|0.00%|
+|messages|0|0|0|0|0|4|0|—|
+|metadata|0|2|2|0|0|0|0|0.00%|
+|model|0|0|0|0|0|1|0|—|
+|modelRuns|0|0|0|0|0|11|0|—|
+|naming|0|7|7|0|0|0|0|0.00%|
+|notes|0|10|10|0|6|2|0|0.00%|
+|orthographies|0|3|3|0|0|0|0|0.00%|
+|participants|0|9|7|2|0|0|0|0.00%|
+|points|0|5|5|0|0|1|0|0.00%|
+|project|0|7|7|0|0|0|0|0.00%|
+|recent|0|4|4|0|0|1|0|0.00%|
+|recordings|0|9|9|0|0|0|0|0.00%|
+|references|0|0|0|0|0|1|0|—|
+|session|0|6|5|1|0|4|0|0.00%|
+|settings|0|6|6|0|0|2|0|0.00%|
+|skeleton|0|0|0|0|0|1|0|—|
+|sources|0|0|0|0|0|3|0|—|
+|speakers|2|8|6|0|0|3|0|25.00%|
+|storage|0|0|0|0|0|1|0|—|
+|units|1|34|33|0|0|19|0|2.94%|
+|video|0|0|0|0|0|2|0|—|
+|workspace|0|1|1|0|3|0|0|0.00%|
+|合计|11|227|204|12|32|148|0|4.85%|
 
 任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，完整人员表单与其余查询另行验收。
 
@@ -304,21 +318,15 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 
 |ID|业务结果或归并原因|依据与依赖|
 |---|---|---|
-|analysis.listCandidates|列出分析候选|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnalysisReview.ts:39 · empty · desktop:call · historyCoverage.runReads.ts|
-|analysis.listMorphemes|查看语素|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:123 · tokens · desktop:call · historyCoverage.runReads.ts|
-|analysis.listWords|查看词序列|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:119 · tokens · desktop:call · historyCoverage.runReads.ts|
-|analysis.readState|查看分析状态|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnalysisReview.ts:38、src/pages/useDesktopAnalysisReview.ts:78、src/pages/useDesktopAnnotationWords.ts:104 · unit · desktop:call · historyCoverage.runReads.ts|
 |assets.catalog|浏览和按类型筛选资料目录|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopTranscriptInfo.tsx:29、src/pages/useDesktopAssetImportPicker.ts:89、src/pages/useDesktopProjectAssetsController.ts:25 · linked · desktop:call · historyCoverage.assets.ts|
 |assets.get|查看资料详情|P3 查询待范围、版本及字段裁剪 · src/pages/desktopAssetFormSubmit.ts:147、src/pages/useDesktopAssetAssociationController.ts:129、src/pages/useDesktopAssetFormController.ts:87、src/pages/useDesktopRecordingAttach.tsx:54、src/pages/useSourceAlignmentCompletion.ts:73 · linked · desktop:call · historyCoverage.assets.ts|
 |assets.manuscriptAttachments|列文稿附件|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopManuscriptAttachmentsController.ts:32 · linked · desktop:call · historyCoverage.assets.ts · 指南 manuscript-attachments|
 |assets.reminders|查询回收提醒|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectAssetsController.ts:36 · due · desktop:call · historyCoverage.assets.ts|
 |assets.targets|搜索关联目标|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAssetTargetsController.ts:28 · manuscripts · desktop:call · historyCoverage.assets.ts|
 |assets.uses|查询资料用途|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAssetAssociationController.ts:51、src/pages/useDesktopAssetUsesController.ts:25、src/pages/useDesktopAssetUsesController.ts:36 · linked · desktop:call · historyCoverage.assets.ts|
-|attachments.list|列词典附件|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLexiconAttachments.tsx:51 · lexeme · desktop:call · historyCoverage.assets.ts|
 |bridges.list|列转换规则|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLayerMetadataDialog.tsx:84、src/pages/RulePanel.tsx:77、src/pages/useDesktopSpeakerCatalog.ts:40 · project · desktop:call · historyCoverage.catalog.ts|
 |catalog.getLanguage#existing|查看项目语言|P3 查询待范围、版本及字段裁剪 · src/pages/useDirectoryDetail.ts:19、src/pages/useProjectInfoSummary.ts:30 · existing · desktop:call · historyCoverage.catalog.ts|
 |catalog.listLanguages|列项目语言|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAssetLanguages.tsx:37、src/pages/DesktopLayerMetadataDialog.tsx:65、src/pages/useDesktopLayerCreation.tsx:211、src/pages/useDesktopManuscriptCreationController.ts:99、src/pages/useDesktopSpeakerCatalog.ts:39、src/pages/useDesktopTextLanguages.tsx:58、src/pages/useDesktopTextLanguages.tsx:116、src/pages/useFieldworkBatchController.ts:46、src/pages/useMetadataFormDraft.ts:56、src/pages/useMetadataFormDraft.ts:105 · project · desktop:call · historyCoverage.catalog.ts|
-|corpus.query|检索语料|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopCorpusQuery.ts:64 · text · desktop:call · historyCoverage.lexicon.ts|
 |customFields.listDefinitions|查询适用字段定义|P3 查询待范围、版本及字段裁剪 · src/pages/RulePanel.tsx:77、src/pages/useDesktopLayerCreation.tsx:212、src/pages/useDesktopManuscriptCreationController.ts:100、src/pages/useMaterialOptions.ts:35、src/pages/useMetadataFormDraft.ts:57 · stored · desktop:call · historyCoverage.fields.ts|
 |customFields.searchReferences|搜索字段引用对象|P3 查询待范围、版本及字段裁剪 · src/components/desktop/DesktopCustomReferenceDialog.tsx:68、src/components/desktop/DesktopSingleReference.tsx:51 · paged · desktop:call · historyCoverage.fields.ts|
 |fieldwork.read|比较批选田野记录|P3 查询待范围、版本及字段裁剪 · src/pages/useFieldworkBatchController.ts:43 · selection · desktop:call · historyCoverage.fieldwork.ts|
@@ -326,10 +334,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |layers.listLanguageMembers|查询层语言成员|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTextLanguages.tsx:113 · default · desktop:call · historyCoverage.layerQueries.ts|
 |layers.listLinks|查询层关联|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopProjectReadQueries.ts:256 · preferred · desktop:call · historyCoverage.layerQueries.ts|
 |layers.metadata.get|查看层元数据|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLayerMetadata.tsx:58、src/pages/useDesktopLayerMetadata.tsx:139 · hosts · desktop:call · historyCoverage.layerQueries.ts|
-|lexicon.getEntry|查看词条|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLexiconController.ts:63 · entry · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.listLinkCandidates|搜索词义候选|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopLexiconController.ts:35 · entry · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.listTokenLinks|查看已关联词义|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationLexemeLinks.ts:48、src/pages/useDesktopAnnotationLexemeLinks.ts:63 · token · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.matchLink|匹配词形|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopAnnotationLexemeLinks.ts:104 · folded · desktop:call · historyCoverage.lexicon.ts|
 |manuscripts.metadata.get|读取文稿元数据|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopTranscriptInfo.tsx:31、src/pages/useDesktopLayerCreation.tsx:210、src/pages/useDesktopMetadataController.ts:50 · switch · desktop:call · historyCoverage.queries.ts|
 |material.options|查询材料可选术语|P3 查询待范围、版本及字段裁剪 · src/pages/useFieldworkBatchController.ts:49、src/pages/useMaterialOptions.ts:33 · source · desktop:call · historyCoverage.participants.ts|
 |media.list|列项目媒体|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTranscriptionAutoSegmentController.ts:105 · active · desktop:call · historyCoverage.media.ts|
@@ -340,9 +344,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |naming.previewManuscript|预览文稿名|P3 查询待范围、版本及字段裁剪 · src/pages/useManuscriptName.ts:45 · source · desktop:call · historyCoverage.naming.ts|
 |notes.list|列片段笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts|
 |notes.list/body|列层内文本笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/useDesktopTranscriptionMetadataController.tsx:124|
-|notes.list/token|列词笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:193|
-|notes.list/morpheme|列语素笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:231|
-|notes.list/node|列分析节点笔记|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnalysisPage.tsx:68|
 |orthographies.list|查询正字法|P3 查询待范围、版本及字段裁剪 · src/pages/DesktopLayerLanguageMembers.tsx:63、src/pages/DesktopLayerMetadataDialog.tsx:79、src/pages/desktopMetadataDraft.ts:180、src/pages/useDesktopManuscriptCreationController.ts:103、src/pages/useDesktopSpeakerCatalog.ts:46、src/pages/useDesktopSpeakerCatalog.ts:50、src/pages/useDesktopTextLanguages.tsx:135、src/pages/useDesktopTranscriptionLayerController.ts:260 · language · desktop:call · historyCoverage.catalog.ts|
 |participants.detail|查看人员身份与证据|P3 查询待范围、版本及字段裁剪 · src/pages/ParticipantWorkspace.tsx:81 · profile · desktop:call · historyCoverage.participants.ts|
 |participants.directory|浏览和按名称或角色筛选人员目录|P3 查询待范围、版本及字段裁剪 · src/pages/ProjectParticipants.tsx:25、src/pages/useFieldworkBatchController.ts:44、src/pages/useMaterialOptions.ts:34、src/pages/useProjectInfoSummary.ts:21 · roles · desktop:call · historyCoverage.participants.ts|
@@ -356,11 +357,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |units.language.get|读取片段文本语言|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopTextLanguages.tsx:112 · ranges · desktop:call · historyCoverage.queries.ts|
 |units.record.get|读取片段记录|P3 查询待范围、版本及字段裁剪 · src/pages/useDesktopUnitRecord.tsx:58、src/pages/useDesktopUnitRecord.tsx:164 · grammar · desktop:call · historyCoverage.queries.ts|
 |participants.save#create|新增未分配的目录人员（最小结果试点对应speakers.create）|P2 仅完成独立写最小结果，完整表单待验 · src/pages/useParticipantEditor.ts:125 · create · desktop:call · historyCoverage.participants.ts · 指南 participant-profiles|
-|analysis.accept|采纳分析建议|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnalysisReview.ts:84 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.apply|应用分析修改|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationWords.ts:107 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.restore|恢复分析版本|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnalysisReview.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.segmentMorphemes|切分语素|P4 写者转交或会话状态未接入 · src/pages/DesktopAnnotationPage.tsx:243、src/pages/useDesktopAnnotationWords.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.segmentWords|切分词|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationWords.ts:59 · graph · desktop:call · historyCoverage.analysis.ts|
 |assets.delete|将资料移入回收站|P4 写者转交或会话状态未接入 · src/pages/useDesktopAssetLifecycleController.ts:131 · recycle · desktop:call · historyCoverage.links.ts|
 |assets.link|关联资料|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:48、src/pages/desktopAssetAssociationDraft.ts:49、src/pages/desktopAssetAssociationDraft.ts:61、src/pages/useDesktopAssetAssociationController.ts:163、src/pages/useDesktopAssetAssociationController.ts:164、src/pages/useDesktopManuscriptAttachmentsController.ts:126、src/pages/useDesktopManuscriptAttachmentsController.ts:127 · second · desktop:call · historyCoverage.links.ts · 指南 project-assets-associations|
 |assets.linkPatch|修改关联用途|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:60、src/pages/useDesktopAssetAssociationController.ts:165、src/pages/useDesktopAssetAssociationController.ts:166 · purpose · desktop:call · historyCoverage.links.ts|
@@ -369,7 +365,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |assets.patch#roster|修改资料参与人员|P4 写者转交或会话状态未接入 · src/pages/desktopAssetFormDraft.ts:68、src/pages/desktopAssetFormDraft.ts:107、src/pages/desktopAssetFormDraft.ts:109、src/pages/desktopAssetFormDraft.ts:111、src/pages/desktopAssetFormSubmit.ts:46 · roster · desktop:call · historyCoverage.participants.ts|
 |assets.reminder|设置回收提醒|P4 写者转交或会话状态未接入 · src/pages/useDesktopAssetLifecycleController.ts:134 · acknowledge · desktop:call · historyCoverage.repairs.ts|
 |assets.unlink|解除资料关联|P4 写者转交或会话状态未接入 · src/pages/desktopAssetAssociationDraft.ts:58、src/pages/desktopAssetAssociationDraft.ts:58、src/pages/useDesktopAssetAssociationController.ts:167、src/pages/useDesktopManuscriptAttachmentsController.ts:85、src/pages/useDesktopManuscriptAttachmentsController.ts:108、src/pages/useDesktopManuscriptAttachmentsController.ts:128、src/pages/useDesktopManuscriptAttachmentsController.ts:129 · shared · desktop:call · historyCoverage.links.ts|
-|attachments.removeLink|解除词典附件关联|P4 写者转交或会话状态未接入 · src/pages/DesktopLexiconAttachments.tsx:103 · last · desktop:call · historyCoverage.links.ts|
 |bridges.create|创建转换规则|P4 写者转交或会话状态未接入 · src/pages/RulePanel.tsx:139 · new · desktop:call · historyCoverage.catalog.ts|
 |bridges.update|编辑转换规则|P4 写者转交或会话状态未接入 · src/pages/RulePanel.tsx:120、src/pages/useDesktopSpeakerCatalog.ts:183 · rules · desktop:call · historyCoverage.catalog.ts|
 |catalog.updateLanguage#bound|修改语言信息|P4 写者转交或会话状态未接入 · src/pages/DesktopLanguageDirectory.tsx:251、src/pages/useDesktopSpeakerCatalog.ts:130 · bound · desktop:call · historyCoverage.catalog.ts|
@@ -397,11 +392,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |layers.rename|重命名层|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLayerController.ts:245 · title · desktop:call · historyCoverage.layers.ts|
 |layers.replaceLaneLocks|设置轨道锁定|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionLaneController.ts:244 · swap · desktop:call · historyCoverage.layers.ts · 指南 transcription-lanes|
 |layers.setHosts|设置层依附|P4 写者转交或会话状态未接入 · src/pages/desktopTranscriptionLayerDrag.ts:259、src/pages/useDesktopTranscriptionLayerController.ts:271 · replace · desktop:call · historyCoverage.layers.ts · 指南 transcription-layer-hosts transcription-layer-drag|
-|lexicon.clearTokenLink|取消词义关联|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:180 · existing · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.createLinkedEntry|新建词条并关联|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:163 · combined · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.replaceTokenLink|关联或替换词义|P4 写者转交或会话状态未接入 · src/pages/useDesktopAnnotationLexemeLinks.ts:118、src/pages/useDesktopAnnotationLexemeLinks.ts:135 · existing · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.saveEntry#new|新建词条|P4 写者转交或会话状态未接入 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · new · desktop:call · historyCoverage.lexicon.ts|
-|lexicon.saveEntry#linked|编辑已有词条|P4 写者转交或会话状态未接入 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · linked · desktop:call · historyCoverage.lexicon.ts|
 |manuscripts.beginSourceAlignment|开始原始材料对齐|P4 写者转交或会话状态未接入 · src/pages/useDesktopRecordingAttach.tsx:176 · timed · desktop:call · historyCoverage.alignment.ts|
 |manuscripts.cancelSourceAlignment|取消原始材料对齐|P4 写者转交或会话状态未接入 · src/pages/useDesktopSourceAlignment.ts:222 · pending · desktop:call · historyCoverage.alignment.ts|
 |manuscripts.createConfigured#roles|新建文本文稿|P4 写者转交或会话状态未接入 · src/pages/useDesktopManuscriptCreationController.ts:178 · roles · desktop:call · historyCoverage.creations.ts · 指南 untimed-text-manuscript|
@@ -416,9 +406,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |naming.edit#update|编辑命名预设|P4 写者转交或会话状态未接入 · src/pages/NamingPresetManagerModel.tsx:184 · update · desktop:call · historyCoverage.naming.ts|
 |naming.edit#delete|删除命名预设|P4 写者转交或会话状态未接入 · src/pages/NamingPresetManagerModel.tsx:184 · delete · desktop:call · historyCoverage.naming.ts|
 |notes.create|新建片段笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts|
-|notes.create/token|为词添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:193|
-|notes.create/morpheme|为语素添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:231|
-|notes.create/node|为分析节点添加笔记|P4 写者转交或会话状态未接入 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnalysisPage.tsx:68|
 |notes.delete|删除片段笔记|P4 写者转交或会话状态未接入 · src/pages/desktopUnitNoteActions.ts:111 · unit · desktop:call · historyCoverage.contentNotes.ts|
 |notes.editUnits#batch|批量写片段笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · batch · desktop:call · historyCoverage.notes.ts · 指南 transcription-metadata|
 |notes.editUnits#batch/body|为层内文本添加笔记|P4 写者转交或会话状态未接入 · src/pages/useDesktopTranscriptionMetadataController.tsx:267 · batch · desktop:call · historyCoverage.notes.ts · src/pages/useDesktopTranscriptionMetadataController.tsx:124|
@@ -486,8 +473,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |assets.import#preset|按命名预设导入|P5 需文件授权或跨资源恢复 · src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · preset · desktop:call · historyCoverage.naming.ts|
 |assets.preview|预览资料文件|P5 需文件授权或跨资源恢复 · src/pages/useDesktopAssetPreviewController.ts:28 · grant · desktop:call · historyCoverage.assets.ts|
 |assets.reconnect|重连资料|P5 需文件授权或跨资源恢复 · src/pages/desktopAssetFormDraft.ts:37、src/pages/desktopAssetFormSubmit.ts:44、src/pages/desktopAssetFormSubmit.ts:45、src/pages/desktopAssetFormSubmit.ts:105、src/pages/desktopAssetFormSubmit.ts:136 · identical · desktop:call · historyCoverage.repairs.ts|
-|attachments.publish|添加词典附件|P5 需文件授权或跨资源恢复 · src/pages/DesktopLexiconAttachments.tsx:131 · lexeme · desktop:call · historyCoverage.links.ts|
-|attachments.read|读取词典附件|P5 需文件授权或跨资源恢复 · src/pages/DesktopLexiconAttachments.tsx:78 · bytes · desktop:call · historyCoverage.assets.ts|
 |manuscripts.attachMedia|挂接媒体|P5 需文件授权或跨资源恢复 · src/pages/useDesktopRecordingAttach.tsx:182 · replacement · desktop:call · historyCoverage.manuscripts.ts|
 |manuscripts.completeSourceAlignment|完成来源对齐|P5 需文件授权或跨资源恢复 · src/pages/useDesktopSourceAlignment.ts:221、src/pages/useSourceAlignmentCompletion.ts:217 · offset · desktop:call · historyCoverage.alignment.ts|
 |manuscripts.detachMedia|解除媒体|P5 需文件授权或跨资源恢复 · src/pages/useDesktopManuscriptMediaController.tsx:89 · timed · desktop:call · historyCoverage.manuscripts.ts|
@@ -530,9 +515,6 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |media.oralCapture|使用麦克风采集口述片段|src/pages/oralControllerApi.ts P5 getUserMedia → MediaRecorder，可暂停、继续、放弃或重试。需本机设备授权；录入后的关联与转写另按领域结果计。|
 |media.cancelVad|取消自动分段检测|src/pages/useDesktopTranscriptionAutoSegmentController.ts P4 request.abort 仅检测中可用，保存开始后不能推断已取消。正式生成计 units.autoSegment。|
 |workspace.filterSegments|筛选文稿片段|src/pages/useDesktopSegmentFilterController.ts P3 filterSegments 按说话人、注释等条件筛选已读片段，需保持作用域、顺序和刷新边界。 · 指南 transcription-speaker-filter|
-|workspace.findLexemes|按关键词筛选词条|src/pages/DesktopLexiconPage.tsx P3 filterDesktopLexemes 在词条集合中选出匹配项，需对照词头及义项标签匹配规则。|
-|workspace.downloadAttachment|另存词条附件到本机|src/pages/DesktopLexiconAttachments.tsx P5 已读附件生成 Blob URL 并通过 download 下载。文件交付区别于 attachments.read，需路径授权及拒绝覆盖。|
-|workspace.locateHit|从语料命中定位到文稿片段|src/pages/DesktopCorpusPage.tsx P4 onLocate → desktopCorpusLocateHref，需传递文稿、层和片段身份，拒绝陈旧目标。|
 |session.saveClose|保存未提交修改并关闭项目|src/desktop/projectClose.ts P4 electron/desktopCloseFlush.ts 汇总各参与者，save / retrySave / verifySave 按版本处理草稿并重验；失败保留待核实状态，不自动丢弃。 · desktop:close-project-session、desktop:flush-close、desktop:flush-close-result · 指南 save-close-reopen save-explicit-close-reopen-en-us save-explicit-close-reopen-zh-cn|
 |session.retryRelease|核实关闭结果并续做未完成的释放|src/desktop/projectClose.ts P4 verifyClose / retryRelease 检查 partial 和 closed，须重验原会话，不能误关新项目。 · desktop:inspect-project-close、desktop:close-project-session|
 |session.hideInactive|从已打开列表关闭非当前项目|src/desktop/projectClose.ts P4 非当前且空闲时 removeRow，仅移除工作区条目，区别于删除最近记录和释放写者。|
@@ -540,6 +522,43 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |settings.resetShortcut|恢复单项默认快捷键|src/components/settings/DesktopShortcutSettings.tsx P4 reset 检查冲突后 removeUserOverride 并重读，不得清空其他绑定。|
 |settings.snap|设置时间轴边界吸附|src/pages/DesktopWavePreferences.tsx P4 setSnap 持久化本机偏好并影响 DesktopTranscriptionLane 拖动行为，不直接改写边界。|
 |settings.playbackRate|保存默认播放速度|src/pages/desktopPlaybackPreferences.ts P4 saveDefaultRate 保存本机速率，需重新加载校验，与当次播放分开。|
+
+#### 待随模块交付
+
+|ID|业务结果或归并原因|依据与依赖|
+|---|---|---|
+|analysis.listCandidates|列出分析候选|切片 2 标注与分析 · src/pages/useDesktopAnalysisReview.ts:39 · empty · desktop:call · historyCoverage.runReads.ts|
+|analysis.listMorphemes|查看语素|切片 2 标注与分析 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:123 · tokens · desktop:call · historyCoverage.runReads.ts|
+|analysis.listWords|查看词序列|切片 2 标注与分析 · src/pages/useDesktopAnnotationWords.ts:41、src/pages/useDesktopAnnotationWords.ts:119 · tokens · desktop:call · historyCoverage.runReads.ts|
+|analysis.readState|查看分析状态|切片 2 标注与分析 · src/pages/useDesktopAnalysisReview.ts:38、src/pages/useDesktopAnalysisReview.ts:78、src/pages/useDesktopAnnotationWords.ts:104 · unit · desktop:call · historyCoverage.runReads.ts|
+|notes.list/token|列词笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:193|
+|notes.list/morpheme|列语素笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnnotationPage.tsx:231|
+|notes.list/node|列分析节点笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:29、src/pages/DesktopScopeNote.tsx:25、src/pages/useDesktopProjectReadQueries.ts:231、src/pages/useDesktopSegmentFilterController.ts:88、src/pages/useDesktopTranscriptionMetadataController.tsx:62 · unit · desktop:call · historyCoverage.runReads.ts · src/pages/DesktopAnalysisPage.tsx:68|
+|analysis.accept|采纳分析建议|切片 2 标注与分析 · src/pages/useDesktopAnalysisReview.ts:84 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.apply|应用分析修改|切片 2 标注与分析 · src/pages/useDesktopAnnotationWords.ts:107 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.restore|恢复分析版本|切片 2 标注与分析 · src/pages/useDesktopAnalysisReview.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.segmentMorphemes|切分语素|切片 2 标注与分析 · src/pages/DesktopAnnotationPage.tsx:243、src/pages/useDesktopAnnotationWords.ts:85 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.segmentWords|切分词|切片 2 标注与分析 · src/pages/useDesktopAnnotationWords.ts:59 · graph · desktop:call · historyCoverage.analysis.ts|
+|notes.create/token|为词添加笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:193|
+|notes.create/morpheme|为语素添加笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnnotationPage.tsx:231|
+|notes.create/node|为分析节点添加笔记|切片 2 标注与分析 · src/pages/DesktopAnchoredNoteField.tsx:57、src/pages/DesktopScopeNote.tsx:47、src/pages/desktopUnitNoteActions.ts:50、src/pages/desktopUnitNoteActions.ts:75、src/pages/desktopUnitNoteActions.ts:130 · project · desktop:call · historyCoverage.contentNotes.ts · src/pages/DesktopAnalysisPage.tsx:68|
+|attachments.list|列词典附件|切片 3 词典及词条附件 · src/pages/DesktopLexiconAttachments.tsx:51 · lexeme · desktop:call · historyCoverage.assets.ts|
+|lexicon.getEntry|查看词条|切片 3 词典及词条附件 · src/pages/useDesktopLexiconController.ts:63 · entry · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.listLinkCandidates|搜索词义候选|切片 3 词典及词条附件 · src/pages/useDesktopLexiconController.ts:35 · entry · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.listTokenLinks|查看已关联词义|切片 3 词典及词条附件 · src/pages/useDesktopAnnotationLexemeLinks.ts:48、src/pages/useDesktopAnnotationLexemeLinks.ts:63 · token · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.matchLink|匹配词形|切片 3 词典及词条附件 · src/pages/useDesktopAnnotationLexemeLinks.ts:104 · folded · desktop:call · historyCoverage.lexicon.ts|
+|attachments.removeLink|解除词典附件关联|切片 3 词典及词条附件 · src/pages/DesktopLexiconAttachments.tsx:103 · last · desktop:call · historyCoverage.links.ts|
+|lexicon.clearTokenLink|取消词义关联|切片 3 词典及词条附件 · src/pages/useDesktopAnnotationLexemeLinks.ts:180 · existing · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.createLinkedEntry|新建词条并关联|切片 3 词典及词条附件 · src/pages/useDesktopAnnotationLexemeLinks.ts:163 · combined · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.replaceTokenLink|关联或替换词义|切片 3 词典及词条附件 · src/pages/useDesktopAnnotationLexemeLinks.ts:118、src/pages/useDesktopAnnotationLexemeLinks.ts:135 · existing · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.saveEntry#new|新建词条|切片 3 词典及词条附件 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · new · desktop:call · historyCoverage.lexicon.ts|
+|lexicon.saveEntry#linked|编辑已有词条|切片 3 词典及词条附件 · src/pages/useDesktopLexiconController.ts:123、src/pages/useDesktopLexiconController.ts:131 · linked · desktop:call · historyCoverage.lexicon.ts|
+|attachments.publish|添加词典附件|切片 3 词典及词条附件 · src/pages/DesktopLexiconAttachments.tsx:131 · lexeme · desktop:call · historyCoverage.links.ts|
+|attachments.read|读取词典附件|切片 3 词典及词条附件 · src/pages/DesktopLexiconAttachments.tsx:78 · bytes · desktop:call · historyCoverage.assets.ts|
+|corpus.query|检索语料|切片 4 语料检索 · src/pages/useDesktopCorpusQuery.ts:64 · text · desktop:call · historyCoverage.lexicon.ts|
+|workspace.findLexemes|按关键词筛选词条|切片 3 词典及词条附件 · src/pages/DesktopLexiconPage.tsx filterDesktopLexemes 在词条集合中选出匹配项，需对照词头及义项标签匹配规则。|
+|workspace.downloadAttachment|另存词条附件到本机|切片 3 词典及词条附件 · src/pages/DesktopLexiconAttachments.tsx 已读附件生成 Blob URL 并通过 download 下载。文件交付区别于 attachments.read，需路径授权及拒绝覆盖。|
+|workspace.locateHit|从语料命中定位到文稿片段|切片 4 语料检索 · src/pages/DesktopCorpusPage.tsx onLocate → desktopCorpusLocateHref，需传递文稿、层和片段身份，拒绝陈旧目标。|
 
 #### 归并与排除
 
@@ -553,10 +572,10 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |assets.import#file|文件名是普通导入参数，归并 standalone；预设消耗序号另计|src/pages/ImportOutcomePanel.tsx:63、src/pages/desktopAssetFormDraft.ts:53、src/pages/desktopAssetFormDraft.ts:102、src/pages/desktopAssetFormSubmit.ts:42、src/pages/desktopAssetFormSubmit.ts:43、src/pages/desktopAssetFormSubmit.ts:86、src/pages/desktopAssetFormSubmit.ts:107、src/pages/desktopAssetFormSubmit.ts:136、src/pages/desktopAssetImportDraft.ts:59 · file · desktop:call · historyCoverage.naming.ts|
 |speakers.create|DesktopSpeakerCatalogPanel 仅旧测试壳，目录新增与编辑按 participants.save 计。P2 保留最小创建合同对照，禁止扩权|src/pages/useDesktopSpeakerCatalog.ts:105 · directory · desktop:call · historyCoverage.speakers.ts|
 |speakers.patch|DesktopSpeakerCatalogPanel 仅旧测试壳，目录新增与编辑按 participants.save 计。P2 保留最小创建合同对照，禁止扩权|src/pages/useDesktopSpeakerCatalog.ts:114 · fields · desktop:call · historyCoverage.speakers.ts|
-|analysis.import|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.merge|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.split|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
-|analysis.submit|分析内部合同，正式标注页走 apply、segment 与候选审阅，P4 复核|仅合同线索 · suggestion · desktop:call · historyCoverage.runs.ts|
+|analysis.import|分析内部合同，随切片 2 标注与候选审阅复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.merge|分析内部合同，随切片 2 标注与候选审阅复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.split|分析内部合同，随切片 2 标注与候选审阅复核|仅合同线索 · graph · desktop:call · historyCoverage.analysis.ts|
+|analysis.submit|分析内部合同，随切片 2 标注与候选审阅复核|仅合同线索 · suggestion · desktop:call · historyCoverage.runs.ts|
 |assets.candidate|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · duplicate · desktop:call · historyCoverage.assets.ts|
 |assets.inspect|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · ready · desktop:call · historyCoverage.assets.ts|
 |assets.list|候选或目录内部读取，随资料目录和文件选择核实，P5|仅合同线索 · deleted · desktop:call · historyCoverage.assets.ts|
@@ -694,7 +713,7 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 |media.waveStyle|调整波形显示增益|src/pages/DesktopWavePreferences.tsx P4 gain 仅为本地显示偏好，不修改原件与音量。|
 |session.dailyBackup|开库自动备份|src/db/desktop/projectSession.ts P5 skippedBackup → saveDailyProjectBackup，失败提示但可继续开库；属打开任务副作用，未提供手工新建备份入口。|
 
-基于 b9fe34c2a。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。
+以下为技术库存，含待交付与内部方法，不计作额外业务任务。运行 `node scripts/audit-desktop-cli.mjs` 重建，追加 `--check` 比对。分类是保守分流提案，不授予权限。见 [设计](design.md) 与 [计划](tasks.md)。
 
 ### 领域汇总
 

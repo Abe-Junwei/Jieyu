@@ -2,21 +2,15 @@
 // Method#branch is a history witness. A trailing /variant separates additional UI outcomes.
 export const outcomes = `
 P3
-analysis.listCandidates 列出分析候选
-analysis.listMorphemes 查看语素
-analysis.listWords 查看词序列
-analysis.readState 查看分析状态
 assets.catalog 浏览和按类型筛选资料目录
 assets.get 查看资料详情
 assets.manuscriptAttachments 列文稿附件
 assets.reminders 查询回收提醒
 assets.targets 搜索关联目标
 assets.uses 查询资料用途
-attachments.list 列词典附件
 bridges.list 列转换规则
 catalog.getLanguage#existing 查看项目语言
 catalog.listLanguages 列项目语言
-corpus.query 检索语料
 customFields.listDefinitions 查询适用字段定义
 customFields.searchReferences 搜索字段引用对象
 fieldwork.read 比较批选田野记录
@@ -25,10 +19,6 @@ layers.list 列文稿各层
 layers.listLanguageMembers 查询层语言成员
 layers.listLinks 查询层关联
 layers.metadata.get 查看层元数据
-lexicon.getEntry 查看词条
-lexicon.listLinkCandidates 搜索词义候选
-lexicon.listTokenLinks 查看已关联词义
-lexicon.matchLink 匹配词形
 manuscripts.list 列项目文稿
 manuscripts.metadata.get 读取文稿元数据
 material.options 查询材料可选术语
@@ -40,9 +30,6 @@ naming.preview 试算命名规则
 naming.previewManuscript 预览文稿名
 notes.list 列片段笔记
 notes.list/body 列层内文本笔记
-notes.list/token 列词笔记
-notes.list/morpheme 列语素笔记
-notes.list/node 列分析节点笔记
 orthographies.list 查询正字法
 participants.detail 查看人员身份与证据
 participants.directory 浏览和按名称或角色筛选人员目录
@@ -61,11 +48,6 @@ units.record.get 读取片段记录
 P2
 participants.save#create 新增未分配的目录人员（最小结果试点对应speakers.create）
 P4
-analysis.accept 采纳分析建议
-analysis.apply 应用分析修改
-analysis.restore 恢复分析版本
-analysis.segmentMorphemes 切分语素
-analysis.segmentWords 切分词
 assets.delete 将资料移入回收站
 assets.link 关联资料
 assets.linkPatch 修改关联用途
@@ -74,7 +56,6 @@ assets.patch#languages 设置资料语言
 assets.patch#roster 修改资料参与人员
 assets.reminder 设置回收提醒
 assets.unlink 解除资料关联
-attachments.removeLink 解除词典附件关联
 bridges.create 创建转换规则
 bridges.update 编辑转换规则
 catalog.updateLanguage#bound 修改语言信息
@@ -102,11 +83,6 @@ layers.previewConversion 预览转换差异
 layers.rename 重命名层
 layers.replaceLaneLocks 设置轨道锁定
 layers.setHosts 设置层依附
-lexicon.clearTokenLink 取消词义关联
-lexicon.createLinkedEntry 新建词条并关联
-lexicon.replaceTokenLink 关联或替换词义
-lexicon.saveEntry#new 新建词条
-lexicon.saveEntry#linked 编辑已有词条
 manuscripts.beginSourceAlignment 开始原始材料对齐
 manuscripts.cancelSourceAlignment 取消原始材料对齐
 manuscripts.createConfigured#roles 新建文本文稿
@@ -121,9 +97,6 @@ naming.edit#create 创建命名预设
 naming.edit#update 编辑命名预设
 naming.edit#delete 删除命名预设
 notes.create 新建片段笔记
-notes.create/token 为词添加笔记
-notes.create/morpheme 为语素添加笔记
-notes.create/node 为分析节点添加笔记
 notes.delete 删除片段笔记
 notes.editUnits#batch 批量写片段笔记
 notes.editUnits#batch/body 为层内文本添加笔记
@@ -192,8 +165,6 @@ assets.import#reuse-linked 复用已有资料并关联
 assets.import#preset 按命名预设导入
 assets.preview 预览资料文件
 assets.reconnect 重连资料
-attachments.publish 添加词典附件
-attachments.read 读取词典附件
 manuscripts.attachMedia 挂接媒体
 manuscripts.completeSourceAlignment 完成来源对齐
 manuscripts.detachMedia 解除媒体
@@ -207,4 +178,36 @@ recordings.read 读取口述录音
 restricted
 participants.save#create/consent 新建人员并登记同意状态
 participants.save#edit/consent 变更或撤回人员同意
+slice2
+analysis.listCandidates 列出分析候选
+analysis.listMorphemes 查看语素
+analysis.listWords 查看词序列
+analysis.readState 查看分析状态
+notes.list/token 列词笔记
+notes.list/morpheme 列语素笔记
+notes.list/node 列分析节点笔记
+analysis.accept 采纳分析建议
+analysis.apply 应用分析修改
+analysis.restore 恢复分析版本
+analysis.segmentMorphemes 切分语素
+analysis.segmentWords 切分词
+notes.create/token 为词添加笔记
+notes.create/morpheme 为语素添加笔记
+notes.create/node 为分析节点添加笔记
+slice3
+attachments.list 列词典附件
+lexicon.getEntry 查看词条
+lexicon.listLinkCandidates 搜索词义候选
+lexicon.listTokenLinks 查看已关联词义
+lexicon.matchLink 匹配词形
+attachments.removeLink 解除词典附件关联
+lexicon.clearTokenLink 取消词义关联
+lexicon.createLinkedEntry 新建词条并关联
+lexicon.replaceTokenLink 关联或替换词义
+lexicon.saveEntry#new 新建词条
+lexicon.saveEntry#linked 编辑已有词条
+attachments.publish 添加词典附件
+attachments.read 读取词典附件
+slice4
+corpus.query 检索语料
 `;

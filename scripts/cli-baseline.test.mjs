@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { baseline, summarize } from './cli-baseline.mjs';
+import { baseline, summarize, report } from './cli-baseline.mjs';
 import { checkGuide } from './cli-guide.mjs';
 import { outcomes } from './cli-results.mjs';
 
@@ -23,14 +23,15 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const rows = baseline(fixture());
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
-    total: 259,
+    total: 227,
     covered: 11,
-    gap: 236,
+    gap: 204,
     restricted: 12,
     excluded: 148,
-    rate: '4.25%',
+    planned: 32,
+    rate: '4.85%',
   });
-  assert.equal(summarize(gui).total, 253);
+  assert.equal(summarize(gui).total, 221);
   assert.equal(summarize(gui).covered, 5);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
@@ -102,4 +103,99 @@ test('guide coverage follows the reviewed task even for a UI-only path', () => {
     () => checkGuide(rows.filter((r) => r.id !== 'media.replay')),
     /unknown guide task/,
   );
+});
+
+test('defer only the reviewed module results, including shared notes and host actions', () => {
+  const rows = baseline(fixture());
+  const status = (id) => rows.find((row) => row.id === id)?.status;
+  for (const id of [
+    'analysis.apply',
+    'notes.list/token',
+    'notes.create/node',
+    'notes.create/morpheme',
+    'lexicon.saveEntry#new',
+    'attachments.read',
+    'workspace.findLexemes',
+    'workspace.downloadAttachment',
+    'corpus.query',
+    'workspace.locateHit',
+  ])
+    assert.equal(status(id), 'planned', id);
+  for (const id of [
+    'notes.list',
+    'notes.list/body',
+    'notes.create',
+    'assets.manuscriptAttachments',
+    'workspace.filterSegments',
+    'fieldwork.read',
+    'customFields.listDefinitions',
+    'points.list',
+    'recordings.attach',
+    'media.frameStep',
+  ])
+    assert.equal(status(id), 'gap', id);
+  const planned = rows.filter((row) => row.status === 'planned');
+  assert.deepEqual(
+    [2, 3, 4].map(
+      (n) => planned.filter((row) => row.evidence.startsWith('切片 ' + n + ' ')).length,
+    ),
+    [15, 15, 2],
+  );
+  assert.equal(summarize(planned).total, 0);
+  assert.equal(summarize(planned).rate, '—');
+  assert.equal(rows.length, 407);
+  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '2.26%');
+  const md = report(rows);
+  assert.ok(!md.split('#### 普通缺口')[1].split('####')[0].includes('|lexicon.'));
+  assert.match(md, /待随模块交付/);
+});
+test('new module outcomes need a delivery decision and cannot hide verified tasks', () => {
+  const f = fixture();
+  assert.throws(
+    () =>
+      baseline({
+        ...f,
+        decisions: outcomes.replace(
+          'manuscripts.list 列项目文稿',
+          'slice2\nmanuscripts.list 列项目文稿',
+        ),
+      }),
+    /missing P3 evidence/,
+  );
+  assert.throws(
+    () => baseline({ ...f, decisions: outcomes.replace('slice2\n', 'slice99\n') }),
+    /unclassified/,
+  );
+  const host = structuredClone(f.host);
+  host.find((r) => r[0] === 'cli.inspect')[2] = 'slice3';
+  assert.throws(() => baseline({ ...f, host }), /invalid CLI claim/);
+});
+
+test('the committed matrix matches current totals, task IDs and delivery sections', () => {
+  const design = readFileSync('docs/execution/specs/desktop-cli-contract-access/design.md', 'utf8');
+  const matrix = design.split('<!-- cli-audit:start -->')[1].split('### 领域汇总')[0];
+  // Ignore volatile source line numbers. Full code evidence is checked by audit-desktop-cli.
+  function delivery(text) {
+    let tasks = false;
+    return text.split(/\r?\n/).flatMap((line) => {
+      if (line.startsWith('#### ')) {
+        tasks = true;
+        return [line];
+      }
+      if (!line.startsWith('|')) return [];
+      return [tasks ? line.split('|').slice(1, 3).join('|') : line];
+    });
+  }
+  assert.deepEqual(delivery(matrix), delivery(report(baseline(fixture()))));
+});
+
+test('a delivered result enters the denominator even if its CLI is missing', () => {
+  const f = fixture();
+  f.host.find((row) => row[0] === 'workspace.locateHit')[2] = 'gap';
+  const result = summarize(baseline(f));
+  assert.equal(result.total, 228);
+  assert.equal(result.covered, 11);
+  assert.equal(result.gap, 205);
+  assert.equal(result.planned, 31);
+  assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
 });
