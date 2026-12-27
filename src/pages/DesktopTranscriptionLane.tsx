@@ -9,6 +9,7 @@ import { useDesktopTimelineNavigation } from './useDesktopTimelineNavigation';
 import { MotionRows } from '../components/ui/MotionRows';
 import { DesktopEmptyLayers } from './DesktopEmptyLayers';
 import { useDesktopWavePreferences } from './DesktopWavePreferences';
+import { useTextLayoutDraft } from './useTextLayoutDraft';
 import { useDesktopLaneTextLayout } from './useDesktopTextLayout';
 import { DesktopEmptyTextLayer } from './DesktopTranscriptionSegmentAdd';
 import { pendingLayout } from './desktopUntimedGroups';
@@ -65,11 +66,14 @@ import { laneCreateTarget } from './desktopSpeakerLanes';
 import { speakerMenuProps } from './desktopSpeakerLanes';
 import type { DesktopTranscriptionLaneProps } from './desktopTranscriptionLaneProps';
 export type { WaveSkip, WaveCreate } from './desktopTranscriptionLaneProps';
-export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
+export function DesktopTranscriptionLane(input: DesktopTranscriptionLaneProps) {
+  const [editing, setEditing] = useState<LayerCardRef | null>(null);
+  const source = input.hasAudio ? undefined : input.draftSource;
+  const bodyDraft = useTextLayoutDraft(source, editing && textKey(editing.layerId, editing.unitId));
+  const props = source ? { ...input, bodyDraft } : input;
   const emptyLayerList =
     !props.hideIllustration && props.allLayers?.length === 0 && !props.filterActive;
   const toast = useToast();
-  const [editing, setEditing] = useState<LayerCardRef | null>(null);
   useEffect(() => {
     setEditing((current) =>
       current && props.finishBodyEditFor?.includes(current.unitId) ? null : current,
@@ -601,7 +605,8 @@ export function DesktopTranscriptionLane(props: DesktopTranscriptionLaneProps) {
       selectedText={selected?.text}
       saved={
         (!props.paired && edges.ui.raw.saved && edges.ui.raw.unitId === selected?.id) ||
-        (props.bodyDraft !== null &&
+        (!source &&
+          props.bodyDraft !== null &&
           selected !== null &&
           (props.paired
             ? splitTextKey(props.bodyDraft.unitId).unitId === selected.id

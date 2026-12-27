@@ -874,7 +874,7 @@
   {
     "scope": "density-wave",
     "spec": "tests/e2e-desktop/appearance-density.spec.ts",
-    "capturedAt": "2026-12-26T03:47:49.809Z",
+    "capturedAt": "2026-12-26T14:42:02.712Z",
     "light": {
       "image": "823af03d883486ac",
       "focused": 1
@@ -885,7 +885,7 @@
     },
     "files": {
       "src/pages/DesktopTranscriptionWaveBand.tsx": "4965074f572147de",
-      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "86daa102112fd5e6"
+      "src/pages/DesktopTranscriptionWorkspacePage.tsx": "1f4c5222acfc8f7d"
     },
     "keyboard": "大字号下吸附与折叠按钮可聚焦。",
     "error": "窄窗临时折叠，播放和时间刻度保持同一时间基准。"
@@ -1072,11 +1072,11 @@
     "scope": "history-tx-bar",
     "spec": "tests/e2e-desktop/session-history.spec.ts",
     "files": {
-      "src/pages/DesktopTranscriptionLane.tsx": "6439964383921eea"
+      "src/pages/DesktopTranscriptionLane.tsx": "dcb0773c51aa8306"
     },
     "keyboard": "聚焦转写顶部历史动作，撤销正文后从同一组按钮重做，快捷键与按钮共用正文、点标和时间输入保护。",
     "error": "转写撤销丢回执。核实原请求后重做恢复正文，退出 Electron 重启读回最近保存值。",
-    "capturedAt": "2026-12-26T00:49:26.569Z",
+    "capturedAt": "2026-12-26T14:42:12.172Z",
     "light": {
       "image": "a4a187b3f5cbf789",
       "focused": 14

@@ -141,7 +141,7 @@ function DesktopTranscriptionWorkspace() {
     paired,
     locale,
     host,
-    audioTimeline && !paired && !hasUntimed,
+    (!hasMedia || audioTimeline) && !paired && !hasUntimed,
   );
   const timing = useDesktopTranscriptionTiming(
     locale,
