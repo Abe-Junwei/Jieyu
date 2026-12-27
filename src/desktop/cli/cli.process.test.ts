@@ -1,7 +1,15 @@
 import { it, expect } from 'vitest';
 import { rolldown } from 'rolldown';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  rmSync,
+  utimesSync,
+} from 'node:fs';
 import { PROJECT_LOCK_NAME, PROJECT_LOCK_STALE_MS } from '../skeleton/projectLock';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -9,9 +17,9 @@ import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { rememberCliLocale } from './locale';
 
 // The test-only adapter runs the actual command code. No production switch or Electron window.
-it('streams one JSON result and exits with the domain status in a separate process', async () => {
+type Invoke = (args: string[]) => { status: number | null; stdout: string; stderr: string };
+async function withCli(assertions: (root: string, invoke: Invoke) => void) {
   const root = mkdtempSync(join(tmpdir(), 'cli-process-'));
-  const dir = join(root, 'project');
   const bundle = await rolldown({
     input: 'src/desktop/cli/runCli.ts',
     platform: 'node',
@@ -33,9 +41,20 @@ process.exitCode=result.exitCode;
     const invoke = (args: string[]) =>
       spawnSync(process.execPath, [file, ...args], {
         encoding: 'utf8',
+        cwd: root,
         timeout: 10000,
         env: { ...process.env, NODE_PATH: join(process.cwd(), 'node_modules') },
       });
+    assertions(root, invoke);
+  } finally {
+    await bundle.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+it('streams one JSON result and exits with the domain status in a separate process', async () => {
+  await withCli((root, invoke) => {
+    const dir = join(root, 'project');
     function check(code: number, ...args: string[]) {
       const child = invoke([...args, '--json']);
       expect(child.stderr).toBe('');
@@ -65,8 +84,93 @@ process.exitCode=result.exitCode;
     broken.db.exec("PRAGMA foreign_keys=OFF; UPDATE project_languages SET project_id='missing'");
     broken.close();
     check(5, 'doctor', join(root, 'broken'));
-  } finally {
-    await bundle.close();
-    rmSync(root, { recursive: true, force: true });
-  }
+  });
 }, 30000);
+
+it('discovers only public commands without a project, localized text stays off the JSON channel', async () => {
+  await withCli((root, invoke) => {
+    const marker = 'private-fixture-sentinel';
+    const recent = join(root, 'preferences', 'recent-projects.json');
+    mkdirSync(join(root, 'preferences'));
+    const state = JSON.stringify({
+      schemaVersion: 1,
+      entries: [
+        {
+          projectId: marker,
+          displayTitle: { und: marker },
+          absolutePath: join(root, marker),
+          lastOpenedAt: '2026-12-27T00:00:00Z',
+        },
+      ],
+    });
+    writeFileSync(recent, state);
+    const files = () => readdirSync(root, { recursive: true }).sort();
+    const initial = files();
+    function run(code: number, ...args: string[]) {
+      const child = invoke(args);
+      expect(child.status).toBe(code);
+      const stderr = code !== 0 && !args.includes('--json');
+      expect(stderr ? child.stdout : child.stderr).toBe('');
+      const text = stderr ? child.stderr : child.stdout;
+      expect(text).not.toContain(marker);
+      expect(text).not.toContain('cli-process-');
+      expect(text).not.toContain('speakers.create');
+      return text;
+    }
+    const json = (code: number, ...args: string[]) => JSON.parse(run(code, ...args, '--json'));
+    const list = json(0, 'capabilities');
+    expect(list).toMatchObject({ schemaVersion: 1, command: 'capabilities' });
+    expect(list.capabilities.map(({ id }: { id: string }) => id)).toEqual([
+      'cli.diagnosePreview',
+      'cli.diagnoseWrite',
+      'cli.doctor',
+      'cli.exportJym',
+      'cli.exportJyt',
+      'cli.inspect',
+    ]);
+    expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(
+      list.capabilities.filter(({ domain }: { domain: string }) => domain === 'project'),
+    );
+    const schema = json(0, 'schema', 'cli.inspect');
+    expect(schema).toMatchObject({
+      schemaVersion: 1,
+      command: 'schema',
+      capability: {
+        id: 'cli.inspect',
+        inputSchema: expect.any(Object),
+        outputSchema: expect.any(Object),
+      },
+    });
+    for (const [error, ...args] of [
+      ['unknownDomain', 'capabilities', '--domain', marker],
+      ['unknownCapability', 'schema', 'speakers.create'],
+      ['unknownCapability', 'schema', 'cli.Inspect'],
+      ['usage', 'capabilities', '--out', join(root, marker)],
+    ]) {
+      expect(json(2, ...args)).toMatchObject({
+        schemaVersion: 1,
+        error,
+        retryable: false,
+        recovery: expect.any(String),
+      });
+    }
+    expect(run(0, 'capabilities')).toContain('Available commands');
+    const detail = run(0, 'schema', 'cli.inspect');
+    expect(detail).toContain('cli.inspect');
+    const error = run(2, 'schema', marker);
+    expect(error).toContain('jieyu capabilities');
+    expect(files()).toEqual(initial);
+    rememberCliLocale(root, 'zh-CN');
+    expect(run(0, 'capabilities')).toContain('可用命令');
+    const zh = run(0, 'schema', 'cli.inspect');
+    expect(zh).toContain('cli.inspect');
+    expect(zh).toMatch(/\p{Script=Han}/u);
+    expect(zh).not.toBe(detail);
+    const zhError = run(2, 'schema', marker);
+    expect(zhError).toContain('jieyu capabilities');
+    expect(zhError).not.toBe(error);
+    expect(json(0, 'capabilities')).toEqual(list);
+    expect(json(0, 'schema', 'cli.inspect')).toEqual(schema);
+    expect(readFileSync(recent, 'utf8')).toBe(state);
+  });
+}, 60000);

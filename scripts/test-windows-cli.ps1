@@ -103,6 +103,14 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         if ($result.manuscripts -ne 2) { throw 'PowerShell output failed' }
         $json = & cmd.exe /d /c "jieyu doctor `"$project`" --json" | ConvertFrom-Json
         if (!$json.report.ok) { throw 'cmd output failed' }
+        $catalog = jieyu.exe capabilities --domain project --json | ConvertFrom-Json
+        if ($catalog.command -cne 'capabilities' -or ($catalog.capabilities.id -join ',') -cne 'cli.doctor,cli.inspect') {
+            throw 'PowerShell capability discovery failed'
+        }
+        $detail = & cmd.exe /d /c 'jieyu schema cli.inspect --json' | ConvertFrom-Json
+        if ($detail.command -cne 'schema' -or $detail.capability.id -cne 'cli.inspect') {
+            throw 'CMD schema discovery failed'
+        }
         $env:Path = $runnerPath
         if ($mode -eq 'interactive') { continue }
         $consoleLog = Join-Path $root 'console-error.txt'
@@ -116,14 +124,15 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
             $consoleFailure = $_
         }
         # The GUI executable must stay windowless even when called from a console.
-        foreach ($verb in @('unknown','inspect','doctor','diagnose','export')) {
+        foreach ($verb in @('unknown','inspect','doctor','diagnose','export','capabilities','schema')) {
             $start = [Diagnostics.ProcessStartInfo]::new($command)
             $start.UseShellExecute = $false
             $start.RedirectStandardError = $true
             $start.RedirectStandardOutput = $true
             $start.StandardOutputEncoding = $start.StandardErrorEncoding = [Text.UTF8Encoding]::new($false,$true)
             $start.ArgumentList.Add($verb)
-            if ($verb -ne 'unknown') { $start.ArgumentList.Add($project) }
+            if ($verb -eq 'schema') { $start.ArgumentList.Add('cli.inspect') }
+            if ($verb -notin @('unknown','capabilities','schema')) { $start.ArgumentList.Add($project) }
             if ($verb -eq 'export') {
                 $start.ArgumentList.Add('--out')
                 $start.ArgumentList.Add((Join-Path $root 'console.jyt'))
@@ -144,6 +153,9 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
                 }
             } elseif ($proc.ExitCode -ne 0 -or !$stdout.Result -or ($verb -eq 'inspect' -and $stdout.Result -notmatch '格式版本')) {
                 throw "Invalid UTF-8 result for $verb"
+            }
+            if ($verb -in @('capabilities','schema') -and !$stdout.Result.Contains('cli.inspect')) {
+                throw "Missing public capability in $verb output"
             }
             $proc.Dispose()
         }

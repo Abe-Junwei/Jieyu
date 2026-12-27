@@ -7,7 +7,7 @@ import {
   writeFileSync,
   unlinkSync,
 } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { release } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -21,6 +21,7 @@ import {
   exportDesktopJyt,
   exportDesktopJym,
 } from '../../db/desktop/projectExchange';
+import { invocationResult } from './resultSchemas';
 import { recentTechLog } from './logRecords';
 
 export type CliEnvironment = {
@@ -43,25 +44,16 @@ export function argumentsFor(argv: string[]) {
     });
     const [command, path] = positionals;
     const options = tokens.filter((t) => t.kind === 'option').map((t) => t.name);
-    if (
-      new Set(options).size !== options.length ||
-      positionals.length !== 2 ||
-      !path?.trim() ||
-      !['inspect', 'doctor', 'diagnose', 'export'].includes(command ?? '')
-    )
+    if (new Set(options).size !== options.length || positionals.length !== 2 || !path)
       throw new UsageError();
     const out = values.out;
-    if (command === 'export' && !out) throw new UsageError();
-    if (out !== undefined) {
-      const ext = extname(out).toLowerCase();
-      if (
-        command === 'diagnose'
-          ? ext !== '.json'
-          : command !== 'export' || !['.jyt', '.jym'].includes(ext)
-      )
-        throw new UsageError();
-    }
-    return { command, path, out, json: values.json === true };
+    const spec = invocationResult({
+      command,
+      project: path,
+      ...(out === undefined ? {} : { out }),
+    });
+    if (!spec) throw new UsageError();
+    return { command: spec.command, branch: spec.branch, path, out, json: values.json === true };
   } catch {
     throw new UsageError();
   }
@@ -119,7 +111,8 @@ export function executeCli(input: ReturnType<typeof argumentsFor>, env: CliEnvir
     const report = projectDoctor(db);
     if (command === 'export' && out) {
       if (!report.ok) throw new InconsistentProject();
-      const format = extname(out).toLowerCase() === '.jyt' ? 'jyt' : 'jym';
+      const format = input.branch;
+      if (format !== 'jyt' && format !== 'jym') throw new UsageError();
       const bytes = format === 'jyt' ? exportDesktopJyt(db) : exportDesktopJym(db, folder);
       try {
         assertImportableExchange(bytes, format);

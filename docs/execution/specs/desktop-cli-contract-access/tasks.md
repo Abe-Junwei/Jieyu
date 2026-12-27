@@ -7,7 +7,7 @@ last_reviewed: 2026-12-27
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
-# 业务接入任务（P0 已核定）
+# 业务接入任务（P1 本地验证通过，待 Windows）
 
 - [ ] 第二阶段 Plan：切片 4 已交身份／epoch 复用、owner 转交协议与本地权限验证，不另建会话真源。
 - [ ] 第二阶段验收：断连核实、重连不重放、旧 epoch 拒绝、现有写者单次提交、会话撤销及整体刷新。
@@ -20,7 +20,7 @@ source_of_truth: desktop-cli-contract-access-spec
 ## 1e-2 审计与实施顺序
 - [x] 8db544a05 静态基线。[矩阵](design.md#能力矩阵) 含 34 域、274 方法、312 个场景及 68 个宿主通道。与 [总体设计](design.md) 对照使用。分类仅供排期。
 - [x] 复核项目只读、说话人、字段、文本、交换与兼容入口，分离类型、历史与独立写资格。审计不认证 274 项生产可达性。
-- [x] D1–D5 已按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和主路线图冻结。#858 已合入，下一项为 P1。
+- [x] D1–D5 已按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和主路线图冻结。#858 已合入，P1 本地验收见[协议记录](design.md#p1-验收记录)。
 
 |批次与依赖|负责模块与交付|退出条件|
 |---|---|---|
@@ -46,9 +46,10 @@ source_of_truth: desktop-cli-contract-access-spec
 - [x] [P0 核定记录](design.md#p0-任务与证据)包括 `node scripts/audit-desktop-cli.mjs --check`、历史门禁、领域人工对照、各任务分母重算及复审结论。P0 只交登记，无新 CLI 权限。
 ### P1 发现合同
 
-- [ ] P1.1 在 operationContract.ts 扩展描述与分支资格，缺声明默认关闭外部入口，保留现有 GUI 行为。测试缺资格、伪造入口、参数与 Schema 漂移均失败。
-- [ ] P1.2 在 src/desktop/cli 增加发现与详情适配，固定结构化示例、错误及恢复动作。验证无需项目即可调用，零建库、无网络、无敏感字段，不枚举裸 handler。
-- [ ] P1.3 运行 `npx vitest run src/desktop/cli src/db/desktop/operationContract.test.ts`，新增真实子进程与打包用例，双平台核对排序、未知域、非法 ID、中英文、stdout/stderr、退出码、旧 JSON 夹具。失败时收回新增描述入口，不改首程接口。
+- [x] P1.1 在 operationContract.ts 扩展描述与分支资格，缺声明默认关闭外部入口，保留现有 GUI 行为。测试缺资格、伪造入口、参数与 Schema 漂移均失败。
+- [x] P1.2 在 src/desktop/cli 增加发现与详情适配，固定结构化示例、错误及恢复动作。验证无需项目即可调用，零建库、无网络、无敏感字段，不枚举裸 handler。
+- [x] P1.3 本地运行 `npx vitest run src/desktop/cli src/db/desktop/operationContract.test.ts`，新增真实子进程与打包用例，macOS 核对排序、未知域、非法 ID、中英文、stdout/stderr、退出码、旧 JSON 夹具。
+- [ ] P1.3 Windows 原生 runner 验证安装命令、双终端、无窗口及同组断言。失败时收回新增描述入口，不改首程接口。
 ### P2 单个说话人
 
 - [ ] P2.1 先写 speakers.create 独立资格测试，拒绝空 ID、缺回执、越权、错误项目和占锁。验证默认预演和取消前后对象、回执、原库哈希及目录不变。高风险组合即使传终端确认也拒绝。

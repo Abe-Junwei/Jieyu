@@ -207,7 +207,14 @@ export function clearsHistory(policy: UndoPolicy): boolean {
   return policy === 'clear';
 }
 
+// Only these result projections have a CLI adapter. No authority to invoke the
+// underlying desktop method, pass a GUI grant, or enter another transport.
+type CliProjection =
+  | { id: 'cli.inspect'; domain: 'project'; command: 'inspect'; branch: 'counts' }
+  | { id: 'cli.exportJyt'; domain: 'exchange'; command: 'export'; branch: 'jyt' }
+  | { id: 'cli.exportJym'; domain: 'exchange'; command: 'export'; branch: 'jym' };
 type OperationSpec<U extends UndoPolicy, I, O> = {
+  readonly cliProjection: Readonly<CliProjection> | undefined;
   readonly undo: U;
   readonly check: (input: Record<string, unknown>) => I;
   readonly output: O;
@@ -247,9 +254,11 @@ function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
+  cliProjection?: U extends 'read' ? CliProjection : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
+    cliProjection: cliProjection && Object.freeze<CliProjection>(cliProjection),
     output: undefined as O,
     check: (input) => {
       const guard: UnitViewGuard = {};
@@ -3247,10 +3256,15 @@ export const desktopOperations = {
     ReturnType<typeof replaySessionHistory>
   >('history', historyRequest),
 
-  'project.overview': spec<'read', Record<string, never>, ProjectOverview>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'project.overview': spec<'read', Record<string, never>, ProjectOverview>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { id: 'cli.inspect', domain: 'project', command: 'inspect', branch: 'counts' },
+  ),
   'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
@@ -5345,8 +5359,18 @@ export const desktopOperations = {
     'undoable',
     exchangeImport,
   ),
-  'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
-  'exchange.exportJym': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
+  'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>(
+    'read',
+    exportFile,
+    'unit',
+    { id: 'cli.exportJyt', domain: 'exchange', command: 'export', branch: 'jyt' },
+  ),
+  'exchange.exportJym': spec<'read', { grantId: string }, { file: string }>(
+    'read',
+    exportFile,
+    'unit',
+    { id: 'cli.exportJym', domain: 'exchange', command: 'export', branch: 'jym' },
+  ),
   'exchange.exportManuscript': spec<
     'read',
     { grantId: string; manuscriptId: string },
@@ -5365,3 +5389,24 @@ export const layerDeletePolicy = {
   migrate: desktopOperations['layers.delete'].undo,
   purge: 'preserve',
 } as const satisfies Record<LayerDelete['mode'], UndoPolicy>;
+
+// The integrity report and its diagnostic envelope are aggregates without an IPC method.
+// Keep their public branches with the projections; never infer access from undo policy.
+const aggregates = [
+  { id: 'cli.doctor', domain: 'project', command: 'doctor', branch: 'integrity' },
+  { id: 'cli.diagnosePreview', domain: 'diagnostics', command: 'diagnose', branch: 'preview' },
+  { id: 'cli.diagnoseWrite', domain: 'diagnostics', command: 'diagnose', branch: 'json' },
+] as const;
+export type CliResultSpec = Readonly<CliProjection | (typeof aggregates)[number]>;
+export const cliResults: readonly CliResultSpec[] = Object.freeze(
+  [
+    ...Object.values(desktopOperations).flatMap(({ cliProjection }) =>
+      cliProjection ? [cliProjection] : [],
+    ),
+    ...aggregates.map((item) => Object.freeze(item)),
+  ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+);
+
+export function resolveCliResult(entry: string, id: string): CliResultSpec | undefined {
+  return entry === 'cli' ? cliResults.find((item) => item.id === id) : undefined;
+}

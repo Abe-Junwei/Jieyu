@@ -333,3 +333,25 @@ it('requires an explicit decision for every operation that interrupts history', 
       .sort(),
   ).toEqual(expected.sort());
 });
+
+it('publishes only explicitly projected CLI branches, never raw handlers or write claims', async () => {
+  const { cliResults, resolveCliResult } = await import('./operationContract');
+  expect(
+    Object.entries(desktopOperations)
+      .filter(([, s]) => s.cliProjection)
+      .map(([k, s]) => [k, s.cliProjection?.id]),
+  ).toEqual([
+    ['project.overview', 'cli.inspect'],
+    ['exchange.exportJyt', 'cli.exportJyt'],
+    ['exchange.exportJym', 'cli.exportJym'],
+  ]);
+  expect(desktopOperations['project.get'].cliProjection).toBeUndefined();
+  expect(desktopOperations['speakers.create'].cliProjection).toBeUndefined();
+  expect(resolveCliResult('cli', 'speakers.create')).toBeUndefined();
+  expect(resolveCliResult('cli', 'cli.fakeWrite')).toBeUndefined();
+  expect(resolveCliResult('cli', 'project.overview')).toBeUndefined();
+  expect(resolveCliResult('mcp', 'cli.inspect')).toBeUndefined();
+  expect(resolveCliResult('desktop', 'cli.exportJyt')).toBeUndefined();
+  expect(resolveCliResult('cli', 'cli.inspect')?.branch).toBe('counts');
+  expect(Object.isFrozen(cliResults) && cliResults.every(Object.isFrozen)).toBe(true);
+});

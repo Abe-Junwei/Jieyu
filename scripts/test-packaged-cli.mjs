@@ -27,20 +27,92 @@ const hash = () =>
     .update(readFileSync(join(project, 'project.sqlite')))
     .digest('hex');
 const before = hash();
-function run(code, ...args) {
+function invoke(code, ...args) {
   const start = performance.now();
-  const result = spawnSync(exe, [...args, '--json'], {
+  const result = spawnSync(exe, args, {
     encoding: 'utf8',
     timeout: 30000,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', JIEYU_DESKTOP_USER_DATA: root },
   });
   if (result.error) throw result.error;
   assert.equal(result.status, code, result.stderr);
+  console.log(args[0], code, Math.round(performance.now() - start) + 'ms');
+  return result;
+}
+function run(code, ...args) {
+  const result = invoke(code, ...args, '--json');
   assert.equal(result.stdout[0], '{', 'stdout must start with the JSON result');
+  // Electron may add platform diagnostics on stderr but application JSON belongs on stdout.
+  assert.doesNotMatch(result.stderr, /"schemaVersion"/);
+  if (args[0] === 'capabilities' || args[0] === 'schema') {
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /private-cli-sentinel|speakers\.create|project\.overview/,
+    );
+    assert.ok(!result.stdout.includes(JSON.stringify(project).slice(1, -1)));
+  }
   const data = JSON.parse(result.stdout);
   assert.equal(data.schemaVersion, 1);
-  console.log(args[0], code, Math.round(performance.now() - start) + 'ms');
   return data;
+}
+function discovery() {
+  const domains = {
+    'cli.diagnosePreview': 'diagnostics',
+    'cli.diagnoseWrite': 'diagnostics',
+    'cli.doctor': 'project',
+    'cli.exportJym': 'exchange',
+    'cli.exportJyt': 'exchange',
+    'cli.inspect': 'project',
+  };
+  const marker = 'private-cli-sentinel';
+  const list = run(0, 'capabilities');
+  assert.equal(list.command, 'capabilities');
+  assert.deepEqual(
+    list.capabilities.map((c) => c.id),
+    Object.keys(domains),
+  );
+  for (const { id, domain } of list.capabilities) {
+    assert.equal(domain, domains[id]);
+    const detail = run(0, 'schema', id);
+    assert.equal(detail.command, 'schema');
+    assert.equal(detail.capability.id, id);
+    assert.equal(detail.capability.inputSchema.type, 'object');
+    assert.equal(detail.capability.outputSchema.type, 'object');
+  }
+  for (const domain of new Set(Object.values(domains))) {
+    const filtered = run(0, 'capabilities', '--domain', domain);
+    assert.deepEqual(
+      filtered.capabilities,
+      list.capabilities.filter((c) => c.domain === domain),
+    );
+  }
+  for (const [error, ...args] of [
+    ['unknownDomain', 'capabilities', '--domain', marker],
+    ['unknownCapability', 'schema', 'speakers.create'],
+    ['usage', 'schema'],
+  ]) {
+    const rejected = run(2, ...args);
+    assert.equal(rejected.error, error);
+    assert.equal(rejected.retryable, false);
+    assert.ok(typeof rejected.recovery === 'string' && rejected.recovery.length);
+  }
+  for (const [locale, heading] of [
+    ['zh-CN', '可用命令'],
+    ['en-US', 'Available commands'],
+  ]) {
+    writeFileSync(join(root, 'cli-locale'), locale);
+    const text = invoke(0, 'capabilities', '--domain', 'project');
+    assert.ok(text.stdout.includes(heading));
+    assert.match(text.stdout, /cli\.inspect/);
+    assert.doesNotMatch(text.stdout, /cli\.exportJyt/);
+    const detail = invoke(0, 'schema', 'cli.inspect');
+    assert.match(detail.stdout, /cli\.inspect/);
+    const invalid = invoke(2, 'schema', marker);
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, /jieyu capabilities/);
+    assert.ok(!invalid.stderr.includes(marker));
+    assert.deepEqual(run(0, 'capabilities'), list);
+  }
 }
 try {
   assert.equal(run(0, 'inspect', project).manuscripts, 2);
@@ -74,6 +146,8 @@ try {
   mkdirSync(lock);
   try {
     writeFileSync(join(lock, 'owner'), 'fixture');
+    // Even while a project is busy, discovery must not require or disturb it.
+    discovery();
     assert.equal(run(3, 'inspect', project).error, 'busy');
     const stale = new Date(Date.now() - 60000);
     utimesSync(lock, stale, stale);

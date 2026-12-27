@@ -8,10 +8,12 @@ import {
   UsageError,
   type CliEnvironment,
 } from './commands';
+import { discover } from './discovery';
 import { cliLocale } from './locale';
 import { renderCli } from './output';
 
 export function runCli(argv: string[], env: CliEnvironment) {
+  if (argv[0] === 'capabilities' || argv[0] === 'schema') return discover(argv, env);
   const locale = cliLocale(env.userData, env.systemLocale);
   try {
     const input = argumentsFor(argv);

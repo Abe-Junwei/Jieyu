@@ -439,3 +439,29 @@ it('requires CLI file publication evidence and rejects extra writes', async () =
   f.points[point] = 2;
   expect(checkHistoryCoverage(f)).toEqual(refused);
 });
+
+it('requires discovery privacy and schema checks at the reviewed call sites', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const [path, point, assertion] of [
+    [
+      'src/desktop/cli/cli.process.test.ts',
+      'src/desktop/cli/runCli.ts#runCli|domain-call:discover',
+      'expect(files()).toEqual(initial)',
+    ],
+    [
+      'src/desktop/cli/discovery.test.ts',
+      'src/desktop/cli/commands.ts#argumentsFor.spec|domain-call:invocationResult',
+      'expect(accepts(spec.examples.invalid)).toBe(false)',
+    ],
+  ] as const) {
+    const f = fixture();
+    const source = readFileSync(path, 'utf8');
+    f.points[point] = 1;
+    Object.assign(f.files, { [path]: source.replace(assertion, 'expect(true).toBe(true)') });
+    expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+    Object.assign(f.files, { [path]: source });
+    expect(checkHistoryCoverage(f)).toEqual([]);
+    f.points[point] = 2;
+    expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+  }
+});

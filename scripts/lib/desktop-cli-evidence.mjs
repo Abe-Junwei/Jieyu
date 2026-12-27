@@ -22,6 +22,34 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/cli.process.test.ts',
+    required: [
+      'expect(files()).toEqual(initial)',
+      "expect(readFileSync(recent, 'utf8')).toBe(state)",
+      "expect(json(0, 'schema', 'cli.inspect')).toEqual(schema)",
+    ],
+    points: {
+      'src/desktop/cli/runCli.ts#runCli|domain-call:discover': 1,
+      'src/desktop/cli/discovery.ts#discover.dict|domain-call:cliLocale': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/discovery.test.ts',
+    required: [
+      'expect(network).not.toHaveBeenCalled()',
+      'expect(accepts(spec.examples.valid)).toBe(true)',
+      'expect(accepts(spec.examples.invalid)).toBe(false)',
+      "expect(accepts({ ...spec.examples.valid, entry: 'mcp' })).toBe(false)",
+      'expect(emits(value), JSON.stringify(emits.errors)).toBe(true)',
+      "expect(emits({ ...value, sensitive: 'leak' })).toBe(false)",
+    ],
+    points: {
+      'src/desktop/cli/discovery.ts#detail.{ input, output, extension }|domain-call:resultSchemas': 1,
+      'src/desktop/cli/discovery.ts#query.spec|domain-call:resolveCliResult': 1,
+      'src/desktop/cli/commands.ts#argumentsFor.spec|domain-call:invocationResult': 1,
+    },
+  },
+  {
     test: 'electron/cliInstall.test.ts',
     required: [
       'expect(readlinkSync(command.file)).toBe(target)',

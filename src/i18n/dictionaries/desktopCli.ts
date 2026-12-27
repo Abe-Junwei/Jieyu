@@ -1,4 +1,16 @@
 export const desktopCliZh = {
+  'cli.discovery.list': '可用命令（需要指定项目目录）',
+  'cli.discovery.detail': '使用 jieyu schema <能力 ID> 查看参数、结果和示例。',
+  'cli.discovery.usage':
+    '用法：jieyu capabilities [--domain <域>] 或 jieyu schema <能力 ID>，均可添加 --json。',
+  'cli.discovery.unknownDomain': '未知业务域。请运行 jieyu capabilities 查看可用命令。',
+  'cli.discovery.unknownCapability': '未知能力。请运行 jieyu capabilities 查看可用命令。',
+  'cli.purpose.cli.inspect': '读取项目格式版本、文稿数和录音数',
+  'cli.purpose.cli.doctor': '检查项目完整性、外键和孤立备注',
+  'cli.purpose.cli.diagnosePreview': '预览诊断报告及近期技术日志',
+  'cli.purpose.cli.diagnoseWrite': '将诊断报告和近期技术日志保存为新 JSON 文件',
+  'cli.purpose.cli.exportJyt': '导出新的 JYT 项目交换包',
+  'cli.purpose.cli.exportJym': '导出新的 JYM 项目交换包',
   'cli.install': '安装 jieyu 命令',
   'cli.uninstall': '卸载 jieyu 命令',
   'cli.installed': '已安装 jieyu 命令。如果终端找不到命令，请将 ~/.local/bin 加入 PATH。',
@@ -20,6 +32,18 @@ export const desktopCliZh = {
   'cli.preview': '诊断预览',
 };
 export const desktopCliEn: Record<keyof typeof desktopCliZh, string> = {
+  'cli.discovery.list': 'Available commands (project folder required)',
+  'cli.discovery.detail': 'Run jieyu schema <capability ID> for parameters, results and examples.',
+  'cli.discovery.usage':
+    'Usage: jieyu capabilities [--domain <domain>] or jieyu schema <capability ID>. Add --json for machine output.',
+  'cli.discovery.unknownDomain': 'Unknown domain. Run jieyu capabilities to list commands.',
+  'cli.discovery.unknownCapability': 'Unknown capability. Run jieyu capabilities to list commands.',
+  'cli.purpose.cli.inspect': 'Read the project format version and manuscript and recording counts',
+  'cli.purpose.cli.doctor': 'Check integrity, foreign keys and orphan notes',
+  'cli.purpose.cli.diagnosePreview': 'Preview the diagnostic report and recent technical logs',
+  'cli.purpose.cli.diagnoseWrite': 'Save diagnostics and recent technical logs to a new JSON file',
+  'cli.purpose.cli.exportJyt': 'Export a new JYT project package',
+  'cli.purpose.cli.exportJym': 'Export a new JYM project package',
   'cli.install': 'Install jieyu Command',
   'cli.uninstall': 'Uninstall jieyu Command',
   'cli.installed': 'Installed jieyu. If the command is unavailable, add ~/.local/bin to PATH.',
