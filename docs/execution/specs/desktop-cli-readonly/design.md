@@ -108,8 +108,10 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 - `electron/entry.ts` 在加载 GUI 前分流。启动器传 `--jieyu-cli --`，CLI 不注册 GUI 协议和窗口。GUI 主模块与项目创建模块保持在 preload 和 worker 同层，避免拆分模块后相对路径失效。electron-builder 关闭 RunAsNode。
 - macOS 只在打包版提供应用菜单，安装到 `~/.local/bin/jieyu`，不改 shell 配置，不覆盖已有文件，卸载时检查目标。菜单状态在操作后和展开时重新读取。临时 HOME 中操作真实包的菜单回调，模拟结果对话框，已验证安装、执行命令和卸载。
 - macOS arm64 本地临时签名包 Electron 44.10.0 通过 `scripts/test-packaged-cli.mjs` 和 `scripts/test-packaged-cli-host.mjs`。用合成库验证 0、2、3、4、5、诊断回读、两种导出、防覆盖、库哈希、GUI preload 与创建项目。首次在工作目录翻转 fuse 被系统拒绝，改用系统临时目录。stderr 可能有系统沙盒警告，未人工验收 Dock 瞬时闪现。
-- Windows 由系统 .NET Framework 编译控制台启动器，独立管道转发两路输出并等待退出。NSIS 仅对当前用户提供 PATH 勾选，默认不选；静默安装参数 `/JIEYUCLI=1`。只登记安装目录下的 bin，不改系统 PATH。升级前保存原归属，旧卸载器移除自己的项，同目录静默重装恢复选择，重新追加可能改变顺序。
-- 本机通过 Mono 编译两个 C# 工具、隔离注册表模拟和 NSIS 3.13 宏编译。Windows 原生验证待 [.github/workflows/desktop-cli.yml](../../../../.github/workflows/desktop-cli.yml) 执行。直接 GUI 探针允许 Windows 失败以便继续验证控制台入口；打包版验收必须通过。窗口轮询不能证明没有短暂闪现，真实安装界面勾选和跨用户模式升级尚未手验。
+- Windows 由系统 .NET Framework 编译控制台启动器，分别转发标准输出与错误。重定向保留 UTF-8 字节，直连控制台用 WriteConsoleW，不改调用方代码页。
+- NSIS 仅对当前用户提供 PATH 勾选，默认不选，静默启用参数为 `/JIEYUCLI=1`。只登记安装目录下的 bin，不改系统 PATH。升级回滚保留原 PATH 和归属。旧版卸载成功后才移除本应用登记的项，并保存 `JieyuCliUpgradePath`，供同目录安装进程在中断后恢复。重新追加可能改变顺序。安装成功、明确取消勾选或正常卸载会清除对应的待恢复记录。
+- [双平台专项 CI](../../../../.github/workflows/desktop-cli.yml) 拉取完整历史，以便打包前校验手册截图来源。Windows 脚本覆盖安装界面勾选、新用户环境块中的 PATH、升级回滚与跨进程恢复、卸载后默认重装、936／65001 代码页的中文输出及各命令窗口轮询。直接 GUI 探针允许 Windows 失败，打包版验收必须通过。
+- 本机通过 Mono 编译两个工具与三个测试程序，隔离注册表重开验证升级和中断恢复。NSIS 3.13 安装与卸载宏编译、PowerShell 解析与 Add-Type、actionlint、6 项打包钩子测试通过。Windows 原生运行、真实安装界面和跨用户模式升级仍待验，窗口轮询不能排除短暂闪现。
 
 ## 2026-12-27 复审回归
 

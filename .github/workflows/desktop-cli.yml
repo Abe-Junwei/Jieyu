@@ -14,6 +14,8 @@ on:
       - 'electron/vite*.ts'
       - 'src/desktop/cli/**'
       - 'src/db/desktop/projectDoctor.ts'
+      - 'src/db/desktop/operationTelemetry.ts'
+      - 'src/db/desktop/projectExchangePayload.ts'
       - 'src/db/desktop/readOnlyProject.ts'
       - 'src/db/desktop/projectExchange.ts'
       - 'src/db/desktop/openProject.ts'
@@ -21,7 +23,8 @@ on:
       - 'src/desktop/skeleton/projectLock.ts'
       - 'src/i18n/dictionaries/desktopCli.ts'
       - 'scripts/*cli*.mjs'
-      - 'scripts/CliPathTest.cs'
+      - 'scripts/Cli*Test.cs'
+      - 'electron/techLog*.test.ts'
       - 'scripts/test-windows-cli.ps1'
       - 'scripts/electron-builder-before-pack.mjs'
       - 'package*.json'
@@ -44,13 +47,17 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          # beforePack validates guide screenshots against their original Git commits.
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci
       - run: npm ci --prefix user-guide
-      - run: npx vitest run src/desktop/cli electron/techLog.test.ts src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
+      - run: npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
       - name: Probe the Electron GUI binary without a launcher
         id: probe
         continue-on-error: ${{ runner.os == 'Windows' }}

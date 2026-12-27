@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { copyFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+  existsSync,
+  utimesSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -54,6 +63,9 @@ try {
   assert.deepEqual(run(0, 'diagnose', project, '--out', report), preview);
   assert.deepEqual(JSON.parse(readFileSync(report, 'utf8')), preview);
   for (const ext of ['jyt', 'jym']) {
+    const refused = join(root, 'broken.' + ext);
+    assert.equal(run(5, 'export', broken, '--out', refused).error, 'inconsistent');
+    assert.equal(existsSync(refused), false);
     const file = join(root, '项目 export.' + ext);
     assert.equal(run(0, 'export', project, '--out', file).bytes, statSync(file).size);
     run(2, 'export', project, '--out', file);
@@ -63,6 +75,10 @@ try {
   try {
     writeFileSync(join(lock, 'owner'), 'fixture');
     assert.equal(run(3, 'inspect', project).error, 'busy');
+    const stale = new Date(Date.now() - 60000);
+    utimesSync(lock, stale, stale);
+    assert.equal(run(3, 'inspect', project).error, 'busy');
+    assert.equal(readFileSync(join(lock, 'owner'), 'utf8'), 'fixture');
   } finally {
     rmSync(lock, { recursive: true });
   }

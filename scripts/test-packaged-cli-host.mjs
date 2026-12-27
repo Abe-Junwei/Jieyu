@@ -64,9 +64,15 @@ try {
       assert.notEqual(result.label, result.next);
       assert.equal(existsSync(cmd), installed);
       if (installed) {
-        const output = execFileSync(cmd, ['inspect', join(parent, 'CLI fixture'), '--json'], {
+        const output = execFileSync('jieyu', ['inspect', join(parent, 'CLI fixture'), '--json'], {
           encoding: 'utf8',
-          env: { ...process.env, JIEYU_DESKTOP_USER_DATA: join(home, 'test2') },
+          env: {
+            ...process.env,
+            HOME: home,
+            CFFIXED_USER_HOME: home,
+            PATH: join(home, '.local/bin') + ':/usr/bin:/bin',
+            JIEYU_DESKTOP_USER_DATA: profile,
+          },
           timeout: 15000,
         });
         assert.equal(JSON.parse(output).manuscripts, 0);

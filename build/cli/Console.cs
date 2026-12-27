@@ -2,10 +2,38 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 
 class JieyuConsole {
+    [DllImport("kernel32.dll")]
+    static extern IntPtr GetStdHandle(int id);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool WriteConsoleW(IntPtr handle, string text, int count, out int written, IntPtr reserved);
+
+    static async Task Forward(Stream source, bool error) {
+        if (error ? Console.IsErrorRedirected : Console.IsOutputRedirected) {
+            await source.CopyToAsync(error ? Console.OpenStandardError() : Console.OpenStandardOutput());
+            return;
+        }
+        // Direct console output must not depend on or change the caller's code page.
+        var handle = GetStdHandle(error ? -12 : -11);
+        using (var reader = new StreamReader(source, Encoding.UTF8)) {
+            var buffer = new char[4096];
+            int count;
+            while ((count = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0) {
+                for (int offset = 0; offset < count;) {
+                    int written;
+                    if (!WriteConsoleW(handle, new string(buffer, offset, count - offset),
+                                       count - offset, out written, IntPtr.Zero) || written == 0)
+                        throw new System.ComponentModel.Win32Exception();
+                    offset += written;
+                }
+            }
+        }
+    }
+
     static string Quote(string arg) {
         var output = new StringBuilder("\"");
         int slashes = 0;
@@ -25,8 +53,8 @@ class JieyuConsole {
             RedirectStandardOutput = true, RedirectStandardError = true
         };
         using (var child = Process.Start(start)) {
-            var stdout = child.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput());
-            var stderr = child.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError());
+            var stdout = Forward(child.StandardOutput.BaseStream, false);
+            var stderr = Forward(child.StandardError.BaseStream, true);
             child.WaitForExit();
             Task.WaitAll(stdout, stderr);
             return child.ExitCode;

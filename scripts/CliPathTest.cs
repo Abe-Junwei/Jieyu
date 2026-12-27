@@ -43,6 +43,29 @@ class CliPathTest {
                 change("remove");
                 if(read()!="before;after") throw new Exception("Interrupted install " + read());
                 using(var key=Registry.CurrentUser.OpenSubKey(env)) if(key.GetValueKind("Path")!=RegistryValueKind.String) throw new Exception("Path type changed");
+                change("retire");
+                using(var key=Registry.CurrentUser.OpenSubKey(state))
+                    if(key.GetValue("JieyuCliUpgradePath")!=null) throw new Exception("Unowned upgrade");
+                change("add");
+                change("retire");
+                using(var key=Registry.CurrentUser.OpenSubKey(state))
+                    if((string)key.GetValue("JieyuCliUpgradePath")!=bin || key.GetValue("JieyuCliOwnedPath")!=null || read()!="before;after")
+                        throw new Exception("Lost upgrade intent");
+                change("add");
+                if(read()!="before;after;"+bin) throw new Exception("Did not recover upgrade");
+                using(var key=Registry.CurrentUser.OpenSubKey(state,true)) {
+                    if(key.GetValue("JieyuCliUpgradePath")!=null) throw new Exception("Upgrade intent not consumed");
+                    key.SetValue("JieyuCliUpgradePath",bin);
+                }
+                change("remove");
+                if(read()!="before;after") throw new Exception("Upgrade uninstall");
+                using(var key=Registry.CurrentUser.OpenSubKey(state,true)) {
+                    if(key.GetValue("JieyuCliOwnedPath")!=null || key.GetValue("JieyuCliUpgradePath")!=null) throw new Exception("Stale ownership");
+                    key.SetValue("JieyuCliUpgradePath",bin);
+                }
+                change("remove");
+                using(var key=Registry.CurrentUser.OpenSubKey(state))
+                    if(key.GetValue("JieyuCliUpgradePath")!=null || read()!="before;after") throw new Exception("Unowned recovery");
             }
         } finally { Registry.CurrentUser.DeleteSubKeyTree(root,false); }
         Console.WriteLine("PATH restoration checks passed");

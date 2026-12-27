@@ -7,6 +7,10 @@
   ; Capture the previous per-user selection before electron-builder removes the old version.
   !macro customInit
     ReadRegStr $JieyuPriorBin HKCU "Software\Jieyu\CLI" "JieyuCliOwnedPath"
+    ${If} $JieyuPriorBin == ""
+      ReadRegStr $JieyuPriorBin HKCU "Software\Jieyu\CLI" "JieyuCliUpgradePath"
+    ${EndIf}
+    ClearErrors
   !macroend
   !macro customPageAfterChangeDir
     Page custom JieyuPathPage JieyuPathLeave
@@ -66,9 +70,30 @@
       !insertmacro ChangeJieyuPath add
     ${EndIf}
   ${EndIf}
+  ; An explicit opt-out also consumes the saved choice for this directory.
+  ReadRegStr $R1 HKCU "Software\Jieyu\CLI" "JieyuCliUpgradePath"
+  ${If} $R1 == "$INSTDIR\bin"
+    DeleteRegValue HKCU "Software\Jieyu\CLI" "JieyuCliUpgradePath"
+  ${EndIf}
+  ClearErrors
 !macroend
+
+!ifdef BUILD_UNINSTALLER
+  Var JieyuRetirePath
+  ; The builder runs customUnInstall before attempting to move the old files.
+  ; Leave PATH and ownership intact if the move fails and it restores those files.
+  Function un.onUninstSuccess
+    ${If} $JieyuRetirePath == 1
+      !insertmacro ChangeJieyuPath retire
+    ${EndIf}
+  FunctionEnd
+!endif
 !macro customUnInstall
   ${If} $installMode == "CurrentUser"
-    !insertmacro ChangeJieyuPath remove
+    ${If} ${isUpdated}
+      StrCpy $JieyuRetirePath 1
+    ${Else}
+      !insertmacro ChangeJieyuPath remove
+    ${EndIf}
   ${EndIf}
 !macroend
