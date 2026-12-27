@@ -359,6 +359,7 @@
     "ai": "7.1.5",
     "better-sqlite3": "^13.2.0",
     "dexie": "4.4.7",
+    "electron-log": "^5.4.4",
     "fflate": "^0.8.4",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.91.0",

@@ -1,3 +1,4 @@
+import { observeOperation } from './operationTelemetry';
 import { inspectImportTicket, prepareImportTicket, type OutcomeRequest } from './importOutcome';
 import { readFieldworkBatch, editFieldworkBatch } from './fieldworkBatch';
 import { materialOptions } from './materialOptions';
@@ -3268,6 +3269,19 @@ export function callDesktopSession(
   ownerWindowId = 0,
   isOwnerAlive: () => boolean = () => true,
 ): unknown {
+  return observeOperation(method, args, () =>
+    dispatchSession(sessionId, method, args, trash, ownerWindowId, isOwnerAlive),
+  );
+}
+
+function dispatchSession(
+  sessionId: string,
+  method: string,
+  args: unknown,
+  trash?: MediaTrash,
+  ownerWindowId = 0,
+  isOwnerAlive: () => boolean = () => true,
+): unknown {
   if (isDesktopOperation(method)) {
     if (method in externallyCoordinated) {
       const finish = (value: unknown) => {
@@ -3335,6 +3349,11 @@ function objectArg(args: unknown): Record<string, unknown> {
 
 /** Main-process entry: file verification completes before the synchronous write transaction. */
 export async function callDesktopSessionWithVerifiedFiles(
+  ...args: Parameters<typeof verifyAndDispatch>
+): Promise<unknown> {
+  return observeOperation(args[1], args[2], () => verifyAndDispatch(...args));
+}
+async function verifyAndDispatch(
   ...args: [
     ...Parameters<typeof callDesktopSession>,
     probeAudio?: (file: string) => Promise<number>,
@@ -3351,8 +3370,7 @@ export async function callDesktopSessionWithVerifiedFiles(
     probeAudio,
     probeMedia,
   ] = args;
-  const invoke = () =>
-    callDesktopSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
+  const invoke = () => dispatchSession(sessionId, method, raw, trash, ownerWindowId, isOwnerAlive);
   if (!isDesktopOperation(method)) return invoke();
   const db = requireDesktopSession(sessionId).db,
     epoch = desktopSessionEpoch();

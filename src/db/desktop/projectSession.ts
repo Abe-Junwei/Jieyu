@@ -1,3 +1,4 @@
+import { observeOperation } from './operationTelemetry';
 import { readCommittedHistory } from './sessionHistory';
 import { sweepExpiredProjectAssets } from './projectAssetPurge';
 import { resetAssetPreviews } from './projectAssetPreviews';
@@ -82,6 +83,12 @@ export type OpenDesktopSessionResult = {
 };
 
 export function openDesktopSession(
+  ...args: Parameters<typeof openDesktopSessionImpl>
+): OpenDesktopSessionResult {
+  return observeOperation('project.open', null, () => openDesktopSessionImpl(...args));
+}
+
+function openDesktopSessionImpl(
   folder: string,
   allowed: readonly string[],
   backup?: { dir: string; now?: Date },
@@ -92,7 +99,7 @@ export function openDesktopSession(
   const previous = current;
   resetAssetPreviews();
   resetAssetCandidates();
-  previous?.project.close('retire');
+  if (previous) observeOperation('project.close', null, () => previous.project.close('retire'));
   sessionEpoch += 1;
   current = undefined;
   if (previous !== undefined) releaseDesktopMediaSession(previous.id);
@@ -117,6 +124,12 @@ export function openDesktopSession(
 
 /** Opens the folder before closing the live session. A failed prepare leaves that session in place. */
 export function openPreparedDesktopSession(
+  ...args: Parameters<typeof openPreparedDesktopSessionImpl>
+): OpenDesktopSessionResult {
+  return observeOperation('project.open', null, () => openPreparedDesktopSessionImpl(...args));
+}
+
+function openPreparedDesktopSessionImpl(
   folder: string,
   allowed: readonly string[],
   backup?: { dir: string; now?: Date },
@@ -142,7 +155,7 @@ export function openPreparedDesktopSession(
     resetSourceAlignmentBackupSessionState();
     resetAssetPreviews();
     resetAssetCandidates();
-    previous?.project.close('retire');
+    if (previous) observeOperation('project.close', null, () => previous.project.close('retire'));
   } catch (error) {
     prepared.close('retire');
     throw error;
@@ -179,7 +192,8 @@ function skippedBackup(
 export function abandonDesktopSession(): string | null {
   const id = current?.id ?? null;
   if (current === undefined) return null;
-  current.project.close();
+  const project = current.project;
+  observeOperation('project.close', null, () => project.close());
   resetAssetPreviews();
   resetAssetCandidates();
   sessionEpoch += 1;
@@ -191,7 +205,8 @@ export function abandonDesktopSession(): string | null {
 
 export function closeDesktopSession(sessionId: string): void {
   if (current?.id !== sessionId) return;
-  current.project.close();
+  const project = current.project;
+  observeOperation('project.close', null, () => project.close());
   resetAssetPreviews();
   resetAssetCandidates();
   resetExchangePathGrants();

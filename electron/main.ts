@@ -1,3 +1,4 @@
+import { startTechLog } from './techLog';
 import { projectCloseEn, projectCloseZh } from '../src/i18n/dictionaries/projectClose';
 import {
   closeProjectSession,
@@ -133,6 +134,7 @@ function isFreshDesktopProfile(root: string): boolean {
 }
 
 const freshProfile = isFreshDesktopProfile(app.getPath('userData'));
+startTechLog(app.getPath('logs'), app.getVersion());
 const SMOKE = process.argv.includes('--smoke');
 // Test runs keep the window hidden and out of the Dock so they never take focus.
 const HIDE_WINDOW = process.env.JIEYU_DESKTOP_HIDE_WINDOW === '1';

@@ -26,7 +26,7 @@ depends_on:
 - **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。
 - **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。只计数和给对象 id。
 - **语言**：渲染进程设置或启动时把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读它，读不到用 `app.getLocale()` 规范化，再不行 `zh-CN`。文案键进字典，CLI 与界面共用 `Locale`。
-- **技术日志**：`electron/techLog.ts` 封装 electron-log，只允许结构化字段（事件、操作名、操作 id、耗时、结果、错误类别、版本），不接受任意字符串入参。`runContract` 外层打点成功与失败。
+- **技术日志**：`electron/techLog.ts` 封装 electron-log，只允许结构化字段（事件、操作名、操作 id 的 SHA-256 摘要、耗时、结果、错误类别、版本），不接受任意字符串入参。会话入口覆盖文件预检、事务结算和异步结果，跳过 read；读回最近 100 条时重新校验白名单。
 - **诊断包**：单个 JSON：`schemaVersion`、应用与系统版本、`doctor` 结果、最近日志条目。无 `--out` 只打印预览。
 - **拒绝的方案**：应用开着时并发只读（挡写者）；renderer 的 `featureFlags.ts` 加开关（读 `VITE_` 构建变量，主进程不用）。
 
