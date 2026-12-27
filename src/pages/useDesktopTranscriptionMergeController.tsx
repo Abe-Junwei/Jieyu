@@ -7,7 +7,7 @@ import {
   mergeOffer,
   desktopMergeUnitIds,
   mergeWriteInput,
-  frozenText,
+  previewText,
   sameText,
   sameEditor,
   samePair,
@@ -26,7 +26,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   const { showToast } = useToast();
   const live = useRef(input);
   live.current = input;
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'checking' | 'writing' | null>(null);
+  const previews = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [unknown, setUnknown] = useState(false);
   const pendingWrite = useRef(false);
@@ -41,7 +42,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     restore: input.clearFilter ?? (() => undefined),
   });
   async function ask(unitId: string) {
-    if (pendingWrite.current || submitted.current) return;
+    if (offer || pendingWrite.current || submitted.current) return;
     setError(null);
     if (defer(() => void ask(unitId))) return;
     const current = live.current;
@@ -49,10 +50,12 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     const next = ids.at(-1) ?? null;
     const desktopCall = current.desktopCall;
     if (next === null || current.sessionId === null || !desktopCall) return;
+    const request = ++previews.current;
     try {
       // Persist the pending draft without promoting it to official text.
       if (!(await current.prepareText())) throw new Error('text save incomplete');
       if (
+        request !== previews.current ||
         live.current.sessionId !== current.sessionId ||
         live.current.textLayerId !== current.textLayerId
       )
@@ -62,6 +65,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         removeId: next,
         ...(ids.length > 2 ? { unitIds: ids } : {}),
       })) as MergePreviewView;
+      if (request !== previews.current) return;
       const now = live.current;
       if (now.sessionId !== current.sessionId || now.textLayerId !== current.textLayerId) return;
       const open = mergeOffer(preview, now);
@@ -78,6 +82,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         setOffer(open);
       else await confirm([], [], open);
     } catch (error) {
+      if (request !== previews.current) return;
       showToast(viewFailure(error, t(current.locale, mergeMenuFailureKey(error))), 'error');
     }
   }
@@ -87,11 +92,12 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
   async function confirm(...args: Parameters<typeof submit>) {
     if (pendingWrite.current) return;
     pendingWrite.current = true;
+    setBusy('checking');
     try {
       await submit(...args);
     } finally {
       pendingWrite.current = false;
-      setBusy(false);
+      setBusy(null);
       setUnknown(submitted.current !== null);
     }
   }
@@ -108,42 +114,32 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     const mine = flight.current;
     setError(null);
     const pending = submitted.current;
-    if (pending?.operationId === open.operationId) {
-      let found: { status: string };
-      try {
-        found = (await desktopCall(current.sessionId, 'units.inspectEdit', {
-          operationId: pending.operationId,
-          kind: 'merge',
-          payload: pending,
-        })) as { status: string };
-        if (found.status !== 'committed' && found.status !== 'not-submitted')
-          throw new Error('merge outcome unknown');
-      } catch (error) {
-        if (mine !== flight.current) return;
-        setError(viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed')));
-        return;
-      }
+    if (pending) {
+      if (pending.operationId !== open.operationId) return;
+      const found = (await desktopCall(current.sessionId, 'units.inspectEdit', {
+        operationId: pending.operationId,
+        kind: 'merge',
+        payload: pending,
+      }).catch(() => null)) as { status?: string } | null;
       if (
         mine !== flight.current ||
         live.current.sessionId !== current.sessionId ||
         live.current.textLayerId !== current.textLayerId
       )
         return;
-      if (found.status === 'not-submitted') submitted.current = null;
-      if (found.status === 'committed') {
+      // Checking a receipt must never fall through to a new write.
+      if (found?.status === 'not-submitted') {
+        submitted.current = null;
+        setError(t(current.locale, 'app.desktopTranscription.mergeNotSubmitted'));
+      } else if (found?.status === 'committed') {
         submitted.current = null;
         setOffer(null);
         current.onCommitted?.();
         await current.reload();
-        return;
       }
+      return;
     }
-    const seen = frozenText(
-      current.textOf,
-      open.preview.keepId,
-      open.preview.removeId,
-      open.preview.unitIds,
-    );
+    const seen = previewText(current.textOf, open.preview);
     if (!sameText(seen, open.frozen)) return;
     const sessionId = current.sessionId;
     const layerId = current.textLayerId;
@@ -199,12 +195,7 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
       ) {
         return;
       }
-      const text = frozenText(
-        now.textOf,
-        open.preview.keepId,
-        open.preview.removeId,
-        open.preview.unitIds,
-      );
+      const text = previewText(now.textOf, open.preview);
       submitted.current = mergeWriteInput(
         open,
         now.textLayerId,
@@ -215,15 +206,23 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         recordChoices,
         recipientSource,
       );
-      setBusy(true);
+      setBusy('writing');
       await createDesktopClient({ desktopCall: now.desktopCall }).mergeUnits(
         now.sessionId,
         submitted.current,
       );
+      if (mine !== flight.current) return;
     } catch (error) {
       if (mine !== flight.current) return;
-      if (!(error instanceof Error && error.message === 'edit outcome is unknown'))
-        submitted.current = null;
+      if (
+        submitted.current &&
+        error instanceof Error &&
+        error.message === 'edit outcome is unknown'
+      ) {
+        setOffer(open);
+        return;
+      }
+      submitted.current = null;
       const message = viewFailure(error, t(current.locale, 'app.desktopTranscription.mergeFailed'));
       if (offer === null) showToast(message, 'error');
       else setError(message);
@@ -244,23 +243,29 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
     [offer],
   );
   useEffect(() => {
+    submitted.current = null;
+    setUnknown(false);
+    setOffer(null);
+    flight.current += 1;
+  }, [input.sessionId, input.textLayerId]);
+  useEffect(() => {
     if (submitted.current) return;
     flight.current += 1;
     setOffer(null);
-  }, [input.sessionId, input.textLayerId, input.viewRevision]);
-  const seen =
-    offer === null
-      ? null
-      : frozenText(
-          input.textOf,
-          offer.preview.keepId,
-          offer.preview.removeId,
-          offer.preview.unitIds,
-        );
+  }, [input.viewRevision]);
+  const seen = offer && previewText(input.textOf, offer.preview);
   const stale = offer !== null && seen !== null && !sameText(seen, offer.frozen);
   const seenKeep = seen?.keep;
   const seenRemove = seen?.remove;
-  useDesktopMergeStalePreview({ offer, stale, seenKeep, seenRemove, showToast, live, setOffer });
+  useDesktopMergeStalePreview({
+    offer,
+    stale: stale && !unknown && !busy,
+    seenKeep,
+    seenRemove,
+    showToast,
+    live,
+    setOffer,
+  });
   const dialog =
     offer === null || input.sessionId === null || input.desktopCall === undefined ? null : (
       <DesktopTranscriptionMergeDialog
@@ -269,7 +274,8 @@ export function useDesktopTranscriptionMergeController(input: MergeControllerInp
         sessionId={input.sessionId}
         preview={offer.preview}
         stale={stale}
-        busy={busy}
+        busy={!!busy}
+        allowCancel={busy === 'checking'}
         error={error}
         unknown={unknown}
         desktopCall={input.desktopCall}

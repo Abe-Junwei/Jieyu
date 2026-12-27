@@ -1,3 +1,7 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
+import '../styles/pages/desktop-project-read.css';
+import { PanelButton } from '../components/ui/PanelButton';
+import { FormField } from '../components/ui/FormField';
 import { projectLanguagePaths } from './projectLanguagePaths';
 import { QingEmpty } from '../components/QingEmpty';
 import { useRef } from 'react';
@@ -61,7 +65,11 @@ function DesktopCatalogEditor(props: {
 
   return (
     <section className="desktop-project-read" data-testid="desktop-catalog-page">
-      {catalog.error.length > 0 ? <p role="alert">{catalog.error}</p> : null}
+      {catalog.error.length > 0 ? (
+        <PanelFeedback level="error" role="alert">
+          {catalog.error}
+        </PanelFeedback>
+      ) : null}
       {catalog.loaded &&
         !catalog.error &&
         props.section === 'orthography' &&
@@ -73,31 +81,29 @@ function DesktopCatalogEditor(props: {
       {props.section === 'language' ? (
         <div className="desktop-project-read-units">
           {catalog.languages.map((item) => (
-            <button
+            <PanelButton
               key={item.id}
               type="button"
+              variant="choice"
               aria-current={item.id === catalog.languageId ? 'true' : 'false'}
               onClick={() => catalog.selectLanguage(item.id)}
             >
               {paths.get(item.id)?.path ?? item.id}
-            </button>
+            </PanelButton>
           ))}
           {language === null ? null : (
             <>
-              <input
-                ref={languageRef}
-                key={language.id}
-                aria-label={t(locale, 'app.desktopRead.languageName')}
-                defaultValue={language.name.zh ?? ''}
-              />
-              <button
+              <FormField label={t(locale, 'app.desktopRead.languageName')}>
+                <input ref={languageRef} key={language.id} defaultValue={language.name.zh ?? ''} />
+              </FormField>
+              <PanelButton
                 type="button"
                 onClick={() => {
                   void catalog.saveLanguage(language.id, languageRef.current?.value ?? '');
                 }}
               >
                 {t(locale, 'app.desktopRead.saveLanguage')}
-              </button>
+              </PanelButton>
             </>
           )}
         </div>
@@ -105,9 +111,10 @@ function DesktopCatalogEditor(props: {
       {props.section === 'orthography' ? (
         <div className="desktop-project-read-units">
           {catalog.orthographies.map((item) => (
-            <button
+            <PanelButton
               key={item.id}
               type="button"
+              variant="choice"
               aria-current={item.id === catalog.orthographyId ? 'true' : 'false'}
               onClick={() => catalog.selectOrthography(item.id)}
             >
@@ -120,24 +127,21 @@ function DesktopCatalogEditor(props: {
                 </>
               )}
               {item.scriptTag}
-            </button>
+            </PanelButton>
           ))}
           {orthography === null ? null : (
             <>
-              <input
-                ref={scriptRef}
-                key={orthography.id}
-                aria-label={t(locale, 'app.desktopRead.scriptTag')}
-                defaultValue={orthography.scriptTag}
-              />
-              <button
+              <FormField label={t(locale, 'app.desktopRead.scriptTag')}>
+                <input ref={scriptRef} key={orthography.id} defaultValue={orthography.scriptTag} />
+              </FormField>
+              <PanelButton
                 type="button"
                 onClick={() => {
                   void catalog.saveOrthography(orthography.id, scriptRef.current?.value ?? '');
                 }}
               >
                 {t(locale, 'app.desktopRead.saveOrthography')}
-              </button>
+              </PanelButton>
             </>
           )}
         </div>
@@ -145,31 +149,33 @@ function DesktopCatalogEditor(props: {
       {props.section === 'bridge' ? (
         <div className="desktop-project-read-units">
           {catalog.bridges.map((item) => (
-            <button
+            <PanelButton
               key={item.id}
               type="button"
+              variant="choice"
               aria-current={item.id === catalog.bridgeId ? 'true' : 'false'}
               onClick={() => catalog.selectBridge(item.id)}
             >
               {item.engine}
-            </button>
+            </PanelButton>
           ))}
           {bridge === null ? null : (
             <>
-              <input
-                ref={rulesRef}
-                key={`${bridge.id}:${JSON.stringify(bridge.rules)}`}
-                aria-label={t(locale, 'app.desktopRead.bridgeRules')}
-                defaultValue={JSON.stringify(bridge.rules)}
-              />
-              <button
+              <FormField label={t(locale, 'app.desktopRead.bridgeRules')}>
+                <input
+                  ref={rulesRef}
+                  key={`${bridge.id}:${JSON.stringify(bridge.rules)}`}
+                  defaultValue={JSON.stringify(bridge.rules)}
+                />
+              </FormField>
+              <PanelButton
                 type="button"
                 onClick={() => {
                   void catalog.saveBridge(bridge.id, rulesRef.current?.value ?? '');
                 }}
               >
                 {t(locale, 'app.desktopRead.saveBridge')}
-              </button>
+              </PanelButton>
             </>
           )}
         </div>

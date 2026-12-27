@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { PanelButton } from '../components/ui/PanelButton';
 import { DesktopPageHeader } from '../components/ui/DesktopPageHeader';
 import { useState } from 'react';
@@ -21,7 +22,11 @@ export function DesktopAnalysisPage({ host }: { host: DesktopReadHost }) {
     <section className="desktop-project-read">
       <DesktopPageHeader title={t(locale, 'workspace.analysis.title')} />
       {read.sessionId === null ? <DesktopClosedProject /> : null}
-      {read.error || review.error ? <p role="alert">{read.error || review.error}</p> : null}
+      {read.error || review.error ? (
+        <PanelFeedback level="error" role="alert">
+          {read.error || review.error}
+        </PanelFeedback>
+      ) : null}
       {read.model === null && read.sessionId !== null && !read.error ? (
         <p>{t(locale, 'workspace.analysis.loading')}</p>
       ) : null}

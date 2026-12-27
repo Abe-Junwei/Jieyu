@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { QingEmpty } from '../components/QingEmpty';
 import { FormField } from '../components/ui/FormField';
 import { PanelButton } from '../components/ui/PanelButton';
@@ -44,7 +45,11 @@ export function DesktopCorpusQueryPanel(props: {
         />
       </FormField>
       <PanelButton onClick={query.search}>{t(locale, 'app.desktopRead.querySearch')}</PanelButton>
-      {query.error.length > 0 ? <p role="alert">{query.error}</p> : null}
+      {query.error.length > 0 ? (
+        <PanelFeedback level="error" role="alert">
+          {query.error}
+        </PanelFeedback>
+      ) : null}
       {query.searched && !query.pending && query.items.length === 0 && !query.error && (
         <QingEmpty scene="search" variant="generic" copy />
       )}

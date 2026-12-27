@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  font-size: var(--type-ipa-display-size);
+  line-height: var(--type-ipa-display-line);
   color: var(--text-primary);
   padding: var(--space-4);
 }
@@ -27,6 +29,7 @@
   gap: var(--space-3);
 }
 
+.desktop-project-read-units > .dialog-field,
 .desktop-project-read-query > .dialog-field {
   width: min(100%, 360px);
 }
@@ -58,10 +61,6 @@
   background: var(--state-warning-bg);
   text-decoration: underline var(--state-warning-solid) 2px;
   text-underline-offset: 2px;
-}
-
-:root[data-appearance='qing'] .desktop-project-read {
-  font-size: calc(16px * var(--ui-font-scale, 1));
 }
 
 :root[data-appearance='qing'] .desktop-node-note {

@@ -38,3 +38,22 @@ it('clears transient hints, shows totals without a selection, and localizes Chin
   expect(screen.queryByText('moving')).toBeNull();
   expect(screen.queryByText('已选择 2 段')).toBeNull();
 });
+
+it.each([
+  ['en-US', 0, '0 segments'],
+  ['en-US', 1, '1 segment'],
+  ['en-US', 2, '2 segments'],
+  ['zh-CN', 1, '共 1 段'],
+] as const)('formats the unselected total in %s for %i', (locale, total, label) => {
+  render(
+    <DesktopTranscriptionStatusBar
+      locale={locale}
+      index={0}
+      total={total}
+      selectedCount={0}
+      status="saved"
+      onRetry={() => {}}
+    />,
+  );
+  expect(screen.getByText(label)).toBeTruthy();
+});

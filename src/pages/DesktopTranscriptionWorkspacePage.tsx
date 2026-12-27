@@ -1,3 +1,4 @@
+import { PanelFeedback } from '../components/ui/PanelFeedback';
 import { useDraftSelector } from '../desktop/useDesktopDraftChannel';
 import { timelinePlayback, type ReturnToSentence } from './desktopTimelinePlayback';
 import { useDesktopWorkspaceSidePane } from './useDesktopWorkspaceSidePane';
@@ -450,7 +451,11 @@ function DesktopTranscriptionWorkspace() {
       <div className="desktop-tx-workspace__body">
         <div className="desktop-tx-workspace__main" ref={layerView.setWorkspace}>
           {untimed.notice}
-          {read.error.length > 0 ? <p role="alert">{read.error}</p> : null}
+          {read.error.length > 0 ? (
+            <PanelFeedback level="error" role="alert">
+              {read.error}
+            </PanelFeedback>
+          ) : null}
           <DesktopPlaybackControls
             read={read}
             desktopCall={host.desktopCall}
