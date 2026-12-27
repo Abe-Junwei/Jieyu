@@ -27,6 +27,12 @@ on:
       - 'src/db/desktop/unitRecords.ts'
       - 'src/db/desktop/projectIdentity.ts'
       - 'src/db/desktop/formal*.ts'
+      - 'src/db/desktop/projectFlowSeed.test.ts'
+      - 'src/test/desktopCliMediaFixture.ts'
+      - 'src/db/desktop/notes.ts'
+      - 'src/db/desktop/points.ts'
+      - 'src/db/desktop/media*.ts'
+      - 'src/db/desktop/recording*.ts'
       - 'src/db/desktop/participantRead.ts'
       - 'src/db/desktop/projectAsset*.ts'
       - 'src/db/desktop/fieldworkBatch*.ts'
@@ -89,6 +95,8 @@ jobs:
           src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
           src/db/desktop/formalCatalog.test.ts src/db/desktop/formalLayerLanguages.test.ts
           src/db/desktop/formalLanguageUses.test.ts
+          src/db/desktop/formalMedia.test.ts src/db/desktop/formalNotes.test.ts
+          src/db/desktop/formalRecordings.test.ts
           src/db/desktop/formalDetails.test.ts
           src/db/desktop/formalPeople.test.ts src/db/desktop/formalAssets.test.ts
           src/db/desktop/formalFields.test.ts
@@ -110,6 +118,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export JIEYU_CLI_MEDIA_SEED=1
           export JIEYU_DESKTOP_FLOW_OUT="$RUNNER_TEMP/project.txt"
           npx vitest run src/db/desktop/projectFlowSeed.test.ts
           npm run build

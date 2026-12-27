@@ -444,6 +444,26 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/mediaQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalNotes',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalRecordings.test.ts',
+      'src/db/desktop/formalRecordings.ts#clips|domain-call:listRecordings',
+      'expect(rows).toEqual(expected)',
+    ],
+    [
+      'src/db/desktop/formalNotes.test.ts',
+      'src/db/desktop/formalNotes.ts#formalNotes|domain-call:getManuscript',
+      "expect(unit[0]).not.toHaveProperty('provenance')",
+    ],
+    [
+      'src/db/desktop/formalMedia.test.ts',
+      'src/db/desktop/formalMedia.ts#formalMedia|domain-call:listActiveMedia',
+      'expect(rows).toEqual(expected)',
+    ],
+    [
       'src/desktop/cli/languageQuery.test.ts',
       'src/db/desktop/formalPage.ts#formalPage|domain-call:formalLanguageUses',
       'expect(result.items, command).toMatchObject(expected)',

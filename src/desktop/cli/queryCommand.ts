@@ -1,4 +1,4 @@
-import { flags, filteredSchemas, samples } from './queryFilters';
+import { flags, filteredSchemas, samples, type QueryProtocol } from './queryFilters';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { formalPage, pageLimit, ReadDenied, StaleCursor } from '../../db/desktop/formalPage';
@@ -90,7 +90,10 @@ export function querySummary(spec: ReadQuery, dict: typeof desktopCliEn) {
     conditions: ['existingProject', 'supportedFormat', 'exclusiveAccess', 'currentScope'],
   };
 }
-export function queryDetail(spec: ReadQuery, dict: typeof desktopCliEn) {
+export function queryDetail(
+  spec: ReadQuery,
+  dict: typeof desktopCliEn,
+): ReturnType<typeof querySummary> & QueryProtocol {
   const { input, output } = schemas(spec);
   const { domain, command } = spec;
   const detail = 'detail' in spec;
@@ -148,7 +151,7 @@ export function queryDetail(spec: ReadQuery, dict: typeof desktopCliEn) {
       argv: [
         command,
         valid.project,
-        ...Object.entries(examples).flatMap(([key, value]) => [options[key], value]),
+        ...Object.entries(examples).flatMap(([key, value]) => [options[key]!, value]),
         ...(detail ? [] : ['--limit', '50']),
         '--json',
       ],

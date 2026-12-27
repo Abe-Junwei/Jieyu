@@ -22,6 +22,61 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/mediaQuery.test.ts',
+    required: [
+      'expect(result.items, command).toMatchObject(expected)',
+      "expect(rejected).not.toHaveProperty('items')",
+      'expect(state()).toEqual(initial)',
+    ],
+    points: {
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalNotes': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalRecordings': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalMedia': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalRecordings.test.ts',
+    required: [
+      'expect(rows).toEqual(expected)',
+      'expect(choices).toMatchObject(targets.targets)',
+      'expect(plans).toMatchObject([desktop])',
+      'expect(json).not.toContain(fileId)',
+      'expect(() => formalRecordings(f.db, command, args)).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalRecordings.ts#clips|domain-call:listRecordings': 1,
+      'src/db/desktop/formalRecordings.ts#formalRecordings|domain-call:getManuscript': 1,
+      'src/db/desktop/formalRecordings.ts#formalRecordings.layers|domain-call:listLayers': 1,
+      'src/db/desktop/formalRecordings.ts#formalRecordings|domain-call:listTranscriptionTargets': 1,
+      'src/db/desktop/formalRecordings.ts#formalRecordings.result|domain-call:planTranscription': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalNotes.test.ts',
+    required: [
+      "expect(unit[0]).not.toHaveProperty('provenance')",
+      'expect(points).toEqual(desktop)',
+      'expect(() => formalNotes(f.db, command, args)).toThrow(InvalidReadScope)',
+    ],
+    points: {
+      'src/db/desktop/formalNotes.ts#formalNotes|domain-call:getManuscript': 1,
+      'src/db/desktop/formalNotes.ts#formalNotes.layers|domain-call:listLayers': 1,
+      'src/db/desktop/formalNotes.ts#formalNotes.points|domain-call:listPoints': 1,
+      'src/db/desktop/formalNotes.ts#formalNotes|domain-call:resolveUnitTextContext': 1,
+      'src/db/desktop/formalNotes.ts#formalNotes.unitTextId|domain-call:readUnitTextBody': 1,
+      'src/db/desktop/formalNotes.ts#formalNotes|domain-call:listContentNotes': 1,
+    },
+  },
+  {
+    test: 'src/db/desktop/formalMedia.test.ts',
+    required: [
+      'expect(rows).toEqual(expected)',
+      'expect(ids).toEqual([f.media.id])',
+      'expect(JSON.stringify(rows)).not.toContain(visible.sha256)',
+    ],
+    points: { 'src/db/desktop/formalMedia.ts#formalMedia|domain-call:listActiveMedia': 1 },
+  },
+  {
     test: 'src/desktop/cli/languageQuery.test.ts',
     required: [
       'expect(result.items, command).toMatchObject(expected)',

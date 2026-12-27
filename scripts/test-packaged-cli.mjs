@@ -84,11 +84,17 @@ function discovery() {
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscripts': 'manuscripts',
+    'cli.media': 'media',
+    'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
     'cli.participants': 'participants',
+    'cli.points': 'points',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
+    'cli.recordingPlan': 'recordings',
+    'cli.recordingTargets': 'recordings',
+    'cli.recordings': 'recordings',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
     'cli.unitLanguage': 'units',
@@ -172,6 +178,44 @@ try {
   const documents = [...first.items, ...second.items];
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  const media = run(0, 'media.list', project, ...identity);
+  assert.ok(media.items.some((row) => row.duration === 2));
+  assert.doesNotMatch(JSON.stringify(media), /"relpath"|"sha256"/);
+  const take = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Take').id];
+  const markers = run(0, 'points.list', project, ...take);
+  assert.deepEqual(
+    markers.items.map((row) => row.timeMs),
+    [400, 500],
+  );
+  const voice = run(0, 'layers.list', project, ...take).items.find(
+    (row) => row.name.und === 'CLI voice',
+  );
+  const audio = [...take, '--layer', voice.id];
+  const clips = run(0, 'recordings.list', project, ...audio);
+  assert.equal(clips.total, 1);
+  assert.doesNotMatch(JSON.stringify(clips), /"fileId"|"bytes"/);
+  const { unitId, hostLayerId } = clips.items[0];
+  const targets = run(0, 'recordings.listTargets', project, ...audio);
+  assert.ok(targets.items.some((row) => row.host && row.id === hostLayerId));
+  const plan = run(
+    0,
+    'recordings.planTranscription',
+    project,
+    ...audio,
+    '--unit',
+    unitId,
+    '--target-layer',
+    hostLayerId,
+  );
+  assert.equal(plan.items[0].action, 'write');
+  assert.equal(plan.items[0].hasBody, true);
+  const note = [...take, '--layer', hostLayerId, '--unit', unitId];
+  assert.equal(run(0, 'notes.list', project, ...note).items[0].content.und, 'Unit note');
+  assert.equal(
+    run(0, 'notes.list', project, ...note, '--kind', 'body').items[0].content.und,
+    'Body note',
+  );
+  assert.equal(run(2, 'notes.list', project, ...note, '--kind', 'token').error, 'usage');
   const assets = run(0, 'assets.catalog', project, ...identity);
   assert.ok(assets.items.length > 0);
   const asset = assets.items[0].id;

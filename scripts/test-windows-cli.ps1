@@ -23,9 +23,11 @@ Add-Type -Path (Join-Path $PSScriptRoot 'CliInstallerTest.cs')
 $consoleTest = Join-Path $root 'CliConsoleTest.exe'
 & $compiler /nologo "/out:$consoleTest" (Join-Path $PSScriptRoot 'CliConsoleTest.cs')
 
+$env:JIEYU_CLI_MEDIA_SEED = '1'
 $env:JIEYU_DESKTOP_FLOW_OUT = $seed
 npx vitest run src/db/desktop/projectFlowSeed.test.ts
 Remove-Item Env:JIEYU_DESKTOP_FLOW_OUT
+Remove-Item Env:JIEYU_CLI_MEDIA_SEED
 npm run build
 npx vite build --config electron/vite.config.ts
 npx vite build --config electron/vite.preload.config.ts

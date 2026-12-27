@@ -1,3 +1,6 @@
+import { formalRecordings } from './formalRecordings';
+import { formalMedia } from './formalMedia';
+import { formalNotes } from './formalNotes';
 import { formalCatalog } from './formalCatalog';
 import { formalLanguageUses } from './formalLanguageUses';
 import { formalLayerLanguages } from './formalLayerLanguages';
@@ -74,6 +77,10 @@ export function formalPage(path: string, input: Request, authority: Authority) {
           else if (query.domain === 'metadata') rows = formalLanguageUses(db, command, filters);
           else if (query.domain === 'layers' || query.domain === 'units')
             rows = formalLayerLanguages(db, command, filters);
+          else if (query.domain === 'notes' || query.domain === 'points')
+            rows = formalNotes(db, command, filters);
+          else if (query.domain === 'recordings') rows = formalRecordings(db, command, filters);
+          else if (query.domain === 'media') rows = formalMedia(db, command, filters);
           else rows = formalCatalog(db, command, filters);
           if ('detail' in query && rows.length !== 1) throw new InvalidReadScope();
         } else

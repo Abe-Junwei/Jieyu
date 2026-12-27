@@ -1,3 +1,7 @@
+import type { z } from 'zod';
+import { recordingSchemas } from './recordingSchemas';
+import { mediaSchemas } from './mediaSchemas';
+import { noteSchemas } from './noteSchemas';
 import { catalogSchemas } from './catalogSchemas';
 import { languageUseSchemas } from './languageUseSchemas';
 import { layerLanguageSchemas } from './layerLanguageSchemas';
@@ -6,6 +10,9 @@ import { peopleSchemas } from './peopleSchemas';
 import { fieldSchemas } from './fieldSchemas';
 import type { ReadQuery } from '../../db/desktop/operationContract';
 export const filteredSchemas = {
+  ...recordingSchemas,
+  ...mediaSchemas,
+  ...noteSchemas,
   ...assetSchemas,
   ...peopleSchemas,
   ...fieldSchemas,
@@ -14,6 +21,17 @@ export const filteredSchemas = {
   ...layerLanguageSchemas,
 };
 export const samples: Record<keyof typeof filteredSchemas, Record<string, string>> = {
+  'notes.list': { manuscriptId: 'm', layerId: 'l', unitId: 'u', kind: 'unit' },
+  'points.list': { manuscriptId: 'm' },
+  'media.list': {},
+  'recordings.list': { manuscriptId: 'm', layerId: 'audio' },
+  'recordings.listTargets': { manuscriptId: 'm', layerId: 'audio' },
+  'recordings.planTranscription': {
+    manuscriptId: 'm',
+    layerId: 'audio',
+    unitId: 'u',
+    targetLayerId: 'l',
+  },
   'catalog.listLanguages': {},
   'catalog.getLanguage': { languageId: 'lang' },
   'orthographies.list': { languageId: 'lang' },
@@ -46,3 +64,31 @@ export function flags(spec: ReadQuery) {
     );
   return { manuscriptId: 'manuscript', layerId: 'layer', unitId: 'unit' } as Record<string, string>;
 }
+
+// Keep the shared protocol fields separate from the growing command union.
+export type QueryProtocol = {
+  scope: 'project';
+  protocol: 'json';
+  projectWrite: false;
+  network: false;
+  authorization: 'explicitProjectPath';
+  undo: 'none';
+  receipt: 'none';
+  preview: null;
+  options: Record<string, string>;
+  pagination: null | {
+    defaultLimit: number;
+    maxLimit: number;
+    order: 'desktop';
+    continueWith: '--cursor';
+    restartOn: 'staleCursor';
+  };
+  exitCodes: Record<string, number>;
+  inputSchema: ReturnType<typeof z.toJSONSchema<z.ZodType>>;
+  outputSchema: ReturnType<typeof z.toJSONSchema<z.ZodType>>;
+  examples: {
+    valid: Record<string, string | number>;
+    invalid: Record<string, string | number>;
+    argv: string[];
+  };
+};

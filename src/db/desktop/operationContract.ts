@@ -247,6 +247,17 @@ type FilteredQuery = Readonly<
         detail: true;
       }
     | { command: 'units.language.get'; id: 'cli.unitLanguage'; domain: 'units'; detail: true }
+    | { command: 'notes.list'; id: 'cli.notes'; domain: 'notes' }
+    | { command: 'points.list'; id: 'cli.points'; domain: 'points' }
+    | { command: 'media.list'; id: 'cli.media'; domain: 'media' }
+    | { command: 'recordings.list'; id: 'cli.recordings'; domain: 'recordings' }
+    | { command: 'recordings.listTargets'; id: 'cli.recordingTargets'; domain: 'recordings' }
+    | {
+        command: 'recordings.planTranscription';
+        id: 'cli.recordingPlan';
+        domain: 'recordings';
+        detail: true;
+      }
     | { command: 'assets.catalog'; id: 'cli.assetCatalog'; domain: 'assets' }
     | { command: 'assets.get'; id: 'cli.asset'; domain: 'assets'; detail: true }
     | { command: 'assets.manuscriptAttachments'; id: 'cli.assetAttachments'; domain: 'assets' }
@@ -3989,29 +4000,60 @@ export const desktopOperations = {
       ...(input.audioId === undefined ? {} : { audioId: requiredString(input.audioId, 'audioId') }),
     };
   }),
-  'recordings.list': spec<'read', { layerId: string }, RecordingClipRef[]>('read', (input) => {
-    knownKeys(input, ['layerId']);
-    return { layerId: requiredString(input.layerId, 'layerId') };
-  }),
+  'recordings.list': spec<'read', { layerId: string }, RecordingClipRef[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['layerId']);
+      return { layerId: requiredString(input.layerId, 'layerId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.list',
+      id: 'cli.recordings',
+      domain: 'recordings',
+    },
+  ),
   'recordings.listTargets': spec<'read', { layerId: string }, TranscriptionTargetList>(
     'read',
     (input) => {
       knownKeys(input, ['layerId']);
       return { layerId: requiredString(input.layerId, 'layerId') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.listTargets',
+      id: 'cli.recordingTargets',
+      domain: 'recordings',
+    },
   ),
   'recordings.planTranscription': spec<
     'read',
     { unitId: string; layerId: string; targetLayerId: string },
     TranscriptionPlan
-  >('read', (input) => {
-    knownKeys(input, ['unitId', 'layerId', 'targetLayerId']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      layerId: requiredString(input.layerId, 'layerId'),
-      targetLayerId: requiredString(input.targetLayerId, 'targetLayerId'),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'layerId', 'targetLayerId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        layerId: requiredString(input.layerId, 'layerId'),
+        targetLayerId: requiredString(input.targetLayerId, 'targetLayerId'),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.planTranscription',
+      id: 'cli.recordingPlan',
+      domain: 'recordings',
+      detail: true,
+    },
+  ),
   'recordings.transcribe': spec<
     'undoable',
     {
@@ -4092,10 +4134,15 @@ export const desktopOperations = {
       return { ...editOperationId(input), id: requiredString(input.id, 'id') };
     },
   ),
-  'media.list': spec<'read', Record<string, never>, Media[]>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'media.list': spec<'read', Record<string, never>, Media[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { entry: 'cli', filtered: true, command: 'media.list', id: 'cli.media', domain: 'media' },
+  ),
   'media.listDeleted': spec<'read', Record<string, never>, DeletedMedia[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
@@ -4701,7 +4748,13 @@ export const desktopOperations = {
       return { ...editOperationId(input), id: requiredString(input.id, 'id') };
     },
   ),
-  'notes.list': spec<'read', ContentNoteQuery, ContentNote[]>('read', noteList),
+  'notes.list': spec<'read', ContentNoteQuery, ContentNote[]>('read', noteList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'notes.list',
+    id: 'cli.notes',
+    domain: 'notes',
+  }),
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
     pointCreate,
@@ -4728,7 +4781,13 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'points.list': spec<'read', PointQuery, Point[]>('read', pointList),
+  'points.list': spec<'read', PointQuery, Point[]>('read', pointList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'points.list',
+    id: 'cli.points',
+    domain: 'points',
+  }),
   'notes.saveLexeme': spec<
     'undoable',
     {
