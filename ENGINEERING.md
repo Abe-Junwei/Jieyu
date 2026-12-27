@@ -3,7 +3,7 @@ title: 解语工程规范
 doc_type: agent-instructions
 status: active
 owner: repo
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-27
 applies_to: ["cursor", "github-copilot", "kimi-cli"]
 ---
 
@@ -226,6 +226,15 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 - CI 主路径（`electron-smoke.yml` 的 `smoke` / `desktop-flow` 分片，以及 `windows-installer` 调用的 `scripts/test-windows-ffmpeg-installer.ps1`）不得设置 `VITE_DESKTOP_*`。默认构建跟 `featureFlags.ts`。仍默认关闭的桌面开关由 `desktop-flag-rollback` 显式打开覆盖。`npm run check:desktop-default-flags` 守这条。
 - 用户要求保留的 flag：稳定后清理 flag 与所有分支，不留长期 dead 分支。
 
+### 5.6 Agent Native 业务能力对等
+
+按 [ADR-0208](docs/adr/0208-agent-native-desktop-parity.md)，新增或改变正式业务任务时，按用户结果与风险分支登记，覆盖页面、宿主、worker、文件交付和恢复路径。适用于新增入口及已有入口行为变化。
+
+- 在所属规格或 PR 记录任务 ID、触发动作、领域合同、读写与文件副作用、独立 CLI／转交／助手／MCP 各自资格、预演、回执、撤销、真实读回证据。未开放项列出具体缺口、依赖、负责模块和关闭批次。纯视觉、内部维护和旧兼容项写明排除原因。
+- 权限声明随正式操作与查询登记维护。运行时默认拒绝未声明的入口和分支。禁止从历史策略、名称、类型字段或审计表自动授予权限。禁止独立 SQL 写路径和绕锁重试。
+- 普通 CLI 写默认预演，确认时重验。永久清理、覆盖恢复、授权变更和对外发送研究数据只能发起请求，由桌面独立审阅，审批不可跨目标复用。无宿主或授权失效时拒绝。MCP 仍不得直写或自行采纳。
+- 当前强制登记与缺口审查。领域规格标明已验收的任务范围、起始提交和回归命令后，该范围强制同步交付 CLI 及对等测试。不得将已覆盖任务静默降回待办。成熟范围外继续登记，不提前阻塞其他切片。
+
 ## 六、结构治理
 
 结构拆分按职责降低复杂度，避免薄 hook、mega-hook 平移和提前抽象。保留 focused tests、结构守卫或测试、必要文档、类型和相关回归检查。
@@ -238,6 +247,7 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 
 ### 8.1 按改动触发本地检查
 
+- **桌面业务对等**按 §5.6 核对登记与缺口。触及 1e 合同、桥接、历史登记或调用路径时跑 `node scripts/audit-desktop-cli.mjs --check`，有差异先审分支和资格，再运行无参数版本更新[矩阵](docs/execution/specs/desktop-cli-contract-access/design.md#能力矩阵)并复核差异。脚本仅检查静态快照。已成熟范围另以同一合成项目分别从 GUI 与真实命令执行，比较对象、关联、文件、拒绝路径和重开结果。授权受限项验证无批准零副作用和批准后单次执行。保留现有持久化独立复审与合并门禁。
 - **桌面持久写入**按入口追到真实写者，核对历史效果、作用范围、业务回读和回放。clear 同步更新独立名单与穷尽解析，禁止前缀兜底。跑 typecheck、operationContract、sessionHistory 和受影响领域测试。不可逆、preserve 或放宽检查须按 [ADR-0183](docs/adr/0183-desktop-write-history-coverage.md) 逐项确认并留证。按[桌面写入历史覆盖门禁](docs/execution/specs/desktop-history-coverage/tasks.md)核对入口和例外。
 - **历史登记**：新增桌面契约方法和持久写点须登记独立场景。UndoPolicy 无 keep，门禁拒绝任何待迁方法。运行 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`；静态检查仅核登记与写点差异，仍须实际执行场景。
 

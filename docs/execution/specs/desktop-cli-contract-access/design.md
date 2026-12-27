@@ -1,13 +1,13 @@
 ---
 title: CLI MCP 共用合同 design
 doc_type: execution-spec-design
-status: draft
+status: active
 owner: repo
 last_reviewed: 2026-12-27
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
-# 接入设计提案
+# Agent Native 业务接入设计
 
 ## 1. 成熟方案扫描 / Research
 
@@ -33,7 +33,9 @@ source_of_truth: desktop-cli-contract-access-spec
 
 独立写验证默认预演零修改、确认后写后重开、重复载荷返回回执／异载荷冲突、预演过期拒绝。转交验证同项目身份／epoch、提交后断连再核实、旧会话拒绝、会话撤销和整体刷新。MCP 验证真实客户端发现／调用、生成定义与权限一致、无直写／采纳入口、外部客户端授权／撤销及适用 A9；项目关闭仅独立读、打开后转交、转交失败不旁路、无授权零研究内容返回。以原始文件／路径哨兵检查全部返回与导出路径不越首版范围。服务持续运行时，正常／失败／取消结束后应用仍可取项目锁，候选不能在关闭项目时保存。
 
-UI 精稿对照：本轮仅文档；后续若改桌面审核／授权 UI，所属实施 Plan 必须补 Pixso 精稿对照。
+## UI 精稿对照
+
+不适用：P0–P2 仅涉及任务登记、命令行、合同与单项普通写入。高风险审批界面未交付前拒绝执行，实施时另补 Pixso 精稿及运行对照。
 
 实施前按阶段补具体新增文件与测试命令、协议版本及必要格式 ADR。本目录不冻结未经实验的传输设计。
 
@@ -55,7 +57,7 @@ UI 精稿对照：本轮仅文档；后续若改桌面审核／授权 UI，所�
 |---|---|---|
 |inspect、doctor、diagnose、export|electron/entry.ts → runCli → commands → withReadOnlyProject。概览裁剪、完整性检查、脱敏日志、JYT/JYM 预检分别执行；释放锁后独占发布。桌面 exchangeCommands.ts 则消费授权文件路径|首程基线 C，保留既有 JSON 及退出码。doctor、diagnose 无同名合同。inspect 不等于全部 project.overview，export 不含独立文稿导出|
 |一般桌面操作|client.ts 的 once 或 receipted → preload.desktopCall → 文件核验 → desktopCall.ts 的 runContract → spec.check 与 handler → 业务事务及历史 → 回读。客户端可生成随机 ID 并在不确定时核实|跨进程重试必须沿用原 ID。不能为 CLI 伪造窗口、grant 或会话|
-|speakers.create|client.ts:1270 → desktopCall.ts:2143 → speakerHistory.ts:47 → withEditReceipt → createSpeaker、readProfile、remember → getSpeaker。editReceipts.ts:252 无 ID 直接执行，带 ID 才走事务和重放，325 起核实|建议首个 W 试点。先验证独立上下文去掉会话历史依赖，回执仍同事务。关闭重开后用 speakers.list 与回执分别核对，不以收到 ID 判成功|
+|speakers.create|client.ts:1270 → desktopCall.ts:2143 → speakerHistory.ts:47 → withEditReceipt → createSpeaker、readProfile、remember → getSpeaker。editReceipts.ts:252 无 ID 直接执行，带 ID 才走事务和重放，325 起核实|首个 W 试点。先验证独立上下文去掉会话历史依赖，回执仍同事务。关闭重开后用 speakers.list 与回执分别核对，不以收到 ID 判成功|
 |customFields.setValue|operationContract.ts:4995 用 Record，2343 的 allowEdit 拆出 ID，fieldValueHistory.ts:25 再取 ID 进入回执并读前后值|补强显式输入和目标类型，区分词条、媒体与片段范围，不能把未声明等同于不支持|
 |units.updateText、units.updateBoundary|前者检查草稿依据，使用文本保存核实路径；后者走旧边界更新和会话历史，不能由 undoable 推出可重试|先核实 units.inspectTextSave 与冲突基准。无证明仅 S。units.reorder 只可重取旧回执，新调用在 desktopCall.ts:1668 抛错，不新增命令|
 |participants.save、fieldwork.batch|同一方法可覆盖新增、修改、清空角色与删除，涉本地证明文件时还需材料授权|先开放无附件、单对象分支。删除与文件分支单独判级，强制限定目标，批量先预览差异|
@@ -76,7 +78,7 @@ UI 精稿对照：本轮仅文档；后续若改桌面审核／授权 UI，所�
 
 ## 5. 总体设计与分期合同
 
-沿用 §2 单一来源。建议在操作描述中分开声明业务对象、输入、结果投影、影响类型、适用分支、前置条件、冲突依据、幂等与撤销。入口资格逐个声明 desktop、独立 CLI、会话 CLI、助手、MCP 读取、MCP 候选。缺声明、未知分支、失效授权一律拒绝。可用性必须在执行时重算，发现结果不作为许可。只生成说明、适配器和测试索引，不生成另一套写处理器。
+沿用 §2 单一来源。在操作描述中分开声明业务对象、输入、结果投影、影响类型、适用分支、前置条件、冲突依据、幂等与撤销。入口资格逐个声明 desktop、独立 CLI、会话 CLI、助手、MCP 读取、MCP 候选。缺声明、未知分支、失效授权一律拒绝。可用性必须在执行时重算，发现结果不作为许可。只生成说明、适配器和测试索引，不生成另一套写处理器。
 
 1. **发现**。候选语法 `jieyu capabilities --domain … --json` 返回稳定 ID、用途和可用原因，`jieyu schema <id> --json` 才返回输入与输出定义、约束、示例和副作用。不在发现阶段扫描项目内容。以 CLI 为协议适配器，Skill 按版本发现，MCP 按授权投影。沿用 schemaVersion，新增可选字段向后兼容，破坏性变化另升版本并保留旧夹具。
 2. **查询 Q**。与切片 4 共用登记。先通过项目身份与授权检查，再按正式数据资格过滤、排序、分页和字段裁剪。游标绑定范围、排序、修订与授权，跨页不保锁。范围变化返回过期；返回稳定 ID、来源、总量是否准确和截断标记，不泄漏本机路径、未生效草稿或无资格对象。
@@ -89,17 +91,40 @@ UI 精稿对照：本轮仅文档；后续若改桌面审核／授权 UI，所�
 
 借鉴 [gws](https://github.com/googleworkspace/cli/blob/main/CONTEXT.md) 的按需发现、[GitHub CLI](https://cli.github.com/manual/gh_issue_list) 的字段选择、[Kubernetes](https://kubernetes.io/docs/reference/using-api/api-concepts/) 的预演与版本冲突、[Stripe](https://docs.stripe.com/api/idempotent_requests) 的同键重试、[Anthropic](https://www.anthropic.com/research/writing-tools-for-agents) 的任务评估。解语保留本地单写者、领域授权和现有回执，不引入常驻 HTTP 服务或新依赖。
 
-## 6. 待拍板事项（建议，未生效）
+## 6. 已确认边界与 P0–P2 实施设计
 
-|决定|推荐|其他选择及影响|
+2026-12-27 D1–D5 均采用 A，依据 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md)。P0 冻结任务与资格，P1 交发现，P2 交单个说话人新增。文稿、片段、说话人是首批正式查询范围，P0 定义需要的业务结果，P1 验证描述协议，P2 测试仅用内部查询核实。正式查询由 P3 复用切片 4 的登记。不因先做发现而开放未经验证的数据读取。
+
+### P0 任务与证据
+
+以稳定任务 ID、分支和目标范围组合去重。同一结果的多个 UI 入口合并，权限或结果不同就拆开。任务与已有方法、宿主及验收场景为多对多。任务证据随领域规格或测试登记，运行时权限只来自代码。覆盖率逐域报告已验收数、应覆盖数、受限数、未映射数及排除理由；未知不得从分母静默消失，分母未核定时不报百分比。受限项必须走通程序发起、人工决定、结果核实才计入分子。
+
+|首批任务|现有代码锚点|目标与反例|
 |---|---|---|
-|D1 覆盖分母|正式业务任务全覆盖，受限任务须有人工完成路径，纯 UI、内部维护单列|连窗口控制也纳入会增加跨平台自动化维护|
-|D2 排期|首程合入后先交发现合同与单项写入验证，查询和转交跟随切片 4|全部等第 4 阶段，减少并行协调但推迟脚本使用|
-|D3 风险边界|永久清理、覆盖恢复、授权变更与对外发送要求桌面独立确认|允许终端确认则持有 shell 权限的智能体也可完成，需要明确接受风险|
-|D4 首批范围|先文稿、片段、说话人查询与单个说话人新增，再扩展元数据与批量|先做批量录音导入，需优先解决文件授权、取消与恢复|
-|D5 新功能门禁|先强制登记与缺口说明，成熟领域再强制真实 CLI 对等验收|从第一天强制全部对等，将使依赖 4 或 5a 的新功能无法独立交付|
+|列出文稿|manuscripts.list、manuscripts.metadata.get|按项目列稳定 ID 和多语标题。重名不合并，删除态与正式结果分开|
+|列出片段|units.list、units.get、units.language.get|限定文稿和层范围，保留顺序及无时间片段，排除未生效草稿。过期范围不返回混合版本|
+|读取说话人|speakers.list、participants.detail|分清项目目录、文稿分配、人物身份。只返回获准字段，不能用同名推定身份|
+|新增单个说话人|speakers.create、speakerHistory.ts、editReceipts.ts|只创建单个目录对象，不分配、不导入、不中途保存草稿。核对 ID、名称、编号、人员关系与回执|
 
-已确认的单写者、CLI 预演与确认、MCP 禁止直接修改及授权边界均不重新表决。D3 是额外收紧部分操作的提案。
+### P1 发现协议
+
+沿用 src/desktop/cli 的解析、语言字典、输出和退出码。能力描述从正式合同派生。首程聚合命令以现有实现为依据，未来读登记落地时迁入同一来源。发现只返回当前入口允许公开的描述，区分支持能力和项目当下能否执行。无项目上下文不得声称项目可写。未登记、内部及退役项不列出，不提供任意方法调用。
+
+- 计划语法为 `jieyu capabilities [--domain <域>] --json` 和 `jieyu schema <能力ID> --json`。命令名与选项在实现前用黄金夹具核定。发现不打开项目、不触发初始化或联网，不扫描最近项目。
+- 列表按稳定 ID 排序，含协议版本、用途、影响、入口与可用条件。详情增加输入和输出 Schema、必需范围、预演、授权、撤销、回执及合成正反例。区分业务修订与协议版本。定义、实际参数解析和结果投影分别验证，未知字段与越权分支拒绝。
+- 保持既有四命令的 schemaVersion、退出码和 JSON 输出分流。新命令错误给出稳定分类、能否重试与恢复动作。无效调用不能泄漏内部方法、路径或内容。P1 用合成未开放写项验证拒绝，不能先发布可执行写入口。
+
+### P2 单项写与恢复
+
+1. CLI 必须明确指定目标项目、操作 ID 与单个载荷，禁用最近项目推断。暂不支持批量、关联资料、创建并分配、修改角色和跨项目写。已打开或遗留锁一律返回占用，预演与提交之间不长期持锁。
+2. 默认预演走只读连接，复用正式输入校验和编号规则，返回将创建的对象摘要、冲突、无会话撤销提示及确认所需基准。不得调用会自动建库、恢复或清理的打开流程。不要把姓名等敏感内容写进命令参数样例、日志或默认落盘计划。
+3. 提交时取锁，核实项目身份和当前权限，先按原操作 ID、业务种类、项目、载荷核实持久回执。已提交只返回已验证结果，异载荷拒绝。无回执才检查本次确认与最新基准。事务中重验编号占用和依赖，预览过期要求重做。跨进程确认材料不得仅依赖调用方自报的预览字段。
+4. 由 desktopCall.ts 的正式业务合同进入 speakerHistory.ts 的共享创建逻辑，保持 GUI 记历史路径。把会话记忆与持久写入分离，独立入口不伪造 sessionId。验证非空 operationId，创建、关联和回执同事务，失败全部回滚。若现有合同无法安全拆分或需要格式变更，先完成对应设计评审，禁止旁路。
+5. 提交成功但传输失败，先以相同身份和载荷调核实入口。仅 committed、not-submitted、conflict 三态。读回失败或断线保留待核实状态，禁止更换 ID 自动重放。崩溃遗留锁沿用桌面恢复，CLI 不抢锁。所有路径释放自身连接与锁。
+
+### 高风险路径与延期边界
+
+在入口、业务分支与组合请求处按实际影响判级。永久清理、覆盖恢复、授权变更、研究数据外发必须由可信桌面单独确认。普通终端确认不足，拒绝或无宿主时零副作用。首程本地新文件导出不等于外发。P2 只交普通写和拒绝反例，不提交高风险审批 UI、MCP 或任何批量命令。P0–P2 不改变现有用户数据格式和 1e 四条命令。
 
 ## 能力矩阵
 
