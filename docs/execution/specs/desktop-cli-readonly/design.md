@@ -24,7 +24,7 @@ depends_on:
 
 - **启动**：打包时用 `@electron/fuses`（electron-builder 已带）关闭 `runAsNode`。`main.ts` 在 `app.whenReady` 前识别 `jieyu` 子命令：不建窗口，macOS 隐藏 Dock，执行完以退出码 `app.exit`。Windows 若 spike 证明拿不到输出，加一个只转发参数和 stdout／stderr／退出码的小启动器。
 - **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。
-- **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。只计数和给对象 id。
+- **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。仅返回分类计数，避免泄露 SQLite 原始消息和业务标识。仅检查 active 备注的目标身份与从属关系，保留已脱离的历史备注。
 - **语言**：渲染进程设置或启动时把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读它，读不到用 `app.getLocale()` 规范化，再不行 `zh-CN`。文案键进字典，CLI 与界面共用 `Locale`。
 - **技术日志**：`electron/techLog.ts` 封装 electron-log，只允许结构化字段（事件、操作名、操作 id 的 SHA-256 摘要、耗时、结果、错误类别、版本），不接受任意字符串入参。会话入口覆盖文件预检、事务结算和异步结果，跳过 read；读回最近 100 条时重新校验白名单。
 - **诊断包**：单个 JSON：`schemaVersion`、应用与系统版本、`doctor` 结果、最近日志条目。无 `--out` 只打印预览。
