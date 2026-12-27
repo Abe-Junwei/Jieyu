@@ -140,7 +140,7 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
             }
             if ($verb -eq 'unknown') {
                 if ($proc.ExitCode -ne 2 -or $stdout.Result -or $stderr.Result -notmatch '用法：jieyu') {
-                    throw 'UTF-8 usage did not reach stderr'
+                    throw "Invalid usage response. Exit $($proc.ExitCode), stdout chars $($stdout.Result.Length), stderr $($stderr.Result)"
                 }
             } elseif ($proc.ExitCode -ne 0 -or !$stdout.Result -or ($verb -eq 'inspect' -and $stdout.Result -notmatch '格式版本')) {
                 throw "Invalid UTF-8 result for $verb"

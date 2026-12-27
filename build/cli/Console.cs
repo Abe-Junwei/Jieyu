@@ -12,6 +12,17 @@ class JieyuConsole {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool WriteConsoleW(IntPtr handle, string text, int count, out int written, IntPtr reserved);
 
+    // Windows Electron can emit a CRLF before the application starts, including on
+    // stderr-only errors. CLI stdout is one bounded result (at most 100 log records).
+    static async Task ForwardResult(Stream source) {
+        using (var result = new MemoryStream()) {
+            await source.CopyToAsync(result);
+            var bytes = result.GetBuffer();
+            result.Position = result.Length >= 2 && bytes[0] == '\r' && bytes[1] == '\n' ? 2 : 0;
+            await Forward(result, false);
+        }
+    }
+
     static async Task Forward(Stream source, bool error) {
         if (error ? Console.IsErrorRedirected : Console.IsOutputRedirected) {
             await source.CopyToAsync(error ? Console.OpenStandardError() : Console.OpenStandardOutput());
@@ -53,7 +64,7 @@ class JieyuConsole {
             RedirectStandardOutput = true, RedirectStandardError = true
         };
         using (var child = Process.Start(start)) {
-            var stdout = Forward(child.StandardOutput.BaseStream, false);
+            var stdout = ForwardResult(child.StandardOutput.BaseStream);
             var stderr = Forward(child.StandardError.BaseStream, true);
             child.WaitForExit();
             Task.WaitAll(stdout, stderr);

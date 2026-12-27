@@ -36,6 +36,7 @@ function run(code, ...args) {
   });
   if (result.error) throw result.error;
   assert.equal(result.status, code, result.stderr);
+  assert.equal(result.stdout[0], '{', 'stdout must start with the JSON result');
   const data = JSON.parse(result.stdout);
   assert.equal(data.schemaVersion, 1);
   console.log(args[0], code, Math.round(performance.now() - start) + 'ms');
