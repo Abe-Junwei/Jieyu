@@ -3,7 +3,7 @@ title: desktop-cli-readonly design
 doc_type: execution-spec-design
 status: draft
 owner: repo
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-27
 source_of_truth: desktop-cli-readonly-spec
 depends_on:
   - ./requirements.md
@@ -23,12 +23,20 @@ depends_on:
 ## 2. 架构选择
 
 - **启动**：打包时用 `@electron/fuses`（electron-builder 已带）关闭 `runAsNode`。`main.ts` 在 `app.whenReady` 前识别 `jieyu` 子命令：不建窗口，macOS 隐藏 Dock，执行完以退出码 `app.exit`。Windows 若 spike 证明拿不到输出，加一个只转发参数和 stdout／stderr／退出码的小启动器。
-- **只读打开**：`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。结束释放锁。
+- **只读打开**：规范化目录，拒绝库文件指向目录外。沿用 projectCenterAccess 的临时锁模式，传入 `{ createFolder: false }`，`tryAcquireProjectLock` 失败 → 3；库头与 `user_version` 不符 → 4；`new Database(file, { readonly: true, fileMustExist: true })`。不调用 `openProject`、不 `sweepAttachmentTmp`、不设写库 pragma。先关闭连接，再在 finally 中以 temporary 释放锁，不复用 GUI 写会话。
 - **检查项**：`user_version`、库头签名、`PRAGMA integrity_check`、`PRAGMA foreign_key_check`、无外键引用（如 `notes.unit_text_id`）。只计数和给对象 id。
 - **语言**：渲染进程设置或启动时把 `jieyu.locale` 经 IPC 写到用户数据目录；CLI 读它，读不到用 `app.getLocale()` 规范化，再不行 `zh-CN`。文案键进字典，CLI 与界面共用 `Locale`。
 - **技术日志**：`electron/techLog.ts` 封装 electron-log，只允许结构化字段（事件、操作名、操作 id、耗时、结果、错误类别、版本），不接受任意字符串入参。`runContract` 外层打点成功与失败。
 - **诊断包**：单个 JSON：`schemaVersion`、应用与系统版本、`doctor` 结果、最近日志条目。无 `--out` 只打印预览。
 - **拒绝的方案**：应用开着时并发只读（挡写者）；renderer 的 `featureFlags.ts` 加开关（读 `VITE_` 构建变量，主进程不用）。
+
+### 2.1 启动实验（2026-12-27）
+
+基于 6654ccef6，在 macOS arm64 运行 `node scripts/desktop-cli-startup-spike.mjs`。脚本复制 Electron 44.12.2 到临时目录，保留相对符号链接，改可执行文件名，关闭并读回 RunAsNode，检查安装副本未改变。macOS 对样本临时签名。只用独立 profile 和最小主进程，未装载解语或打开项目。
+
+- 即使传入 `ELECTRON_RUN_AS_NODE=1`，五次均进入打包态，ready 时窗口数 0、Dock 不可见。进程启动至退出依次 2345、283、322、362、882 ms，返回 0、3、4、0、0。stdout 每次仅一份可解析 JSON。stderr 收到探针标记及系统 sandbox_extension_issue_file_to_process 警告。不得从 stderr 解析协议。
+- macOS 可继续用主进程早分支。就绪采样未覆盖启动瞬间图标闪现，仍须在正式包复核警告、终端直连及真实命令。源码检查未发现直接依赖 child_process.fork；projectCreationProcess.ts 使用 utilityProcess.fork，关闭正式包 fuse 时须回归创建项目。
+- Windows 待运行同一脚本并在 cmd／PowerShell 直连终端核对输出、等待和退出码。脚本只验证管道，不能据此决定是否需要启动器。两平台正式包未验收。
 
 ## 2.5 UI 精稿对照
 
@@ -54,16 +62,16 @@ CLI 模块拟建在 `src/desktop/cli/`，只读数据库模块拟建在 `src/db/
 - [ADR-0143](../../../adr/0143-cli-is-another-door-to-the-operation-contract.md)、[ADR-0099](../../../adr/0099-desktop-product-design-and-release-contract.md)、[ADR-0100](../../../adr/0100-desktop-engineering-contract.md) E08／E13、[ADR-0140](../../../adr/0140-unit-text-audios.md)。
 - 不新建 ADR。Windows 启动器的 spike 结论写回本文 §2。
 
-## 5. Feature flag
+## 5. 交付条件
 
-- 开发期主进程环境变量 `JIEYU_DESKTOP_CLI=1` 才识别子命令和显示安装菜单，默认关。技术日志不挂开关。
-- 首发前两平台打包验收通过才切默认开；不通过保持关，不延发布（ADR-0143 第 11 条）。
+- 按 [ADR-0207](../../../adr/0207-completed-work-ships-enabled.md) 不新增开关。启动实验仅在独立测试包运行。
+- 两平台打包验收通过后才合入产品入口并默认开放；未通过则延后入口，不延发布（ADR-0143 第 11 条）。
 
 ## 6. 失败模式 / 兼容性
 
-- 开关关闭时 CLI 分支和菜单不出现；关闭 `runAsNode` 前先确认仓库没有 `child_process.fork` 依赖它。
+- 关闭 `runAsNode` 前先确认仓库没有 `child_process.fork` 依赖它。
 - 不改格式，不升 `user_version`，无迁移。
-- 回滚：关开关；日志目录可删，无项目内痕迹。
+- 回滚：回退产品入口提交；日志目录可删，无项目内痕迹。
 
 ## 7. 验证矩阵
 
