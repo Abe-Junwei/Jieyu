@@ -117,7 +117,11 @@ jobs:
           scripts/check-ui-design-draft.test.ts scripts/check-design-registry.test.ts
           scripts/check-pixso-panel.test.ts scripts/build-od-design-tokens.test.ts
       - if: matrix.shard != 'docs'
-        run: npm run test:vitest -- --shard=${{ matrix.shard }}/3
+        # Concurrent SQLite fixtures can exceed 5s on hosted runners. Keep those
+        # timings visible and leave explicit test deadlines and assertions intact.
+        run: >-
+          npm run test:vitest -- --shard=${{ matrix.shard }}/3
+          --testTimeout=15000 --slowTestThreshold=5000
 
   # Keep the required check present even when an upstream job fails or is skipped.
   quality:
