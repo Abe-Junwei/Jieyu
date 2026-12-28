@@ -15,7 +15,8 @@ import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formalRows, InvalidReadScope, type FormalScope } from './formalRead';
 import { formalDetails } from './formalDetails';
-import { desktopOperations, type ReadQuery } from './operationContract';
+import { formalSegments } from './formalSegments';
+import { segmentQuery, desktopOperations, type ReadQuery } from './operationContract';
 import { getProjectIdentity } from './projectIdentity';
 import { InvalidLibrary, withReadOnlyProject } from './readOnlyProject';
 
@@ -36,7 +37,10 @@ export function formalPage(path: string, input: Request, authority: Authority) {
   const { command, manuscriptId, layerId, unitId, limit, cursor } = input;
   const filters = input.filters && Object.freeze({ ...input.filters });
   const scope = Object.freeze({ command, manuscriptId, layerId, unitId, filters });
-  const spec = desktopOperations[command];
+  const spec =
+    command === segmentQuery.command
+      ? { query: segmentQuery, undo: 'read' }
+      : desktopOperations[command];
   if (spec?.query?.entry !== 'cli' || spec.query.command !== command || spec.undo !== 'read')
     throw new ReadDenied();
   const query = spec.query;
@@ -73,7 +77,8 @@ export function formalPage(path: string, input: Request, authority: Authority) {
       try {
         if ('filtered' in query) {
           if (!filters) throw new InvalidReadScope();
-          if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
+          if (query.domain === 'workspace') rows = formalSegments(db, filters);
+          else if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
           else if (query.domain === 'participants') rows = formalPeople(db, command, filters);
           else if (query.domain === 'customFields' || query.domain === 'fieldwork')
             rows = formalFields(db, command, filters);

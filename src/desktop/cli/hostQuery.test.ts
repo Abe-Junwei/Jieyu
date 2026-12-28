@@ -1,0 +1,103 @@
+import { expect, it } from 'vitest';
+import Ajv from 'ajv';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fixture } from '../../db/desktop/historyCoverage.fixture';
+import { closeDesktopSession } from '../../db/desktop/projectSession';
+import { CreationCatalog } from '../creationCatalog';
+import { runDesktopCli } from './runCli';
+
+const catalogRoot = resolve('public/data/language-support');
+async function run(code: number, ...args: string[]) {
+  const result = await runDesktopCli([...args, '--json'], {
+    version: '1',
+    logs: 'private',
+    systemLocale: 'en-US',
+    userData: 'private',
+    catalogRoot,
+  });
+  expect(result.exitCode, result.stdout.slice(0, 100)).toBe(code);
+  expect(result.stderr).toBe('');
+  expect(result.stdout).not.toMatch(/private|hidden-sentinel|jieyu-history-coverage/);
+  return JSON.parse(result.stdout);
+}
+it('uses only the installed creation catalog, with desktop ranking, locale and page boundaries', async () => {
+  const schema = (await run(0, 'schema', 'cli.creationCatalog')).capability;
+  const validate = new Ajv().compile(schema.outputSchema);
+  for (const query of ['英语', '']) {
+    const page = await new CreationCatalog(catalogRoot).search({ query, locale: 'zh-CN' });
+    const result = await run(0, schema.command, '--locale', 'zh-CN', '--query', query);
+    expect(validate(result)).toBe(true);
+    expect(result.items.map((i: { id: string }) => i.id)).toEqual(
+      page.entries.map((i) => i.draftId),
+    );
+    expect(result.total).toBe(page.total);
+    if (!query) {
+      expect(result.nextOffset).toBe(40);
+      const second = await run(0, schema.command, '--locale', 'zh-CN', '--offset', '40');
+      expect(second.items[0].id).toBe(
+        (await new CreationCatalog(catalogRoot).search({ query, locale: 'zh-CN', offset: 40 }))
+          .entries[0]?.draftId,
+      );
+    }
+  }
+  for (const args of [
+    ['--locale', '../private'],
+    ['--offset', '-1'],
+    ['--query', 'x', '--query', 'y'],
+    ['--project', 'private'],
+  ])
+    await run(2, schema.command, ...args);
+});
+it('filters saved segments and active notes in desktop order without exposing drafts, hidden paths or other manuscripts', async () => {
+  const f = fixture(),
+    a = f.a.unit,
+    m = f.a.scope.slice(11);
+  const args = ['workspace.filterSegments', f.folder, '--manuscript', m];
+  const second = f.call<{ id: string }>('units.create', {
+    layerId: a.layerId,
+    startMs: 1000,
+    endMs: 1500,
+    text: 'A second',
+  });
+  f.call('units.create', {
+    layerId: a.layerId,
+    startMs: 1500,
+    endMs: 2000,
+    text: '/Users/hidden-sentinel/audio.wav',
+  });
+  f.call('notes.create', {
+    anchor: { kind: 'unit', unitId: a.id },
+    content: { und: 'hidden-sentinel' },
+  });
+  const speaker = f.call<{ id: string }>('speakers.create', {
+    operationId: 's',
+    name: 'hidden-sentinel',
+  });
+  f.call('speakers.assign', { speakerId: speaker.id, unitIds: [a.id] });
+  await run(3, ...args);
+  f.reopen();
+  closeDesktopSession(f.sessionId);
+  const file = join(f.folder, 'project.sqlite'),
+    before = readFileSync(file);
+  const schema = (await run(0, 'schema', 'cli.filterSegments')).capability;
+  const first = await run(0, ...args, '--query', 'a', '--limit', '1');
+  expect(new Ajv().compile(schema.outputSchema)(first)).toBe(true);
+  expect(first).toMatchObject({ total: 2, items: [{ unitId: a.id }] });
+  expect(
+    (await run(0, ...args, '--query', 'a', '--limit', '1', '--cursor', first.nextCursor)).items[0]
+      .unitId,
+  ).toBe(second.id);
+  expect(
+    (await run(2, ...args, '--query', 'b', '--limit', '1', '--cursor', first.nextCursor)).error,
+  ).toBe('staleCursor');
+  expect(
+    (await run(0, ...args, '--speakers', speaker.id, '--notes', 'present')).items,
+  ).toMatchObject([{ unitId: a.id }]);
+  expect((await run(0, ...args, '--query', 'hidden-sentinel')).total).toBe(0);
+  expect((await run(0, ...args, '--query', 'B')).total).toBe(0);
+  await run(2, ...args, '--layers', f.b.unit.layerId);
+  await run(2, ...args, '--project-id', 'other');
+  await run(2, ...args, '--notes', 'oops');
+  expect(readFileSync(file).equals(before)).toBe(true);
+});

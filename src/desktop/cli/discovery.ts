@@ -1,3 +1,5 @@
+import { catalogQuery } from '../../db/desktop/operationContract';
+import { catalogSummary, catalogDetail } from './creationCommand';
 import { querySummary, queryDetail } from './queryCommand';
 import { speakerSummary, speakerDetail } from './speakerCommand';
 import { parseArgs } from 'node:util';
@@ -84,6 +86,7 @@ function query(argv: string[], dict: Dictionary) {
   const [command, id] = positionals;
   if (command === 'capabilities' && positionals.length === 1) {
     const results = [
+      catalogSummary(dict),
       ...readQueries.map((q) => querySummary(q, dict)),
       ...cliResults.map((s) => summary(s, dict)),
       speakerSummary(dict['cli.purpose.cli.speakerCreate']),
@@ -103,6 +106,8 @@ function query(argv: string[], dict: Dictionary) {
     id?.trim() &&
     values.domain === undefined
   ) {
+    if (id === catalogQuery.id)
+      return { schemaVersion: 1, command, capability: catalogDetail(dict) } as const;
     const read = readQueries.find((q) => q.id === id);
     if (read) return { schemaVersion: 1, command, capability: queryDetail(read, dict) } as const;
     if (id === 'cli.speakerCreate')

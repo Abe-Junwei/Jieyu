@@ -12,7 +12,9 @@ import { assetSchemas } from './assetSchemas';
 import { peopleSchemas } from './peopleSchemas';
 import { fieldSchemas } from './fieldSchemas';
 import type { ReadQuery } from '../../db/desktop/operationContract';
+import { segmentSchema } from './segmentSchema';
 export const filteredSchemas = {
+  'workspace.filterSegments': segmentSchema,
   ...recordingSchemas,
   ...mediaSchemas,
   ...noteSchemas,
@@ -27,6 +29,7 @@ export const filteredSchemas = {
   ...layerLanguageSchemas,
 };
 export const samples: Record<keyof typeof filteredSchemas, Record<string, string>> = {
+  'workspace.filterSegments': { manuscriptId: 'm', notes: 'present' },
   'notes.list': { manuscriptId: 'm', layerId: 'l', unitId: 'u', kind: 'unit' },
   'points.list': { manuscriptId: 'm' },
   'media.list': {},

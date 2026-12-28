@@ -25,6 +25,7 @@ import { invocationResult } from './resultSchemas';
 import { recentTechLog } from './logRecords';
 
 export type CliEnvironment = {
+  catalogRoot?: string;
   version: string;
   logs: string;
   userData: string;

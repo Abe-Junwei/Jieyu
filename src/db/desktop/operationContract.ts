@@ -232,6 +232,7 @@ type DetailQuery = Readonly<
 >;
 type FilteredQuery = Readonly<
   { entry: 'cli'; filtered: true } & (
+    | { command: 'workspace.filterSegments'; id: 'cli.filterSegments'; domain: 'workspace' }
     | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
     | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
     | { command: 'orthographies.list'; id: 'cli.orthographies'; domain: 'orthographies' }
@@ -5831,11 +5832,27 @@ export const desktopOperations = {
 
 export type DesktopOperations = typeof desktopOperations;
 
-export const readQueries: readonly ReadQuery[] = Object.freeze(
-  Object.entries(desktopOperations).flatMap(([key, spec]) =>
+// Host projections have no desktop:call handler. Their grants are CLI-only.
+export const catalogQuery = Object.freeze({
+  id: 'cli.creationCatalog',
+  command: 'creation.catalog',
+  domain: 'creation',
+  entry: 'cli',
+  scope: 'installation',
+} as const);
+export const segmentQuery = Object.freeze({
+  id: 'cli.filterSegments',
+  command: 'workspace.filterSegments',
+  domain: 'workspace',
+  entry: 'cli',
+  filtered: true,
+} as const);
+export const readQueries: readonly ReadQuery[] = Object.freeze([
+  ...Object.entries(desktopOperations).flatMap(([key, spec]) =>
     spec.query?.command === key && spec.undo === 'read' ? [spec.query] : [],
   ),
-);
+  segmentQuery,
+]);
 
 export function isDesktopOperation(method: string): method is keyof DesktopOperations {
   return Object.prototype.hasOwnProperty.call(desktopOperations, method);

@@ -45,6 +45,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.assetUses',
         'cli.bridges',
         'cli.conversionOptions',
+        'cli.creationCatalog',
         'cli.diagnosePreview',
         'cli.diagnoseWrite',
         'cli.doctor',
@@ -53,6 +54,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.fieldDefinitions',
         'cli.fieldReferences',
         'cli.fieldwork',
+        'cli.filterSegments',
         'cli.inspect',
         'cli.language',
         'cli.languageRemoval',
@@ -85,7 +87,13 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.unitLanguage',
         'cli.unitRecord',
         'cli.units',
-      ].map((id) => expect.objectContaining({ id, entry: 'cli', availability: 'requiresProject' })),
+      ].map((id) =>
+        expect.objectContaining({
+          id,
+          entry: 'cli',
+          availability: id === 'cli.creationCatalog' ? 'installed' : 'requiresProject',
+        }),
+      ),
     });
     expect(result.stdout).not.toMatch(
       /sentinel|desktop:|naming\.previewFile|speakers.patch|grantId|inputSchema/,

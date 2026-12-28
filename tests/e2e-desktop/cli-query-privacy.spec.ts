@@ -35,7 +35,15 @@ test('CLI reads phoneme presets after an Electron restart without consuming a nu
     delete env.ELECTRON_RUN_AS_NODE;
     const child = spawnSync(
       executable,
-      [...entry, '--jieyu-cli', '--', name, folder, ...options, '--json'],
+      [
+        ...entry,
+        '--jieyu-cli',
+        '--',
+        name,
+        ...(name === 'creation.catalog' ? [] : [folder]),
+        ...options,
+        '--json',
+      ],
       {
         env,
         encoding: 'utf8',
@@ -47,6 +55,7 @@ test('CLI reads phoneme presets after an Electron restart without consuming a nu
   };
   const title = { und: '/ts/ contrasts' };
   let id: string;
+  let catalog: string[];
   try {
     try {
       await stubFolderDialog(app, folder);
@@ -105,6 +114,17 @@ test('CLI reads phoneme presets after an Electron restart without consuming a nu
     try {
       const page = await reopened.firstWindow();
       const session = await restoreStartupSession(page);
+      catalog = await page.evaluate(async () => {
+        const result = await (
+          window as unknown as Window & {
+            jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost;
+          }
+        ).jieyuDesktop.searchCreationLanguages!({
+          query: 'eng',
+          locale: 'en-US',
+        });
+        return result.entries.map((row: { draftId: string }) => row.draftId);
+      });
       const call = <T>(method: string, args: object) => desktopCall<T>(page, session, method, args);
       rows = await call<NamingPreset[]>('naming.list', {});
       expect(await call('manuscripts.metadata.get', { id })).toMatchObject({ title });
@@ -128,6 +148,12 @@ test('CLI reads phoneme presets after an Electron restart without consuming a nu
     expect(terms).toContainEqual(expect.objectContaining({ label: '/ŋ/' }));
     expect(command('material.options', '--kind', 'manuscript', '--id', id)[0].terms).toEqual(terms);
     expect(targets).toHaveLength(1);
+    expect(
+      command('creation.catalog', '--query', 'eng').map((row: { id: string }) => row.id),
+    ).toEqual(catalog);
+    expect(command('workspace.filterSegments', '--manuscript', id, '--query', 'ŋ')).toMatchObject([
+      { unitId: targets[0]!.target.id },
+    ]);
     expect(command('assets.targets', '--kind', 'unit', '--query', 'ŋ')).toMatchObject(
       targets.map((row) => ({ id: row.target.id, label: row.label.und })),
     );

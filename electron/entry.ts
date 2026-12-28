@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { app } from 'electron';
 import { writeSync } from 'node:fs';
 
@@ -11,9 +12,12 @@ if (args[0] === '--jieyu-cli') {
   void app
     .whenReady()
     .then(async () => {
-      const { runCli } = await import('../src/desktop/cli/runCli');
-      const result = runCli(args.slice(args[1] === '--' ? 2 : 1), {
+      const { runDesktopCli } = await import('../src/desktop/cli/runCli');
+      const result = await runDesktopCli(args.slice(args[1] === '--' ? 2 : 1), {
         version: app.getVersion(),
+        catalogRoot: app.isPackaged
+          ? join(app.getAppPath(), 'dist/data/language-support')
+          : join(process.cwd(), 'public/data/language-support'),
         logs: app.getPath('logs'),
         userData: app.getPath('userData'),
         systemLocale: app.getLocale(),

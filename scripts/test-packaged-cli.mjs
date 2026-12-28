@@ -65,6 +65,7 @@ function discovery() {
     'cli.assetUses': 'assets',
     'cli.bridges': 'bridges',
     'cli.conversionOptions': 'layers',
+    'cli.creationCatalog': 'creation',
     'cli.diagnosePreview': 'diagnostics',
     'cli.diagnoseWrite': 'diagnostics',
     'cli.doctor': 'project',
@@ -73,6 +74,7 @@ function discovery() {
     'cli.fieldDefinitions': 'customFields',
     'cli.fieldReferences': 'customFields',
     'cli.fieldwork': 'fieldwork',
+    'cli.filterSegments': 'workspace',
     'cli.inspect': 'project',
     'cli.language': 'catalog',
     'cli.languageRemoval': 'metadata',
@@ -183,6 +185,8 @@ try {
   const documents = [...first.items, ...second.items];
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  assert.equal(run(0, 'creation.catalog', '--query', 'eng').items[0].iso6393, 'eng');
+  assert.ok(run(0, 'workspace.filterSegments', project, ...scope).total > 0);
   const options = run(
     0,
     'material.options',

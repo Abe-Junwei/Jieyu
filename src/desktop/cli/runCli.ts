@@ -1,4 +1,5 @@
-import { readQueries } from '../../db/desktop/operationContract';
+import { catalogCommand } from './creationCommand';
+import { catalogQuery, readQueries } from '../../db/desktop/operationContract';
 import { queryCommand } from './queryCommand';
 import { speakerCommand } from './speakerCommand';
 import { InvalidLibrary, ProjectBusy } from '../../db/desktop/readOnlyProject';
@@ -15,6 +16,10 @@ import { discover } from './discovery';
 import { cliLocale } from './locale';
 import { renderCli } from './output';
 
+export async function runDesktopCli(argv: string[], env: CliEnvironment) {
+  if (argv[0] === catalogQuery.command) return catalogCommand(argv, env);
+  return runCli(argv, env);
+}
 export function runCli(argv: string[], env: CliEnvironment) {
   const query = readQueries.find((q) => q.command === argv[0]);
   if (query) return queryCommand(query, argv, env);

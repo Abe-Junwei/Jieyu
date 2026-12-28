@@ -22,6 +22,27 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/hostQuery.test.ts',
+    required: [
+      'expect(result.nextOffset).toBe(40)',
+      "expect((await run(0, ...args, '--query', 'hidden-sentinel')).total).toBe(0)",
+      'expect(readFileSync(file).equals(before)).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/formalSegments.ts#formalSegments|domain-call:getManuscript': 1,
+      'src/db/desktop/formalSegments.ts#formalSegments.layers|domain-call:listLayers': 1,
+      'src/db/desktop/formalSegments.ts#formalSegments.links|domain-call:listLayerLinks': 1,
+      'src/db/desktop/formalSegments.ts#formalSegments.units|domain-call:listUnits': 1,
+      'src/db/desktop/formalSegments.ts#formalSegments.result|domain-call:filterSegments': 1,
+      'src/db/desktop/formalSegments.ts#formalSegments.result.notes|domain-call:listContentNotes': 1,
+      'src/desktop/cli/creationCommand.ts#catalogCommand.dict|domain-call:cliLocale': 1,
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalSegments': 1,
+      'src/desktop/cli/discovery.ts#query.results|domain-call:catalogSummary': 1,
+      'src/desktop/cli/discovery.ts#query.capability|domain-call:catalogDetail': 1,
+      'src/desktop/cli/runCli.ts#runDesktopCli|domain-call:catalogCommand': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/queryPrivacy.test.ts',
     required: [
       "expect(result.stdout).not.toContain('path-sentinel')",
