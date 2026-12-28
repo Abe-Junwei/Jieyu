@@ -74,10 +74,11 @@ export function formalPage(path: string, input: Request, authority: Authority) {
         ]),
       );
       let rows;
+      let counts: ReturnType<typeof formalSegments>['counts'] | undefined;
       try {
         if ('filtered' in query) {
           if (!filters) throw new InvalidReadScope();
-          if (query.domain === 'workspace') rows = formalSegments(db, filters);
+          if (query.domain === 'workspace') ({ rows, counts } = formalSegments(db, filters));
           else if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
           else if (query.domain === 'participants') rows = formalPeople(db, command, filters);
           else if (query.domain === 'customFields' || query.domain === 'fieldwork')
@@ -103,6 +104,7 @@ export function formalPage(path: string, input: Request, authority: Authority) {
         if (cursor !== undefined && error instanceof InvalidReadScope) throw new StaleCursor();
         throw error;
       }
+      if (counts) digest.update(JSON.stringify(counts));
       for (const row of rows) digest.update(JSON.stringify(row));
       const revision = digest.digest('hex');
       const token = (index: number) =>
@@ -129,6 +131,7 @@ export function formalPage(path: string, input: Request, authority: Authority) {
         source,
         revision,
         total: rows.length,
+        ...counts,
         totalExact: true,
         truncated,
         nextCursor: truncated ? token(end) : null,

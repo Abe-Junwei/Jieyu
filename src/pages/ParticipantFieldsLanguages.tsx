@@ -1,3 +1,4 @@
+import { relationships, proficiency, frequency } from '../desktop/participantProfileRules';
 import { useLanguageFilter } from '../components/desktop/useLanguageFilter';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ParticipantLanguage } from '../app/desktopProjectReadPageAccess';
@@ -14,17 +15,6 @@ import {
 } from './ParticipantFieldsModel';
 import { DraftChoice, DraftNumber, DraftText } from './ParticipantFieldsControls';
 
-const relationships = ['native', 'second', 'heritage', 'other'] as const;
-const proficiency = [
-  'noProficiency',
-  'beginner',
-  'intermediate',
-  'advanced',
-  'fluent',
-  'unknown',
-  'inapplicable',
-] as const;
-const frequency = ['daily', 'weekly', 'occasionally', 'rarely', 'never', 'unknown'] as const;
 const abilities = ['listening', 'speaking', 'reading', 'writing'] as const;
 
 function LanguageRow({

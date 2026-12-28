@@ -1,5 +1,11 @@
 import type Database from 'better-sqlite3';
-import { participantBirthAge, educationChoices } from '../../desktop/participantProfileRules';
+import {
+  participantBirthAge,
+  educationChoices,
+  relationships,
+  proficiency,
+  frequency,
+} from '../../desktop/participantProfileRules';
 import { validateParticipantProfile } from './participantWriteRows';
 import { provisionRoles } from './participantWriteRelations';
 import { languageChoiceRows } from './languageChoices';
@@ -17,27 +23,30 @@ const text = z
   .regex(/^[^\x00]*$/);
 const value = text.nullable();
 const years = z.number().min(0).max(Number.MAX_SAFE_INTEGER).nullable();
+const label = text.regex(publicLabel);
+const id = z.string().regex(publicIdentifier);
+const ability = z.enum(proficiency).nullable().optional();
 const language = z.strictObject({
-  id: z.string().regex(publicIdentifier),
-  languageId: z.string().regex(publicIdentifier).nullable(),
-  externalLabel: value,
+  id,
+  languageId: id.nullable(),
+  externalLabel: label.nullable(),
   fromChildhood: z.boolean(),
   acquiredAge: years,
-  relationship: value.optional(),
-  proficiency: value.optional(),
-  frequency: value.optional(),
+  relationship: z.enum(relationships).nullable().optional(),
+  proficiency: ability,
+  frequency: z.enum(frequency).nullable().optional(),
   contexts: value.optional(),
-  listening: value.optional(),
-  speaking: value.optional(),
-  reading: value.optional(),
-  writing: value.optional(),
+  listening: ability,
+  speaking: ability,
+  reading: ability,
+  writing: ability,
 });
 // Explicit allowlist: new desktop fields never extend standalone authority automatically.
 const fields = z
   .strictObject({
-    code: text.regex(publicLabel),
-    name: value,
-    pseudonym: value,
+    code: label,
+    name: label.nullable(),
+    pseudonym: label.nullable(),
     gender: value,
     birthYear: z.int().min(1).max(9999).nullable(),
     birthDate: value,
@@ -69,14 +78,38 @@ export const participantRequest = z.strictObject({
   projectId: text,
   operationId: text,
   fields,
-  projectRoles: z.array(text).optional(),
-  newRoles: z.array(text).optional(),
+  projectRoles: z.array(id).optional(),
+  newRoles: z.array(label).optional(),
   languages: z.array(language).optional(),
   fieldValues: z.record(text, z.unknown()).optional(),
 });
-export type ParticipantRequest = z.infer<typeof participantRequest>;
+// Receipt lookup accepts the original input vocabulary. It never creates
+// roles, allocates a code or passes a historical value to the writer.
+const oldChoice = value.optional();
+export const participantReceiptRequest = participantRequest.extend({
+  fields: fields.extend({ code: text.optional(), name: oldChoice, pseudonym: oldChoice }),
+  projectRoles: z.array(text).optional(),
+  newRoles: z.array(text).optional(),
+  languages: z
+    .array(
+      language.extend({
+        id: text,
+        languageId: value,
+        externalLabel: value,
+        relationship: oldChoice,
+        proficiency: oldChoice,
+        frequency: oldChoice,
+        listening: oldChoice,
+        speaking: oldChoice,
+        reading: oldChoice,
+        writing: oldChoice,
+      }),
+    )
+    .optional(),
+});
+export type ParticipantRequest = z.infer<typeof participantReceiptRequest>;
 type Db = InstanceType<typeof Database>;
-export function checkedParticipant(raw: ParticipantRequest) {
+export function checkedParticipant(raw: ParticipantRequest, verify: boolean) {
   const contract = desktopOperations['participants.save'].standaloneWrite;
   if (
     contract?.method !== 'participants.save' ||
@@ -86,7 +119,7 @@ export function checkedParticipant(raw: ParticipantRequest) {
     contract.operationId !== 'required'
   )
     throw Error();
-  const request = participantRequest.parse(raw);
+  const request = (verify ? participantReceiptRequest : participantRequest).parse(raw);
   function invalidText(value: unknown): boolean {
     if (typeof value === 'string') return /[\0\uD800-\uDFFF]/u.test(value);
     return (

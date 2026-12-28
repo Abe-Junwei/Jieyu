@@ -1,3 +1,4 @@
+import { segmentCounts } from './segmentSchema';
 import { queryLabel } from './queryText';
 import { flags, filteredSchemas, samples, type QueryProtocol } from './queryFilters';
 import { parseArgs } from 'node:util';
@@ -66,6 +67,7 @@ function schemas(spec: ReadQuery) {
     }),
     revision: z.string(),
     total: detail ? z.literal(1) : z.int().nonnegative(),
+    ...(command === 'workspace.filterSegments' ? segmentCounts : {}),
     totalExact: z.literal(true),
     truncated: detail ? z.literal(false) : z.boolean(),
     nextCursor: detail ? z.null() : cursor.nullable(),

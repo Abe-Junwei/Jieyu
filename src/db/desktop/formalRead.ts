@@ -44,7 +44,11 @@ export function formalRows(db: InstanceType<typeof Database>, scope: FormalScope
   if (command === 'speakers.list') {
     return listSpeakers(db, manuscriptId)
       .filter((person) => manuscriptId === undefined || person.manuscriptLastUsed !== undefined)
-      .map(({ id, code, name }) => ({ id, code, name }));
+      .map(({ id, code, name }) => ({
+        id,
+        code: publicLabel.test(code) ? code : '',
+        name: publicLabel.test(name) ? name : '',
+      }));
   }
   if (manuscriptId === undefined) throw new InvalidReadScope();
   const layers = listLayers(db, manuscriptId);

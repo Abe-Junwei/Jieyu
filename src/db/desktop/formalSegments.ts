@@ -101,7 +101,8 @@ export function formalSegments(db: InstanceType<typeof Database>, args: Record<s
       notes: notes !== undefined ? [notes] : null,
     },
   });
-  return result.groups.flatMap((g) =>
+  const counts = { hitCount: result.hitCount, totalCount: result.totalCount };
+  const rows = result.groups.flatMap((g) =>
     g.rows.map(({ unitId, rootLayerId, trackLayerId, bodyLayerId, startMs, endMs }) => ({
       unitId,
       rootLayerId,
@@ -109,8 +110,8 @@ export function formalSegments(db: InstanceType<typeof Database>, args: Record<s
       bodyLayerId,
       startMs,
       endMs,
-      hitCount: result.hitCount,
-      totalCount: result.totalCount,
+      ...counts,
     })),
   );
+  return { rows, counts };
 }

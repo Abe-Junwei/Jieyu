@@ -134,3 +134,63 @@ it('counts only public matches across punctuation and keeps phonemes searchable'
   for (const term of ['ŋ', '/ts/', 'A / B'])
     expect((await run(0, ...args, '--query', term)).total).toBe(1);
 });
+
+it('publishes desktop counts on empty documents, zero hits and every page of folded matches', async () => {
+  const f = fixture(),
+    a = f.a.unit;
+  const empty = f.call<{ id: string }>('manuscripts.create', {
+    title: { und: 'Empty' },
+    mediaId: f.media.id,
+  });
+  const speaker = f.call<{ id: string }>('speakers.create', {
+    operationId: 'speaker',
+    name: 'Person',
+  });
+  f.call('speakers.assign', { speakerId: speaker.id, unitIds: [a.id] });
+  f.call('units.create', {
+    layerId: a.layerId,
+    startMs: 1000,
+    endMs: 1500,
+    text: 'Another',
+    parentUnitId: a.id,
+    speakerId: speaker.id,
+  });
+  f.reopen();
+  closeDesktopSession(f.sessionId);
+  const schema = (await run(0, 'schema', 'cli.filterSegments')).capability;
+  const validate = new Ajv().compile(schema.outputSchema);
+  const search = async (id: string, ...args: string[]) => {
+    const page = await run(0, schema.command, f.folder, '--manuscript', id, ...args);
+    expect(validate(page)).toBe(true);
+    return page;
+  };
+  expect(await search(empty.id, '--query', 'absent')).toMatchObject({
+    items: [],
+    total: 0,
+    hitCount: 0,
+    totalCount: 0,
+  });
+  const m = f.a.scope.slice(11);
+  expect(await search(m, '--query', 'absent')).toMatchObject({
+    items: [],
+    total: 0,
+    hitCount: 0,
+    totalCount: 2,
+  });
+  const byPerson = ['--speakers', speaker.id, '--notes', 'absent', '--limit', '1'];
+  expect(await search(m, ...byPerson, '--query', 'absent')).toMatchObject({
+    total: 0,
+    hitCount: 0,
+    totalCount: 1,
+  });
+  expect(await search(m, '--recipients', '@none')).toMatchObject({
+    total: 2,
+    hitCount: 1,
+    totalCount: 1,
+  });
+  const first = await search(m, ...byPerson);
+  expect(first).toMatchObject({ total: 2, hitCount: 1, totalCount: 1, truncated: true });
+  const second = await search(m, ...byPerson, '--cursor', first.nextCursor);
+  expect(second).toMatchObject({ total: 2, hitCount: 1, totalCount: 1, truncated: false });
+  expect(second.items[0].unitId).not.toBe(first.items[0].unitId);
+});

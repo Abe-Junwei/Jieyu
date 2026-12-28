@@ -1,5 +1,8 @@
 import { publicLabel } from '../../db/desktop/formalText';
-import { participantRequest } from '../../db/desktop/standaloneParticipant';
+import {
+  participantRequest,
+  participantReceiptRequest,
+} from '../../db/desktop/standaloneParticipant';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, relative, sep, isAbsolute } from 'node:path';
@@ -20,9 +23,10 @@ export const participantCommand = 'participants.create';
 const text = z.string().regex(/\S/);
 const payload = z.strictObject({
   operationId: text,
-  name: text,
+  name: text.regex(publicLabel),
   code: text.regex(publicLabel).optional(),
 });
+const speakerReceiptRequest = payload.extend({ name: text, code: text.optional() });
 const common = {
   schemaVersion: z.literal(1),
   command: z.literal('speakers.create'),
@@ -78,6 +82,10 @@ export function speakerDetail(purpose: string, participant = false) {
     confirmationLifetimeSeconds: 300,
     exitCodes: { success: 0, failed: 1, usageOrExpired: 2, busy: 3, invalid: 4, conflict: 6 },
     inputSchema: z.toJSONSchema(participant ? participantRequest : payload, { target: 'draft-7' }),
+    verifyInputSchema: z.toJSONSchema(
+      participant ? participantReceiptRequest : speakerReceiptRequest,
+      { target: 'draft-7' },
+    ),
     outputSchema: z.toJSONSchema(participant ? participantOutput : output, { target: 'draft-7' }),
     examples: {
       valid: participant
@@ -173,7 +181,14 @@ export function speakerCommand(argv: string[], profile: string) {
       throw Error();
     const info = lstatSync(values.input);
     if (!info.isFile() || info.size > 65536) throw Error();
-    const request = (participant ? participantRequest : payload).parse(
+    const schema = participant
+      ? values.verify
+        ? participantReceiptRequest
+        : participantRequest
+      : values.verify
+        ? speakerReceiptRequest
+        : payload;
+    const request = schema.parse(
       JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(values.input))),
     );
     parsed = { folder, request, confirm: values.confirm, verify: values.verify };

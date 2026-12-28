@@ -4,6 +4,7 @@ const ids = z
   .string()
   .regex(/^[^\s,\x00/\\]+(?:,[^\s,\x00/\\]+)*$/)
   .max(4096);
+export const segmentCounts = { hitCount: z.int().nonnegative(), totalCount: z.int().nonnegative() };
 export const segmentSchema = {
   input: z.strictObject({
     manuscriptId: id,
@@ -27,7 +28,6 @@ export const segmentSchema = {
     bodyLayerId: id,
     startMs: z.number().nullable(),
     endMs: z.number().nullable(),
-    hitCount: z.int().nonnegative(),
-    totalCount: z.int().nonnegative(),
+    ...segmentCounts,
   }),
 };

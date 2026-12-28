@@ -322,7 +322,7 @@ jieyu project.overview PROJECT --json
 ### 存量补齐第一批
 
 - `creation.catalog`（`cli.creationCatalog`）复用随安装包交付的语言目录，不接受项目、数据根目录或网络参数。指定 `--query`、`--locale`，每页 40 条，重复条件并用 `--offset` 接续 nextOffset。候选及正字法 ID 仅供建库草案使用。
-- `workspace.filterSegments`（`cli.filterSegments`）复用桌面筛选、笔记锚点和分组顺序。显式项目路径与 `--manuscript` 必填，支持正文、层、说话人、受话人、确定性和笔记状态。多值用逗号分隔，未分配用 @none，听众可用 @everyone 或 @unknown。只检索已保存且可披露的正文，仅返回定位、时间与计数。total 为行数，hitCount 和 totalCount 按桌面规则折算。身份不符拒绝，忙碌不绕锁，过期游标重新查询。
+- `workspace.filterSegments`（`cli.filterSegments`）复用桌面筛选、笔记锚点和分组顺序。显式项目路径与 `--manuscript` 必填，支持正文、层、说话人、受话人、确定性和笔记状态。多值用逗号分隔，未分配用 @none，听众可用 @everyone 或 @unknown。只检索已保存且可披露的正文，仅返回定位、时间与计数。结果顶层 total 为全部命中行数，hitCount 和 totalCount 按桌面规则折算，在每页和零命中时均返回，保留原逐行计数。按说话人或受话人筛选时父子片段共用计数身份。身份不符拒绝，忙碌不绕锁，过期游标重新查询。
 - 两项均只允许本机 CLI，无网络、项目写入、撤销或回执。通过 capabilities 和 schema 获取参数、错误及重试方式。验收见 [查询回归](../../../../src/desktop/cli/hostQuery.test.ts) 和 [安装命令](../../../../scripts/test-packaged-cli.mjs)。累计 51/227，桌面 45/221，普通缺口 164，受限 12。
 
 ### 存量补齐第二批
@@ -339,7 +339,8 @@ jieyu project.overview PROJECT --json
 
 - 三项项目清单均要求 `--json` 和 1 至 20 对 `--project <目录> --project-id <身份>`。以登记时保存的真实目录为准，允许同一目录的别名，按真实目录去重。加锁后再次核实目录和项目身份，拒绝重定向、重复、未登记或身份不符的范围。独立只读加锁，忙碌或不可用仅回传请求序号和状态，不能解释为空项目。无迁移、自动登记或项目写入。
 - 语言履历记录 ID 与所引用语言 ID 使用 Unicode 字母、数字、组合标记、其他符号及点、下划线和连字符，排除单独的点与双点。历史异常标识的履历行不投影，原库不改。公开文本按空白和中英文标点识别本机路径、文件 URI，筛选先排除含路径的正文再计算命中和分页，保留 /ŋ/、/ts/ 和 A / B。
-- 人员写入走桌面校验与保存逻辑，预演不消耗编号，配置目录仅复用或生成确认密钥。显式 `--confirm` 成功后返回人员 ID，不返回联系方式、语言背景和备注。独立写不进入会话撤销。中断后持原请求 `--verify` 核实事务回执，同 ID 异载荷冲突，禁止盲目重写。
+- 新增人员的姓名、化名、手工编号、新角色和外部语言名按公开文本校验。语言关系、频率、总体熟练度和听说读写复用桌面新建选项。历史未知选项可读，历史路径字段在查询与匹配前置空，不回填真实姓名。联系方式与地址仍可保存，正式查询不返回。
+- 人员写入走桌面校验与保存逻辑，预演不消耗编号，配置目录仅复用或生成确认密钥。显式 `--confirm` 成功后返回人员 ID，不返回联系方式、语言背景和备注。独立写不进入会话撤销。中断后持原请求 `--verify` 核实事务回执，人员和说话人新增的只读核实使用 `verifyInputSchema` 兼容旧请求，不放宽预演或确认，同 ID 异载荷冲突，禁止盲目重写。
 - 回归见 [人员](../../../../src/desktop/cli/participantCreate.test.ts)、[进程中断](../../../../src/desktop/cli/cli.process.test.ts)、[设备与跨项目](../../../../src/desktop/cli/deviceQuery.test.ts) 和 [真实安装命令](../../../../scripts/test-packaged-cli-host.mjs)。
 
 ## 能力矩阵

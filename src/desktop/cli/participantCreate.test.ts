@@ -54,7 +54,15 @@ function setup() {
     if (!code) expect(new Ajv().compile(schema.outputSchema)(body)).toBe(true);
     return body;
   }
-  return { f, schema, request, run, bytes: () => readFileSync(join(f.folder, 'project.sqlite')) };
+  function query(command: string, ...args: string[]) {
+    const result = runCli([command, f.folder, ...args, '--json'], env);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toMatch(/private-phone|private-sentinel|path-sentinel|Users/);
+    return JSON.parse(result.stdout);
+  }
+  const detail = (id: string) => query('participants.detail', '--participant', id).items[0];
+  const bytes = () => readFileSync(join(f.folder, 'project.sqlite'));
+  return { f, schema, request, run, query, detail, bytes };
 }
 it('previews full ordinary personal data without writes, revalidates, commits once and verifies after reopen', () => {
   const { f, schema, request, run, bytes } = setup();
@@ -180,7 +188,7 @@ it('rejects non-identifiers and path-shaped codes in discovery, preview and conf
 });
 
 it('reads Unicode language IDs through the formal detail and omits malformed legacy rows', () => {
-  const { f, run, request, schema } = setup();
+  const { f, run, request, schema, detail } = setup();
   closeDesktopSession(f.sessionId);
   const input = {
     ...request,
@@ -192,18 +200,97 @@ it('reads Unicode language IDs through the formal detail and omits malformed leg
   };
   expect(new Ajv().compile(schema.inputSchema)(input)).toBe(true);
   const { participantId } = run(0, input, '--confirm', run(0, input).confirmation);
-  const detail = () => {
-    const result = runCli(
-      ['participants.detail', f.folder, '--participant', participantId, '--json'],
-      { version: '1', userData: f.folder, logs: '', systemLocale: 'en-US' },
-    );
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).not.toContain('path-sentinel');
-    return JSON.parse(result.stdout).items[0].profile.languages.map((l: { id: string }) => l.id);
-  };
-  expect(detail()).toEqual(['古语-1', 'Ａ', '💬']);
+  const ids = () => detail(participantId).profile.languages.map((l: { id: string }) => l.id);
+  expect(ids()).toEqual(['古语-1', 'Ａ', '💬']);
   f.reopen();
   f.db.prepare("UPDATE person_languages SET id=? WHERE id='Ａ'").run('/Users/path-sentinel/x');
   closeDesktopSession(f.sessionId);
-  expect(detail()).toEqual(['古语-1', '💬']);
+  expect(ids()).toEqual(['古语-1', '💬']);
+});
+
+it('rejects unsafe public fields and invalid new language choices before writes', () => {
+  const { f, run, request, schema, bytes } = setup();
+  closeDesktopSession(f.sessionId);
+  const before = bytes(),
+    validate = new Ajv().compile(schema.inputSchema);
+  const bad = '记录：/Users/private-sentinel/x';
+  const choices = 'relationship proficiency frequency listening speaking reading writing'.split(
+    ' ',
+  );
+  for (const extra of [
+    ...choices.map((key) => ({ languages: [{ ...request.languages[0], [key]: 'unsupported' }] })),
+    { fields: { name: bad } },
+    { fields: { pseudonym: bad } },
+    { newRoles: [bad] },
+    { projectRoles: [bad] },
+    { languages: [{ ...request.languages[0], externalLabel: bad }] },
+  ]) {
+    const input = { ...request, ...extra };
+    run(2, input);
+    expect(validate(input)).toBe(false);
+  }
+  expect(bytes().equals(before)).toBe(true);
+});
+
+it('reopens all language choices and keeps legacy labels out of paged directory matches', () => {
+  const { f, run, request, schema, query, detail } = setup();
+  closeDesktopSession(f.sessionId);
+  const fields = {
+    name: 'Normal',
+    address: '/Users/private-sentinel/address',
+    phone: 'private-phone',
+  };
+  const language = {
+    ...request.languages[0],
+    relationship: 'heritage',
+    proficiency: 'advanced',
+    frequency: 'weekly',
+    listening: 'fluent',
+    speaking: 'beginner',
+    reading: 'unknown',
+    writing: 'inapplicable',
+  };
+  const input = { ...request, fields, languages: [language] };
+  expect(new Ajv().compile(schema.inputSchema)(input)).toBe(true);
+  const { participantId } = run(0, input, '--confirm', run(0, input).confirmation);
+  const other = { ...input, operationId: 'legacy', newRoles: [], languages: [] };
+  const { participantId: legacyId } = run(0, other, '--confirm', run(0, other).confirmation);
+  expect(detail(participantId)).toMatchObject({
+    name: 'Normal',
+    profile: { languages: [{ relationship: 'heritage' }] },
+  });
+  f.reopen();
+  expect(f.call('participants.detail', { id: participantId })).toMatchObject({
+    data: { fields, languages: [language] },
+  });
+  const path = '/Users/private-sentinel/x';
+  f.db.prepare('UPDATE speakers SET name=? WHERE id=?').run(path, legacyId);
+  f.db
+    .prepare(
+      "UPDATE person_languages SET relationship='historical',proficiency='historical',external_label=?",
+    )
+    .run(path);
+  f.db.prepare("UPDATE participant_terms SET label=? WHERE label='TestRole'").run(path);
+  f.reopen();
+  expect(f.call('participants.detail', { id: participantId })).toMatchObject({
+    data: { languages: [{ relationship: 'historical', proficiency: 'historical' }] },
+  });
+  closeDesktopSession(f.sessionId);
+  expect(detail(legacyId).name).toBeNull();
+  expect(detail(participantId).profile.languages).toMatchObject([
+    { relationship: 'historical', externalLabel: null },
+  ]);
+  const directory = (...args: string[]) => query('participants.directory', ...args);
+  const first = directory('--limit', '1');
+  expect(first.total).toBe(2);
+  const second = directory('--limit', '1', '--cursor', first.nextCursor);
+  expect([...first.items, ...second.items].map((row) => row.id).sort()).toEqual(
+    [legacyId, participantId].sort(),
+  );
+  expect(directory('--query', 'private-sentinel')).toMatchObject({
+    total: 0,
+    nextCursor: null,
+    items: [],
+  });
+  expect(directory('--query', 'Normal').items).toMatchObject([{ id: participantId }]);
 });

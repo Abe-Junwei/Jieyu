@@ -50,6 +50,8 @@ const groups = [
       'expect(bytes().equals(before)).toBe(true)',
       "expect(f.call('participants.directory')).toHaveLength(1)",
       "expect(run(0, request, '--verify').participantId).toBe(participantId)",
+      'expect(detail(legacyId).name).toBeNull()',
+      "expect(ids()).toEqual(['古语-1', '💬'])",
     ],
     points: {
       'src/db/desktop/standaloneParticipant.ts#validatedInput.input.basis|domain-call:participantBasis': 1,
@@ -75,6 +77,7 @@ const groups = [
     test: 'src/desktop/cli/hostQuery.test.ts',
     required: [
       'expect(result.nextOffset).toBe(40)',
+      'expect(first).toMatchObject({ total: 2, hitCount: 1, totalCount: 1, truncated: true })',
       "expect((await run(0, ...args, '--query', 'hidden-sentinel')).total).toBe(0)",
       'expect(readFileSync(file).equals(before)).toBe(true)',
     ],

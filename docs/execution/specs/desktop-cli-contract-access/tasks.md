@@ -3,7 +3,7 @@ title: CLI MCP 后续接入 tasks
 doc_type: execution-spec-tasks
 status: active
 owner: repo
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
@@ -54,4 +54,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 - [x] 第一批 [建库语言候选和文稿片段筛选](design.md#存量补齐第一批)。核对发现、Schema、目录分页、已保存范围、越权、占锁、路径命中、重开结果与库字节。Windows 实包待 CI。
 - [x] 第二批 [完整普通人员新增及五项设备查询](design.md#存量补齐第二批)。核对预演、授权、响应中断与回执、重开读回、跨项目范围、占锁及私密字段。高风险分支保持独立。
+- [x] 2026-12-28 本地复验 7 项修复。三条清单命令拒绝登记目录重定向，回收清单排除三类敏感资料与同源别名。片段筛选不匹配路径，零命中仍返回范围总数，按人筛选的父子片段在两页均折算为一次。
+- [x] 人员持久化独立复审通过。macOS ARM64 本地应用包中，CLI 确认新增后，正式详情仅返回可公开字段，桌面进程重启后读回电话、研究者角色及含全角和补充字符 ID 的七项语言选项。[旧回执回归](../../../../src/desktop/cli/participantReceipt.test.ts)覆盖原请求核实、载荷冲突和拒绝再次写入。独立复验另用 fdb2f10b7 旧写者写入，重开 SQLite 后核实两种创建回执，库字节不变。
+- [ ] 用可用的系统密钥存储复验已保存的 XYZ、LocationIQ、Nominatim 跨进程读取。本机隔离配置仅支持临时保存，实包验证了默认配置、临时配置隔离与不可读文件。三种服务的保存与重读通过[模拟密钥存储测试](../../../../electron/distributionPreferences.test.ts)。
 - [ ] 两批 Windows 原生安装命令随 desktop-cli 工作流验证。

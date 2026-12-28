@@ -195,7 +195,19 @@ try {
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
   assert.equal(run(0, 'creation.catalog', '--query', 'eng').items[0].iso6393, 'eng');
-  assert.ok(run(0, 'workspace.filterSegments', project, ...scope).total > 0);
+  const segments = run(0, 'workspace.filterSegments', project, ...scope);
+  assert.ok(segments.total > 0);
+  const misses = run(
+    0,
+    'workspace.filterSegments',
+    project,
+    ...scope,
+    '--query',
+    'absent-synthetic-token',
+  );
+  assert.deepEqual(misses.items, []);
+  assert.equal(misses.hitCount, 0);
+  assert.ok(misses.totalCount >= segments.totalCount);
   const options = run(
     0,
     'material.options',

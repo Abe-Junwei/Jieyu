@@ -32,7 +32,7 @@ type Result =
   | { status: 'committed'; projectId: string; speakerId: string }
   | { status: 'not-submitted' | 'conflict'; projectId: string };
 
-function checked(request: Request) {
+function checked(request: Request, verify: boolean) {
   const contract = desktopOperations['speakers.create'];
   const access = contract.standaloneWrite;
   if (
@@ -47,6 +47,7 @@ function checked(request: Request) {
     if (
       input.viewScope ||
       input.name === null ||
+      (!verify && !publicLabel.test(input.name)) ||
       input.name.trim() === '' ||
       Object.values(input).some(
         (v) => typeof v === 'string' && (v.includes('\0') || /[\uD800-\uDFFF]/u.test(v)),
@@ -54,7 +55,7 @@ function checked(request: Request) {
     )
       throw new SpeakerRequestError();
     if (input.code !== undefined) {
-      if (!publicLabel.test(input.code)) throw new SpeakerRequestError();
+      if (!verify && !publicLabel.test(input.code)) throw new SpeakerRequestError();
       codeKey(input.code);
     }
     return { input: { ...input, name: input.name }, kind: access.receipt };
@@ -88,7 +89,7 @@ export function callStandaloneSpeaker(
   mode: Mode,
   authorize?: (basis: string) => boolean,
 ) {
-  return standalone(path, checked(request), mode, authorize);
+  return standalone(path, checked(request, mode === 'verify'), mode, authorize);
 }
 export function callStandaloneParticipant(
   path: string,
@@ -98,7 +99,7 @@ export function callStandaloneParticipant(
 ) {
   let input;
   try {
-    input = checkedParticipant(request);
+    input = checkedParticipant(request, mode === 'verify');
   } catch {
     throw new SpeakerRequestError();
   }

@@ -207,11 +207,11 @@ it('does not expose stored paths through alternate layer, speaker, note and tran
   const m = ['--manuscript', f.a.scope.slice(11)];
   const layer = [...m, '--layer', layerId];
   const unit = [...layer, '--unit', unitId];
+  expect(query(f, 'speakers.list').data.items).toMatchObject([{ name: '' }]);
+  expect(query(f, 'participants.directory').data.items).toMatchObject([{ name: null }]);
   for (const [command, ...args] of [
     ['layers.list', ...m],
     ['layers.metadata.get', ...layer],
-    ['speakers.list'],
-    ['participants.directory'],
     ['notes.list', ...unit],
     ['units.list', ...layer],
     ['units.record.get', ...unit],

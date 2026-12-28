@@ -149,6 +149,64 @@ async function readBack(app, expected) {
   expected.verify();
 }
 
+// Only use synthetic settings in the throwaway GUI profile. Every query starts
+// a fresh installed CLI process, independent of the host's preference cache.
+async function mapSummaries(app, page) {
+  const basemap = 'map.basemapSummary',
+    places = 'map.providerSummary';
+  const check = (command, provider) => {
+    assert.equal(invoke(2, command).error, 'denied');
+    assert.deepEqual(invoke(0, command, '--device'), {
+      schemaVersion: 1,
+      command,
+      items: [{ provider }],
+    });
+  };
+  const save = async (config) => {
+    const summary = await page.evaluate(
+      (value) =>
+        value.provider === 'xyz'
+          ? window.jieyuDesktop.setBasemap(value)
+          : window.jieyuDesktop.setPlaceSearchConfig(value),
+      config,
+    );
+    assert.equal(summary.provider, config.provider);
+    return summary.sessionOnly === true;
+  };
+  const xyz = {
+    provider: 'xyz',
+    template: 'https://tiles.example.test/{z}/{x}/{y}.png?key=synthetic',
+    attribution: 'Synthetic',
+  };
+  const location = { provider: 'locationiq', token: 'pk.synthetic' };
+  const nominatim = { provider: 'nominatim', endpoint: 'https://places.example.test/search' };
+  const temporary = await save(xyz);
+  check(basemap, temporary ? 'osm' : 'xyz');
+  for (const config of [location, nominatim]) {
+    assert.equal(await save(config), temporary);
+    check(places, temporary ? null : config.provider);
+  }
+  if (temporary) console.warn('System storage unavailable. Saved custom provider checks pending.');
+  else console.log('Installed CLI read stored XYZ, LocationIQ and Nominatim provider types.');
+  // Inject a storage outage in this disposable GUI only, with the last
+  // persisted provider still visible to an independent process.
+  await app.evaluate(({ safeStorage }) => {
+    safeStorage.isAsyncEncryptionAvailable = async () => false;
+  });
+  assert.equal(await save(location), true);
+  check(places, temporary ? null : 'nominatim');
+  for (const [stem, command] of [
+    ['basemap', basemap],
+    ['place-search', places],
+  ]) {
+    const file = join(profile, 'preferences', stem + '.bin');
+    writeFileSync(file, 'unreadable synthetic configuration');
+    check(command, null);
+    assert.equal(readFileSync(file, 'utf8'), 'unreadable synthetic configuration');
+  }
+  console.log('Installed CLI ignored temporary and unreadable map settings.');
+}
+
 let app = await launch();
 try {
   const page = await app.firstWindow({ timeout: 30000 });
@@ -202,15 +260,50 @@ try {
     operationId: randomUUID(),
     fields: { name: 'private-person', phone: 'private-phone' },
     projectRoles: ['researcher'],
+    languages: [
+      {
+        id: 'Ａ-💬',
+        languageId: null,
+        externalLabel: '/ŋ/',
+        relationship: 'native',
+        fromChildhood: true,
+        acquiredAge: null,
+        proficiency: 'fluent',
+        frequency: 'daily',
+        listening: 'advanced',
+        speaking: 'fluent',
+        reading: 'unknown',
+        writing: 'inapplicable',
+      },
+    ],
   };
-  writeFileSync(input, JSON.stringify(profileRequest));
   const personArgs = ['participants.create', folder, '--input', input];
+  const [language] = profileRequest.languages;
+  for (const patch of [{ id: '/Users/synthetic/secret' }, { writing: 'unsupported' }]) {
+    writeFileSync(
+      input,
+      JSON.stringify({ ...profileRequest, languages: [{ ...language, ...patch }] }),
+    );
+    assert.equal(invoke(2, ...personArgs).error, 'usage');
+  }
+  writeFileSync(input, JSON.stringify(profileRequest));
   const preview = invoke(0, ...personArgs);
   assert.equal(preview.status, 'preview');
   const committed = invoke(0, ...personArgs, '--confirm', preview.confirmation);
   assert.equal(committed.status, 'committed');
   assert.doesNotMatch(JSON.stringify([committed, preview]), /private-person|private-phone/);
   assert.deepEqual(invoke(0, ...personArgs, '--verify'), committed);
+  const detail = invoke(0, 'participants.detail', folder, '--participant', committed.participantId);
+  assert.doesNotMatch(JSON.stringify(detail), /private-phone/);
+  assert.deepEqual(detail.items[0].profile.languages, [
+    {
+      id: language.id,
+      languageId: null,
+      externalLabel: '/ŋ/',
+      relationship: 'native',
+      fromChildhood: true,
+    },
+  ]);
   app = await launch();
   const nextPage = await app.firstWindow({ timeout: 30000 });
   await nextPage.getByRole('main').waitFor({ timeout: 30000 });
@@ -224,6 +317,9 @@ try {
   }, committed.participantId);
   assert.equal(person.fields.phone, profileRequest.fields.phone);
   assert.deepEqual(person.projectRoles, profileRequest.projectRoles);
+  for (const [key, value] of Object.entries(language))
+    assert.equal(person.languages[0][key], value);
+  await mapSummaries(app, nextPage);
   console.log(
     'Installed CLI verified five authorized device reads and a participant after GUI restart.',
   );

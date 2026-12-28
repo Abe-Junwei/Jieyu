@@ -1,3 +1,15 @@
+export const relationships = ['native', 'second', 'heritage', 'other'] as const;
+export const proficiency = [
+  'noProficiency',
+  'beginner',
+  'intermediate',
+  'advanced',
+  'fluent',
+  'unknown',
+  'inapplicable',
+] as const;
+export const frequency = ['daily', 'weekly', 'occasionally', 'rarely', 'never', 'unknown'] as const;
+
 export const educationChoices = [
   'none',
   'preschool',
