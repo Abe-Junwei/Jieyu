@@ -35,6 +35,7 @@ export default mergeConfig(
       /* Playwright 规格放在 tests/e2e 与 tests/e2e-desktop；勿让 Vitest 收集 | E2E specs run via Playwright only */
       exclude: [
         '**/node_modules/**',
+        '.tmp/**', // Local audit snapshots may contain full copies of the test suite.
         '**/dist/**',
         'tests/e2e/**',
         'tests/e2e-desktop/**',
