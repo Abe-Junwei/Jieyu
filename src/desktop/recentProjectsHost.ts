@@ -51,23 +51,20 @@ export async function rememberCurrentProject(
   if (identity === null) throw new Error('project is missing');
   // The typed business read is async; reject a switch while that read was pending.
   desktopSessionFolder(sessionId);
-  await store.registry().remember({
+  const registry = store.registry();
+  if (refreshOnly) {
+    // A live session can outlast explicit removal. Only an open may register it again.
+    await registry.refreshTitle(identity.id, folder, identity.title);
+    return { status: 'ok', entries: await store.refreshTitle(identity.id, folder, identity.title) };
+  }
+  const entry = {
     projectId: identity.id,
     absolutePath: folder,
     displayTitle: identity.title,
     lastOpenedAt: new Date().toISOString(),
-  });
-  return {
-    status: 'ok',
-    entries: refreshOnly
-      ? await store.refreshTitle(identity.id, folder, identity.title)
-      : await store.remember({
-          projectId: identity.id,
-          absolutePath: folder,
-          displayTitle: identity.title,
-          lastOpenedAt: new Date().toISOString(),
-        }),
   };
+  await registry.remember(entry);
+  return { status: 'ok', entries: await store.remember(entry) };
 }
 
 type Handle = (channel: string, listener: (...args: unknown[]) => unknown) => void;
@@ -165,7 +162,7 @@ export function registerRecentProjectsHost(
       try {
         assertExistingProjectIdentity(folder, projectId);
         const registry = store.registry();
-        await registry.seed(await store.list());
+        await registry.seedFromRecent();
         await registry.relocate(projectId, previousPath, folder);
         const entries = await store.relocate(projectId, previousPath, folder);
         return { status: 'ok', entries };
@@ -299,11 +296,7 @@ export function registerRecentProjectsHost(
       throw new Error('invalid recent project');
     }
     // Explicit removal also unregisters (ADR-0177); recent-cap eviction keeps registration.
-    // Registry goes first so a failed recent write is re-seeded instead of leaving an orphan.
-    return guarded(async () => {
-      await store.registry().remove(projectId, absolutePath);
-      return store.remove(projectId, absolutePath);
-    });
+    return guarded(() => store.unregister(projectId, absolutePath));
   });
   return <T extends { sessionId: string }>(opened: T) => rememberOpenedProject(store, opened);
 }
