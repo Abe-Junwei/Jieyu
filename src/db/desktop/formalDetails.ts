@@ -1,5 +1,6 @@
+import { publicFileName } from './formalText';
 import type Database from 'better-sqlite3';
-import { InvalidReadScope } from './formalRead';
+import { InvalidReadScope, publicTitle } from './formalRead';
 import { readLayerMetadata } from './layerMetadata';
 import { listLayers } from './layers';
 import { getManuscript } from './manuscripts';
@@ -31,12 +32,6 @@ function requireId(value: unknown): asserts value is string {
   )
     throw new InvalidReadScope();
 }
-function publicTitle({ und }: Record<string, string>) {
-  if (typeof und !== 'string' || /^(?:[a-z]:[\\/]|[\\/]|file:)/i.test(und.trim()))
-    throw new InvalidReadScope();
-  return { und };
-}
-
 function metadataDetail(db: Db, kind: 'project' | 'manuscript', id: string) {
   const snapshot = publicMetadata(readMetadata(db, kind, id));
   const { description, revision, lifecycleGeneration, objectLanguages, workingLanguages } =
@@ -58,7 +53,7 @@ function metadataDetail(db: Db, kind: 'project' | 'manuscript', id: string) {
     createdAt,
     relations,
     source:
-      source && !/[\\/]/.test(source.displayName)
+      source && publicFileName.test(source.displayName)
         ? { assetId: source.assetId, displayName: source.displayName }
         : null,
   };

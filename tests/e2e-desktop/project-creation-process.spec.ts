@@ -56,7 +56,13 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
   });
   let app = await launch('creation-process');
   try {
-    await (await app.firstWindow()).waitForLoadState('load');
+    // Check the same renderer state that the worker checkpoints read, after navigation.
+    const initial = await app.firstWindow();
+    await initial.waitForFunction(
+      () => document.readyState === 'complete' && document.querySelector('main') !== null,
+      undefined,
+      { timeout: 60_000 },
+    );
     const worker = path.join(output, 'harness.js');
     const run = (profile: string, data: Record<string, unknown>, selectedWorker = worker) =>
       app.evaluate(
@@ -191,7 +197,11 @@ test('1d-1 native creation process publishes and recovers after SIGKILL', async 
         // The retired records UI no longer navigates here; exercise the retained recovery host.
         await stubFolderDialog(app, parent);
         const recovery = await page.evaluate(async () => {
-          const host = (globalThis as unknown as { jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost }).jieyuDesktop;
+          const host = (
+            globalThis as unknown as {
+              jieyuDesktop: import('../../src/desktop/projectReadHost').DesktopReadHost;
+            }
+          ).jieyuDesktop;
           const review = await host.listProjectCreations!();
           if (review.status !== 'ready') throw new Error(review.status);
           const record = review.view.entries.find((item) => item.state === 'unresolved');

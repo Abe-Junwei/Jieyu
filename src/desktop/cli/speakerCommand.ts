@@ -1,3 +1,8 @@
+import { publicLabel } from '../../db/desktop/formalText';
+import {
+  participantRequest,
+  participantReceiptRequest,
+} from '../../db/desktop/standaloneParticipant';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, relative, sep, isAbsolute } from 'node:path';
@@ -5,6 +10,7 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import {
   callStandaloneSpeaker,
+  callStandaloneParticipant,
   SpeakerApprovalError,
   SpeakerRequestError,
 } from '../../db/desktop/desktopCall';
@@ -12,8 +18,15 @@ import { InvalidLibrary, ProjectBusy } from '../../db/desktop/readOnlyProject';
 import { desktopOperations } from '../../db/desktop/operationContract';
 
 const contract = desktopOperations['speakers.create'].standaloneWrite!;
+const full = desktopOperations['participants.save'].standaloneWrite!;
+export const participantCommand = 'participants.create';
 const text = z.string().regex(/\S/);
-const payload = z.strictObject({ operationId: text, name: text, code: text.optional() });
+const payload = z.strictObject({
+  operationId: text,
+  name: text.regex(publicLabel),
+  code: text.regex(publicLabel).optional(),
+});
+const speakerReceiptRequest = payload.extend({ name: text, code: text.optional() });
 const common = {
   schemaVersion: z.literal(1),
   command: z.literal('speakers.create'),
@@ -21,15 +34,20 @@ const common = {
   undo: z.literal('none'),
 };
 const output = z.union([
-  z.strictObject({ ...common, status: z.literal('preview'), code: text, confirmation: text }),
+  z.strictObject({
+    ...common,
+    status: z.literal('preview'),
+    code: text.regex(publicLabel),
+    confirmation: text,
+  }),
   z.strictObject({ ...common, status: z.literal('committed'), speakerId: text }),
   z.strictObject({ ...common, status: z.enum(['not-submitted', 'conflict']) }),
 ]);
-export function speakerSummary(purpose: string) {
+export function speakerSummary(purpose: string, participant = false) {
   return {
-    id: 'cli.speakerCreate',
-    domain: 'speakers',
-    command: contract.method,
+    id: participant ? 'cli.participantCreate' : 'cli.speakerCreate',
+    domain: participant ? 'participants' : 'speakers',
+    command: participant ? participantCommand : contract.method,
     branch: 'directory',
     revision: 1,
     purpose,
@@ -39,25 +57,52 @@ export function speakerSummary(purpose: string) {
     conditions: ['existingProject', 'supportedFormat', 'exclusiveAccess', 'explicitConfirmation'],
   };
 }
-export function speakerDetail(purpose: string) {
+const participantCommon = { ...common, command: z.literal(participantCommand) };
+const participantOutput = z.union([
+  z.strictObject({
+    ...participantCommon,
+    status: z.literal('preview'),
+    code: text.regex(publicLabel),
+    confirmation: text,
+  }),
+  z.strictObject({ ...participantCommon, status: z.literal('committed'), participantId: text }),
+  z.strictObject({ ...participantCommon, status: z.enum(['not-submitted', 'conflict']) }),
+]);
+export function speakerDetail(purpose: string, participant = false) {
   return {
-    ...speakerSummary(purpose),
+    ...speakerSummary(purpose, participant),
     scope: 'project',
     protocol: 'json',
     projectWrite: true,
     network: false,
     undo: 'none',
-    receipt: contract.receipt,
+    receipt: participant ? full.receipt : contract.receipt,
     preview: 'default',
     authorization: 'explicitConfirmation',
     confirmationLifetimeSeconds: 300,
     exitCodes: { success: 0, failed: 1, usageOrExpired: 2, busy: 3, invalid: 4, conflict: 6 },
-    inputSchema: z.toJSONSchema(payload, { target: 'draft-7' }),
-    outputSchema: z.toJSONSchema(output, { target: 'draft-7' }),
+    inputSchema: z.toJSONSchema(participant ? participantRequest : payload, { target: 'draft-7' }),
+    verifyInputSchema: z.toJSONSchema(
+      participant ? participantReceiptRequest : speakerReceiptRequest,
+      { target: 'draft-7' },
+    ),
+    outputSchema: z.toJSONSchema(participant ? participantOutput : output, { target: 'draft-7' }),
     examples: {
-      valid: { operationId: 'unique-operation-id', name: '<display-name>' },
+      valid: participant
+        ? {
+            operationId: 'unique-operation-id',
+            projectId: 'project-id',
+            fields: { name: '<display-name>' },
+          }
+        : { operationId: 'unique-operation-id', name: '<display-name>' },
       invalid: { name: '' },
-      argv: [contract.method, 'sample-project', '--input', 'request.json', '--json'],
+      argv: [
+        participant ? participantCommand : contract.method,
+        'sample-project',
+        '--input',
+        'request.json',
+        '--json',
+      ],
       commit: ['--confirm', '<confirmation>'],
       verify: ['--verify'],
     },
@@ -84,26 +129,31 @@ function key(profile: string, folder: string, create: boolean) {
   if (secret.length !== 32) throw new SpeakerApprovalError();
   return secret;
 }
-function sign(secret: Buffer, basis: string, issued: number) {
+function sign(method: string, secret: Buffer, basis: string, issued: number) {
   return (
     issued +
     '.' +
     createHmac('sha256', secret)
-      .update(JSON.stringify([contract.method, issued, basis]))
+      .update(JSON.stringify([method, issued, basis]))
       .digest('hex')
   );
 }
-function reply(exitCode: number, result: object) {
-  return {
-    exitCode,
-    stdout: JSON.stringify({ schemaVersion: 1, command: contract.method, ...result }) + '\n',
-    stderr: '',
-  };
-}
-function failure(exitCode: number, error: string, recovery: string) {
-  return reply(exitCode, { error, recovery });
-}
 export function speakerCommand(argv: string[], profile: string) {
+  const participant = argv[0] === participantCommand;
+  const method = participant ? participantCommand : 'speakers.create';
+  const recoveryHint = participant
+    ? 'jieyu schema cli.participantCreate --json'
+    : 'jieyu schema cli.speakerCreate --json';
+  function reply(exitCode: number, result: object) {
+    return {
+      exitCode,
+      stdout: JSON.stringify({ schemaVersion: 1, command: method, ...result }) + '\n',
+      stderr: '',
+    };
+  }
+  function failure(exitCode: number, error: string, recovery: string) {
+    return reply(exitCode, { error, recovery });
+  }
   let parsed;
   try {
     const { positionals, values, tokens } = parseArgs({
@@ -120,7 +170,7 @@ export function speakerCommand(argv: string[], profile: string) {
     const options = tokens.filter((t) => t.kind === 'option').map((t) => t.name);
     const [command, folder] = positionals;
     if (
-      command !== contract.method ||
+      command !== method ||
       !folder?.trim() ||
       positionals.length !== 2 ||
       !values.json ||
@@ -131,52 +181,70 @@ export function speakerCommand(argv: string[], profile: string) {
       throw Error();
     const info = lstatSync(values.input);
     if (!info.isFile() || info.size > 65536) throw Error();
-    const request = payload.parse(
+    const schema = participant
+      ? values.verify
+        ? participantReceiptRequest
+        : participantRequest
+      : values.verify
+        ? speakerReceiptRequest
+        : payload;
+    const request = schema.parse(
       JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(values.input))),
     );
     parsed = { folder, request, confirm: values.confirm, verify: values.verify };
   } catch {
-    return failure(2, 'usage', 'jieyu schema cli.speakerCreate --json');
+    return failure(2, 'usage', recoveryHint);
   }
   const { folder, request, confirm, verify } = parsed;
   try {
-    const result = callStandaloneSpeaker(
-      folder,
-      {
-        operationId: request.operationId,
-        name: request.name,
-        ...(request.code !== undefined ? { code: request.code } : {}),
-      },
-      verify ? 'verify' : confirm ? 'commit' : 'preview',
-      (basis) => {
-        if (!confirm || !/^\d{13}\.\w{64}$/.test(confirm)) return false;
-        const issued = Number(confirm.split('.')[0]);
-        const age = Date.now() - issued;
-        if (age < 0 || age >= 300000) return false;
-        try {
-          return timingSafeEqual(
-            Buffer.from(confirm),
-            Buffer.from(sign(key(profile, folder, false), basis, issued)),
+    const mode = verify ? 'verify' : confirm ? 'commit' : 'preview';
+    const authorize = (basis: string) => {
+      if (!confirm || !/^\d{13}\.\w{64}$/.test(confirm)) return false;
+      const issued = Number(confirm.split('.')[0]);
+      const age = Date.now() - issued;
+      if (age < 0 || age >= 300000) return false;
+      try {
+        return timingSafeEqual(
+          Buffer.from(confirm),
+          Buffer.from(sign(method, key(profile, folder, false), basis, issued)),
+        );
+      } catch {
+        return false;
+      }
+    };
+    const result =
+      'fields' in request
+        ? callStandaloneParticipant(folder, request, mode, authorize)
+        : callStandaloneSpeaker(
+            folder,
+            {
+              operationId: request.operationId,
+              name: request.name,
+              ...(request.code !== undefined ? { code: request.code } : {}),
+            },
+            mode,
+            authorize,
           );
-        } catch {
-          return false;
-        }
-      },
-    );
+    if (participant && result.status === 'committed')
+      return reply(0, {
+        status: result.status,
+        projectId: result.projectId,
+        participantId: result.speakerId,
+        undo: 'none',
+      });
     if (result.status === 'preview') {
       const { basis, ...preview } = result;
       return reply(0, {
         ...preview,
         undo: 'none',
-        confirmation: sign(key(profile, folder, true), basis, Date.now()),
+        confirmation: sign(method, key(profile, folder, true), basis, Date.now()),
       });
     }
     return reply(result.status === 'conflict' ? 6 : 0, { ...result, undo: 'none' });
   } catch (error) {
     if (error instanceof SpeakerApprovalError)
       return failure(2, 'invalidConfirmation', 'previewAgain');
-    if (error instanceof SpeakerRequestError)
-      return failure(2, 'usage', 'jieyu schema cli.speakerCreate --json');
+    if (error instanceof SpeakerRequestError) return failure(2, 'usage', recoveryHint);
     if (error instanceof InvalidLibrary) return failure(4, 'invalid', 'checkProject');
     if (error instanceof ProjectBusy) return failure(3, 'busy', 'closeProject');
     return failure(1, 'failed', 'verifySameRequest');

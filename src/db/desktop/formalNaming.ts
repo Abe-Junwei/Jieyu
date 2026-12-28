@@ -1,3 +1,4 @@
+import { publicLabel } from './formalText';
 import type Database from 'better-sqlite3';
 import { checkManuscriptPreview } from './desktopInputChecks';
 import { InvalidReadScope } from './formalRead';
@@ -17,8 +18,7 @@ export function formalNaming(db: Db, command: string, args: Record<string, strin
     throw new InvalidReadScope();
   if (command === 'naming.list' && keys.length === 0) {
     const presets = listNamingPresets(db);
-    if (presets.some(({ name }) => /^\s*(?:[a-z]:[\\/]|[\\/]|file:)/i.test(name)))
-      throw new InvalidReadScope();
+    if (presets.some(({ name }) => !publicLabel.test(name))) throw new InvalidReadScope();
     return presets;
   }
   try {

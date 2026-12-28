@@ -1,3 +1,4 @@
+import { publicLabel, publicSearchMatch } from './formalText';
 import type Database from 'better-sqlite3';
 import { searchReferenceCandidates, type CustomReferenceCandidate } from './customFieldReferences';
 import { assertDefinitionValue, listDefinitions, type CustomFieldDefinition } from './customFields';
@@ -20,9 +21,8 @@ const hosts = new Set<CustomFieldTarget>([
   'orthography-bridge',
 ]);
 const visibleTargets = new Set<CustomFieldTarget>([...hosts, 'unit']);
-const path = /^(?:[a-z]:[\\/]|[\\/]|file:)/i;
 function labels(map: Record<string, string>) {
-  return Object.fromEntries(Object.entries(map).filter(([, value]) => !path.test(value.trim())));
+  return Object.fromEntries(Object.entries(map).filter(([, value]) => publicLabel.test(value)));
 }
 function definitions(db: Db) {
   return listDefinitions(db).filter((d) => hosts.has(d.targetType));
@@ -60,7 +60,7 @@ function references(db: Db, definitionId: string, query: string) {
       targets,
       { query, offset },
     );
-    entries.push(...page.entries);
+    entries.push(...page.entries.filter((row) => publicSearchMatch(row, query)));
     offset = page.next;
   } while (offset !== null);
   return entries.map(({ ref, label, context }) => ({

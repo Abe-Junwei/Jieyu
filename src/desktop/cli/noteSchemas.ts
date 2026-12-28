@@ -1,3 +1,4 @@
+import { queryLabel } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
@@ -15,11 +16,11 @@ export const noteSchemas = {
       category: z
         .enum(['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'])
         .nullable(),
-      content: z.record(z.string(), z.string()),
+      content: z.record(z.string(), queryLabel),
     }),
   },
   'points.list': {
     input: z.strictObject({ manuscriptId: id, layerId: id.optional() }),
-    item: z.strictObject({ ...identity, timeMs: z.int().nonnegative(), label: z.string() }),
+    item: z.strictObject({ ...identity, timeMs: z.int().nonnegative(), label: queryLabel }),
   },
 };

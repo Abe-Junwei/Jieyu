@@ -232,6 +232,7 @@ type DetailQuery = Readonly<
 >;
 type FilteredQuery = Readonly<
   { entry: 'cli'; filtered: true } & (
+    | { command: 'workspace.filterSegments'; id: 'cli.filterSegments'; domain: 'workspace' }
     | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
     | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
     | { command: 'orthographies.list'; id: 'cli.orthographies'; domain: 'orthographies' }
@@ -295,12 +296,15 @@ type FilteredQuery = Readonly<
   )
 >;
 export type ReadQuery = ListQuery | DetailQuery | FilteredQuery;
-type StandaloneWrite = Readonly<{
-  method: 'speakers.create';
-  receipt: 'speakerCreate';
-  operationId: 'required';
-  preview: 'required';
-}>;
+type StandaloneWrite = Readonly<
+  (
+    | { method: 'speakers.create'; receipt: 'speakerCreate' }
+    | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
+  ) & {
+    operationId: 'required';
+    preview: 'required';
+  }
+>;
 type OperationSpec<U extends UndoPolicy, I, O> = {
   readonly query: ReadQuery | undefined;
   readonly standaloneWrite: StandaloneWrite | undefined;
@@ -361,7 +365,7 @@ function spec<U extends UndoPolicy, I, O>(
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
-    standaloneWrite: standaloneWrite && Object.freeze(standaloneWrite),
+    standaloneWrite: standaloneWrite && Object.freeze<StandaloneWrite>(standaloneWrite),
     ...readProjection(projection),
     output: undefined as O,
     check: (input) => {
@@ -5558,6 +5562,15 @@ export const desktopOperations = {
   'participants.save': spec<'undoable', ParticipantSave, { id: string }>(
     'undoable',
     inputChecks.checkParticipantSave,
+    'unit',
+    undefined,
+    {
+      method: 'participants.save',
+      branch: 'create',
+      receipt: 'participantSave',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'speakers.patch': spec<'undoable', SpeakerPatch, SpeakerReading>('undoable', speakerPatch),
   'speakers.redeliver': spec<'preserve', { operationId: string }, SpeakerReading>(
@@ -5831,11 +5844,39 @@ export const desktopOperations = {
 
 export type DesktopOperations = typeof desktopOperations;
 
-export const readQueries: readonly ReadQuery[] = Object.freeze(
-  Object.entries(desktopOperations).flatMap(([key, spec]) =>
+// Host projections have no desktop:call handler. Their grants are CLI-only.
+export const deviceQueries = Object.freeze(
+  (
+    [
+      { command: 'map.basemapSummary', id: 'cli.basemapSummary', domain: 'map', scope: 'device' },
+      { command: 'map.providerSummary', id: 'cli.providerSummary', domain: 'map', scope: 'device' },
+      { command: 'recent.list', id: 'cli.recentProjects', domain: 'recent', scope: 'projects' },
+      { command: 'center.recycle', id: 'cli.recycle', domain: 'center', scope: 'projects' },
+      { command: 'center.backups', id: 'cli.backups', domain: 'center', scope: 'projects' },
+    ] as const
+  ).map((spec) => Object.freeze({ ...spec, entry: 'cli' as const })),
+);
+export type DeviceQuery = (typeof deviceQueries)[number];
+export const catalogQuery = Object.freeze({
+  id: 'cli.creationCatalog',
+  command: 'creation.catalog',
+  domain: 'creation',
+  entry: 'cli',
+  scope: 'installation',
+} as const);
+export const segmentQuery = Object.freeze({
+  id: 'cli.filterSegments',
+  command: 'workspace.filterSegments',
+  domain: 'workspace',
+  entry: 'cli',
+  filtered: true,
+} as const);
+export const readQueries: readonly ReadQuery[] = Object.freeze([
+  ...Object.entries(desktopOperations).flatMap(([key, spec]) =>
     spec.query?.command === key && spec.undo === 'read' ? [spec.query] : [],
   ),
-);
+  segmentQuery,
+]);
 
 export function isDesktopOperation(method: string): method is keyof DesktopOperations {
   return Object.prototype.hasOwnProperty.call(desktopOperations, method);

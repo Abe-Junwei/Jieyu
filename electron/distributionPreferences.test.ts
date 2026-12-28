@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { runDesktopCli } from '../src/desktop/cli/runCli';
 import path from 'node:path';
 import os from 'node:os';
 import { expect, it, vi } from 'vitest';
@@ -45,6 +46,56 @@ it('uses OSM without a write, reopens XYZ, resets, and never replaces unreadable
     fs.writeFileSync(file, 'unreadable');
     expect(await basemapPreferences(dir, true).read()).toBeNull();
     expect(fs.readFileSync(file, 'utf8')).toEqual('unreadable');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('projects only provider types from reopened device preferences and ignores unreadable data', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jieyu-map-cli-'));
+  try {
+    const config = {
+      version: '1',
+      userData: dir,
+      logs: '',
+      systemLocale: 'en-US',
+      readMap: async (command: 'map.basemapSummary' | 'map.providerSummary') =>
+        command === 'map.basemapSummary'
+          ? basemapPreferences(dir, true).summary()
+          : placeSearchPreferences(dir).summary(),
+    };
+    const check = async (command: string, provider: string | null) => {
+      const response = await runDesktopCli([command, '--device', '--json'], config);
+      expect(response.exitCode).toBe(0);
+      expect(response.stderr).toBe('');
+      expect(JSON.parse(response.stdout)).toEqual({
+        schemaVersion: 1,
+        command,
+        items: [{ provider }],
+      });
+    };
+    await basemapPreferences(dir, true).save({
+      provider: 'xyz',
+      template: 'https://tiles.example.test/{z}/{x}/{y}?key=synthetic',
+      attribution: 'Synthetic',
+    });
+    await check('map.basemapSummary', 'xyz');
+    for (const setting of [
+      { provider: 'locationiq', token: 'pk.synthetic' },
+      { provider: 'nominatim', endpoint: 'https://places.example.test/search' },
+    ]) {
+      await placeSearchPreferences(dir).save(setting);
+      await check('map.providerSummary', setting.provider);
+    }
+    for (const [stem, command] of [
+      ['place-search', 'map.providerSummary'],
+      ['basemap', 'map.basemapSummary'],
+    ] as const) {
+      const file = path.join(dir, 'preferences', stem + '.bin');
+      fs.writeFileSync(file, 'unreadable');
+      await check(command, null);
+      expect(fs.readFileSync(file, 'utf8')).toBe('unreadable');
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

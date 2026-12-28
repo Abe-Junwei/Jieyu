@@ -951,17 +951,19 @@ it('keeps new role bindings and defaults when saving a separate project draft', 
   fill('First-language speakers', '0');
   fill('Year (optional)', '2000');
   await click('Save record');
-  expect((await screen.findAllByText('2000')).length).toBeGreaterThan(0);
-  expect(document.activeElement?.textContent).toBe('Edit');
+  const savedRow = await screen.findByRole('row', { name: /2000/ });
+  const editRecord = within(savedRow).getByRole('button', { name: 'Edit · 2000' });
+  await waitFor(() => expect(editRecord).toHaveFocus());
   const literacy = screen.getByText('Literacy', { selector: 'summary span' });
   fireEvent.click(literacy);
   const section = literacy.closest('details')!;
-  fireEvent.click(section.querySelector('button')!);
+  const addLiteracy = within(section).getByRole('button', { name: 'Add record' });
+  fireEvent.click(addLiteracy);
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.getByText('Literacy', { selector: 'summary span' }).closest('details')?.open).toBe(
     true,
   );
-  expect(document.activeElement?.textContent).toBe('Add record');
+  await waitFor(() => expect(addLiteracy).toHaveFocus());
   tab('Basic information');
   expect(await screen.findByText('Schemes: 1')).toBeVisible();
   expect(screen.getAllByText('Places: 0').length).toBeGreaterThan(0);

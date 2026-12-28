@@ -1,3 +1,4 @@
+import { publicLabel } from './formalText';
 import type Database from 'better-sqlite3';
 import { listLayers } from './layers';
 import { getManuscript, listManuscripts } from './manuscripts';
@@ -5,6 +6,11 @@ import { listSpeakers } from './speakers';
 import { listUnits } from './units';
 
 export class InvalidReadScope extends Error {}
+export function publicTitle({ und }: Record<string, string>) {
+  if (typeof und !== 'string' || !publicLabel.test(und)) throw new InvalidReadScope();
+  return { und };
+}
+
 export type FormalScope = {
   command: 'manuscripts.list' | 'layers.list' | 'units.list' | 'speakers.list';
   manuscriptId?: string | undefined;
@@ -23,11 +29,7 @@ export function formalRows(db: InstanceType<typeof Database>, scope: FormalScope
 
   if (command === 'manuscripts.list') {
     if (manuscriptId !== undefined) throw new InvalidReadScope();
-    return listManuscripts(db).map(({ id, title }) => {
-      const und = title.und;
-      if (typeof und !== 'string') throw new InvalidReadScope();
-      return { id, title: { und } };
-    });
+    return listManuscripts(db).map(({ id, title }) => ({ id, title: publicTitle(title) }));
   }
   if (
     manuscriptId !== undefined &&
@@ -42,7 +44,11 @@ export function formalRows(db: InstanceType<typeof Database>, scope: FormalScope
   if (command === 'speakers.list') {
     return listSpeakers(db, manuscriptId)
       .filter((person) => manuscriptId === undefined || person.manuscriptLastUsed !== undefined)
-      .map(({ id, code, name }) => ({ id, code, name }));
+      .map(({ id, code, name }) => ({
+        id,
+        code: publicLabel.test(code) ? code : '',
+        name: publicLabel.test(name) ? name : '',
+      }));
   }
   if (manuscriptId === undefined) throw new InvalidReadScope();
   const layers = listLayers(db, manuscriptId);

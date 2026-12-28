@@ -24,17 +24,30 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
     total: 227,
-    covered: 49,
-    gap: 166,
+    covered: 57,
+    gap: 158,
     restricted: 12,
     excluded: 148,
     planned: 32,
-    rate: '21.59%',
+    rate: '25.11%',
   });
   assert.equal(summarize(gui).total, 221);
-  assert.equal(summarize(gui).covered, 43);
+  assert.equal(summarize(gui).covered, 51);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
+  for (const task of [
+    'participants.save#create',
+    'center.recycle',
+    'center.backups',
+    'recent.list',
+    'map.basemapSummary',
+    'map.providerSummary',
+  ])
+    assert.equal(status(task), 'covered');
+  assert.equal(status('participants.save#create/consent'), 'restricted');
+  assert.equal(status('participants.save#localProof'), 'gap');
+  assert.equal(status('creation.catalog'), 'covered');
+  assert.equal(status('workspace.filterSegments'), 'covered');
   assert.equal(status('layers.move'), 'excluded');
   assert.equal(status('units.split#cut'), 'excluded');
   assert.equal(status('units.split#direct/untimed'), 'gap');
@@ -82,7 +95,7 @@ test('a view forwarding table is not a consumer', () => {
 
 test('read history cannot grant CLI eligibility or substitute for verified evidence', () => {
   const f = fixture();
-  const row = f.host.find((r) => r[0] === 'creation.catalog');
+  const row = f.host.find((r) => r[0] === 'creation.inspect');
   row[2] = 'covered';
   row[4] = f.host[0][4];
   assert.throws(() => baseline(f), /invalid CLI claim/);
@@ -131,12 +144,7 @@ test('defer only the reviewed module results, including shared notes and host ac
     'workspace.locateHit',
   ])
     assert.equal(status(id), 'planned', id);
-  for (const id of [
-    'notes.create',
-    'workspace.filterSegments',
-    'recordings.attach',
-    'media.frameStep',
-  ])
+  for (const id of ['notes.create', 'recordings.attach', 'media.frameStep'])
     assert.equal(status(id), 'gap', id);
   for (const id of [
     'assets.catalog',
@@ -201,7 +209,7 @@ test('defer only the reviewed module results, including shared notes and host ac
   assert.equal(summarize(planned).total, 0);
   assert.equal(summarize(planned).rate, '—');
   assert.equal(rows.length, 407);
-  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '19.46%');
+  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '23.08%');
   const md = report(rows);
   assert.ok(!md.split('#### 普通缺口')[1].split('####')[0].includes('|lexicon.'));
   assert.match(md, /待随模块交付/);
@@ -251,8 +259,8 @@ test('a delivered result enters the denominator even if its CLI is missing', () 
   f.host.find((row) => row[0] === 'workspace.locateHit')[2] = 'gap';
   const result = summarize(baseline(f));
   assert.equal(result.total, 228);
-  assert.equal(result.covered, 49);
-  assert.equal(result.gap, 167);
+  assert.equal(result.covered, 57);
+  assert.equal(result.gap, 159);
   assert.equal(result.planned, 31);
   assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
 });

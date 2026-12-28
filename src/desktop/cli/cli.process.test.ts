@@ -129,8 +129,11 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.assetReminders',
       'cli.assetTargets',
       'cli.assetUses',
+      'cli.backups',
+      'cli.basemapSummary',
       'cli.bridges',
       'cli.conversionOptions',
+      'cli.creationCatalog',
       'cli.diagnosePreview',
       'cli.diagnoseWrite',
       'cli.doctor',
@@ -139,6 +142,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.fieldDefinitions',
       'cli.fieldReferences',
       'cli.fieldwork',
+      'cli.filterSegments',
       'cli.inspect',
       'cli.language',
       'cli.languageRemoval',
@@ -158,14 +162,18 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.notes',
       'cli.orthographies',
       'cli.participant',
+      'cli.participantCreate',
       'cli.participants',
       'cli.points',
       'cli.project',
       'cli.projectMetadata',
       'cli.projectOverview',
+      'cli.providerSummary',
+      'cli.recentProjects',
       'cli.recordingPlan',
       'cli.recordingTargets',
       'cli.recordings',
+      'cli.recycle',
       'cli.speakerCreate',
       'cli.speakers',
       'cli.unitLanguage',
@@ -270,6 +278,51 @@ it('recovers a committed speaker after process death before stdout without repla
           .prepare('SELECT operation_id FROM edit_receipts WHERE operation_id=?')
           .all(request.operationId),
       ).toEqual([{ operation_id: request.operationId }]);
+    } finally {
+      reopened.close();
+    }
+  });
+}, 60000);
+
+it('verifies a lost full participant response from another process without disclosing fields', async () => {
+  await withCli((root, invoke) => {
+    const dir = join(root, 'person');
+    const project = openConfiguredFixture(dir);
+    const { id: projectId } = project.db.prepare('SELECT id FROM project').get() as { id: string };
+    project.close();
+    const input = join(root, 'input.json');
+    const request = {
+      projectId,
+      operationId: crypto.randomUUID(),
+      fields: { name: 'private-name', phone: 'private-phone' },
+      projectRoles: ['researcher'],
+    };
+    writeFileSync(input, JSON.stringify(request));
+    const args = ['participants.create', dir, '--input', input, '--json'];
+    const run = (...extra: string[]) => {
+      const r = invoke([...args, ...extra]);
+      expect(r.status).toBe(0);
+      expect(r.stdout + r.stderr).not.toContain('private-');
+      return JSON.parse(r.stdout);
+    };
+    const { confirmation } = run();
+    const commit = ['--confirm', confirmation];
+    const killed = invoke(['test-crash', ...args, ...commit]);
+    expect(killed.stdout).toBe('');
+    expect(killed.status).not.toBe(0);
+    const receipt = run('--verify');
+    expect(receipt.status).toBe('committed');
+    expect(run(...commit)).toEqual(receipt);
+    const reopened = openConfiguredFixture(dir);
+    try {
+      expect(reopened.db.prepare('SELECT id,phone FROM speakers').all()).toEqual([
+        { id: receipt.participantId, phone: request.fields.phone },
+      ]);
+      expect(
+        reopened.db
+          .prepare('SELECT role FROM project_roles WHERE person_id=?')
+          .all(receipt.participantId),
+      ).toEqual([{ role: 'researcher' }]);
     } finally {
       reopened.close();
     }

@@ -6079,17 +6079,17 @@
   {
     "scope": "participant-profile",
     "spec": "tests/e2e-desktop/participant-profiles.spec.ts",
-    "capturedAt": "2026-12-21T02:14:06.486Z",
+    "capturedAt": "2026-12-28T11:19:41.480Z",
     "light": {
-      "image": "9e7c05e906ff50e1",
-      "focused": 21
+      "image": "8182f1b30c0ec69c",
+      "focused": 22
     },
     "dark": {
-      "image": "1519ab695544e3b2",
-      "focused": 21
+      "image": "b2ed614f50249f7f",
+      "focused": 22
     },
     "files": {
-      "src/pages/ParticipantFieldsLanguages.tsx": "150636e23ec2b8bb"
+      "src/pages/ParticipantFieldsLanguages.tsx": "3ffe6f839dc055f6"
     },
     "keyboard": "核对人物档案的语言输入和表单操作焦点。",
     "error": "离开有改动的档案时继续编辑保留草稿，单独负号不能保存。"

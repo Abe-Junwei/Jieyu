@@ -25,6 +25,10 @@ import { invocationResult } from './resultSchemas';
 import { recentTechLog } from './logRecords';
 
 export type CliEnvironment = {
+  catalogRoot?: string;
+  readMap?: (
+    command: 'map.basemapSummary' | 'map.providerSummary',
+  ) => Promise<{ provider: string } | null>;
   version: string;
   logs: string;
   userData: string;

@@ -1,3 +1,7 @@
+import { deviceDetail, deviceSummary } from './deviceCommand';
+import { deviceQueries } from '../../db/desktop/operationContract';
+import { catalogQuery } from '../../db/desktop/operationContract';
+import { catalogSummary, catalogDetail } from './creationCommand';
 import { querySummary, queryDetail } from './queryCommand';
 import { speakerSummary, speakerDetail } from './speakerCommand';
 import { parseArgs } from 'node:util';
@@ -84,9 +88,12 @@ function query(argv: string[], dict: Dictionary) {
   const [command, id] = positionals;
   if (command === 'capabilities' && positionals.length === 1) {
     const results = [
+      ...deviceQueries.map((q) => deviceSummary(q, dict)),
+      catalogSummary(dict),
       ...readQueries.map((q) => querySummary(q, dict)),
       ...cliResults.map((s) => summary(s, dict)),
       speakerSummary(dict['cli.purpose.cli.speakerCreate']),
+      speakerSummary(dict['cli.purpose.cli.participantCreate'], true),
     ]
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .filter((spec) => values.domain === undefined || spec.domain === values.domain);
@@ -103,8 +110,19 @@ function query(argv: string[], dict: Dictionary) {
     id?.trim() &&
     values.domain === undefined
   ) {
+    const device = deviceQueries.find((q) => q.id === id);
+    if (device)
+      return { schemaVersion: 1, command, capability: deviceDetail(device, dict) } as const;
+    if (id === catalogQuery.id)
+      return { schemaVersion: 1, command, capability: catalogDetail(dict) } as const;
     const read = readQueries.find((q) => q.id === id);
     if (read) return { schemaVersion: 1, command, capability: queryDetail(read, dict) } as const;
+    if (id === 'cli.participantCreate')
+      return {
+        schemaVersion: 1,
+        command,
+        capability: speakerDetail(dict['cli.purpose.cli.participantCreate'], true),
+      } as const;
     if (id === 'cli.speakerCreate')
       return {
         schemaVersion: 1,

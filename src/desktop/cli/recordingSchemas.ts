@@ -1,3 +1,4 @@
+import { queryLabel as label } from './queryText';
 import { z } from 'zod';
 const id = z.string().regex(/\S/);
 const time = z.int().nonnegative();
@@ -24,7 +25,6 @@ const plan = z.discriminatedUnion('action', [
     empty: z.boolean(),
   }),
 ]);
-const label = z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/);
 export const recordingSchemas = {
   'recordings.list': { input, item: scope.extend({ id, unitId: id }) },
   'recordings.listTargets': {

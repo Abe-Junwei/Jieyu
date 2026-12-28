@@ -1,22 +1,23 @@
+import { queryLabel, queryFileName } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
-const title = z.strictObject({ und: z.string() });
+const title = z.strictObject({ und: queryLabel });
 const revision = z.int().nonnegative();
-const label = z.record(z.string(), z.string());
+const label = z.record(z.string(), queryLabel);
 const language = z.strictObject({ languageId: id, orthographyId: id.nullable() });
 const metadata = {
   id,
   title,
   revision,
-  description: z.string().nullable(),
+  description: queryLabel.nullable(),
   objectLanguages: z.array(language),
   workingLanguages: z.array(language),
 };
 const languageDisplay = z.strictObject({
   languageId: id,
   mode: z.enum(['root', 'path', 'custom']),
-  customValue: z.string().nullable(),
+  customValue: queryLabel.nullable(),
 });
 const relations = z.strictObject({
   people: z.array(z.strictObject({ personId: id, roles: z.array(id) })),
@@ -33,7 +34,7 @@ const host = z.strictObject({
 const layer = z.strictObject({
   id,
   manuscriptId: id,
-  key: z.string(),
+  key: queryLabel,
   name: label,
   tierType: z.enum([
     'time-aligned',
@@ -45,14 +46,14 @@ const layer = z.strictObject({
   languageId: id.nullable(),
   orthographyId: id.nullable(),
   orthographyName: label.nullable(),
-  orthographyScriptTag: z.string().nullable(),
+  orthographyScriptTag: queryLabel.nullable(),
   parentId: id.nullable(),
   modality: z.enum(['text', 'audio']),
   sortOrder: z.int(),
   isDefault: z.boolean(),
   bridgeId: id.nullable(),
-  dataCategory: z.string().nullable(),
-  delimiter: z.string().nullable(),
+  dataCategory: queryLabel.nullable(),
+  delimiter: queryLabel.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -67,13 +68,13 @@ const range = z.strictObject({
   start: z.int().nonnegative(),
   end: z.int().nonnegative(),
   side: z.enum(['actual', 'target']),
-  selected: z.string(),
-  counterpart: z.string().nullable(),
+  selected: queryLabel,
+  counterpart: queryLabel.nullable(),
   needsReview: z.boolean(),
 });
 const forms = z.strictObject({
   textId: id,
-  body: z.string(),
+  body: queryLabel,
   revision,
   ranges: z.array(range),
 });
@@ -90,7 +91,7 @@ export const detailItems = {
     kind: z.literal('manuscript'),
     lifecycleGeneration: revision,
     createdAt: z.string(),
-    source: z.strictObject({ assetId: id, displayName: z.string() }).nullable(),
+    source: z.strictObject({ assetId: id, displayName: queryFileName }).nullable(),
     relations,
   }),
   'layers.metadata.get': layerView,
@@ -101,8 +102,8 @@ export const detailItems = {
     textLayerId: id,
     textId: id.nullable(),
     ungrammatical: z.union([z.boolean(), z.literal('suspect')]),
-    actualForm: z.string().nullable(),
-    targetForm: z.string().nullable(),
+    actualForm: queryLabel.nullable(),
+    targetForm: queryLabel.nullable(),
     forms: forms.nullable(),
   }),
 };

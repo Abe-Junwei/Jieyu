@@ -1,3 +1,4 @@
+import { publicIdentifier, publicLabel } from './formalText';
 import type Database from 'better-sqlite3';
 import { InvalidReadScope } from './formalRead';
 import { participantDirectory, participantDetail } from './participantRead';
@@ -7,6 +8,10 @@ import type { ParticipantRow } from './participantTypes';
 type Db = InstanceType<typeof Database>;
 const fold = (s: string) => s.trim().normalize('NFKC').toLowerCase();
 
+function visible(label: string | null) {
+  return label !== null && publicLabel.test(label) ? label : null;
+}
+
 function valid(value: string) {
   return typeof value === 'string' && value.trim() !== '' && !/[\0\uD800-\uDFFF]/u.test(value);
 }
@@ -15,6 +20,7 @@ function valid(value: string) {
 // In particular, never use participantDetail.data.fields.name for lookup or display.
 function matches(row: ParticipantRow, group: string, query: string) {
   if (
+    query !== '' &&
     ![row.code, row.name, row.pseudonym].some(
       (v) => v !== null && v !== '' && fold(v).includes(query),
     )
@@ -32,16 +38,18 @@ function summary(row: ParticipantRow) {
   const { id, code, name, pseudonym, restricted } = row;
   return {
     id,
-    code,
-    name,
-    pseudonym,
+    code: visible(code) ?? '',
+    name: visible(name),
+    pseudonym: visible(pseudonym),
     restricted,
-    roles: row.roles.map(({ id, label, builtin, materialOnly }) => ({
-      id,
-      label,
-      builtin,
-      materialOnly: materialOnly === true,
-    })),
+    roles: row.roles
+      .filter((role) => publicIdentifier.test(role.id))
+      .map(({ id, label, builtin, materialOnly }) => ({
+        id,
+        label: visible(label) ?? '',
+        builtin,
+        materialOnly: materialOnly === true,
+      })),
   };
 }
 
@@ -55,24 +63,29 @@ function profile(db: Db, row: ParticipantRow) {
   const sensitive = readAssetSensitivity(db);
   return {
     consentStatus,
-    projectRoles: data.projectRoles,
-    languages: data.languages.map(
-      ({ id, languageId, externalLabel, relationship, fromChildhood }) => ({
+    projectRoles: data.projectRoles.filter((id) => publicIdentifier.test(id)),
+    languages: data.languages
+      .filter(
+        ({ id, languageId }) =>
+          publicIdentifier.test(id) && (languageId === null || publicIdentifier.test(languageId)),
+      )
+      .map(({ id, languageId, externalLabel, relationship, fromChildhood }) => ({
         id,
         languageId,
-        externalLabel,
-        relationship,
+        externalLabel: visible(externalLabel),
+        relationship: visible(relationship),
         fromChildhood,
-      }),
-    ),
+      })),
     evidence: data.evidence.map(({ startMs, endMs }) => ({ startMs, endMs })),
     durationMs,
     materials: materials
-      .filter((m) => m.kind === 'manuscript' || !sensitive.has(m.id))
+      .filter(
+        (m) => publicIdentifier.test(m.id) && (m.kind === 'manuscript' || !sensitive.has(m.id)),
+      )
       .map(({ id, kind, roles, spoken, addressed, durationMs, unknownTime }) => ({
         id,
         kind,
-        roleIds: roles.map((role) => role.id),
+        roleIds: roles.map((role) => role.id).filter((id) => publicIdentifier.test(id)),
         spoken,
         addressed,
         durationMs,
@@ -92,8 +105,9 @@ export function formalPeople(db: Db, command: string, args: Record<string, strin
       throw new InvalidReadScope();
     const term = fold(query);
     return participantDirectory(db)
-      .filter((row) => matches(row, group, term))
-      .map(summary);
+      .filter((row) => publicIdentifier.test(row.id))
+      .map(summary)
+      .filter((row) => matches(row, group, term));
   }
   if (
     command !== 'participants.detail' ||
@@ -102,6 +116,6 @@ export function formalPeople(db: Db, command: string, args: Record<string, strin
   )
     throw new InvalidReadScope();
   const row = participantDirectory(db).find((row) => row.id === args.participantId);
-  if (!row) throw new InvalidReadScope();
+  if (!row || !publicIdentifier.test(row.id)) throw new InvalidReadScope();
   return [{ ...summary(row), profile: profile(db, row) }];
 }

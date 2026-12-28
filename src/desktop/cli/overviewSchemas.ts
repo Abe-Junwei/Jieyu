@@ -1,6 +1,6 @@
+import { queryLabel as text } from './queryText';
 import { z } from 'zod';
 
-const text = z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/);
 const id = text.regex(/\S/);
 const name = z.record(z.string(), text);
 const count = z.int().nonnegative();

@@ -63,8 +63,11 @@ function discovery() {
     'cli.assetReminders': 'assets',
     'cli.assetTargets': 'assets',
     'cli.assetUses': 'assets',
+    'cli.backups': 'center',
+    'cli.basemapSummary': 'map',
     'cli.bridges': 'bridges',
     'cli.conversionOptions': 'layers',
+    'cli.creationCatalog': 'creation',
     'cli.diagnosePreview': 'diagnostics',
     'cli.diagnoseWrite': 'diagnostics',
     'cli.doctor': 'project',
@@ -73,6 +76,7 @@ function discovery() {
     'cli.fieldDefinitions': 'customFields',
     'cli.fieldReferences': 'customFields',
     'cli.fieldwork': 'fieldwork',
+    'cli.filterSegments': 'workspace',
     'cli.inspect': 'project',
     'cli.language': 'catalog',
     'cli.languageRemoval': 'metadata',
@@ -92,14 +96,18 @@ function discovery() {
     'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
+    'cli.participantCreate': 'participants',
     'cli.participants': 'participants',
     'cli.points': 'points',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
     'cli.projectOverview': 'project',
+    'cli.providerSummary': 'map',
+    'cli.recentProjects': 'recent',
     'cli.recordingPlan': 'recordings',
     'cli.recordingTargets': 'recordings',
     'cli.recordings': 'recordings',
+    'cli.recycle': 'center',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
     'cli.unitLanguage': 'units',
@@ -125,6 +133,9 @@ function discovery() {
       assert.equal(detail.capability.preview, 'default');
       assert.equal(detail.capability.authorization, 'explicitConfirmation');
       assert.equal(detail.capability.receipt, 'speakerCreate');
+      assert.ok(detail.capability.outputSchema.anyOf.length);
+    } else if (id === 'cli.participantCreate') {
+      assert.equal(detail.capability.receipt, 'participantSave');
       assert.ok(detail.capability.outputSchema.anyOf.length);
     } else assert.equal(detail.capability.outputSchema.type, 'object');
   }
@@ -183,6 +194,20 @@ try {
   const documents = [...first.items, ...second.items];
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  assert.equal(run(0, 'creation.catalog', '--query', 'eng').items[0].iso6393, 'eng');
+  const segments = run(0, 'workspace.filterSegments', project, ...scope);
+  assert.ok(segments.total > 0);
+  const misses = run(
+    0,
+    'workspace.filterSegments',
+    project,
+    ...scope,
+    '--query',
+    'absent-synthetic-token',
+  );
+  assert.deepEqual(misses.items, []);
+  assert.equal(misses.hitCount, 0);
+  assert.ok(misses.totalCount >= segments.totalCount);
   const options = run(
     0,
     'material.options',
