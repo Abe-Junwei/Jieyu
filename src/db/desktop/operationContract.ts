@@ -207,7 +207,104 @@ export function clearsHistory(policy: UndoPolicy): boolean {
   return policy === 'clear';
 }
 
+// Only these result projections have a CLI adapter. No authority to invoke the
+// underlying desktop method, pass a GUI grant, or enter another transport.
+type CliProjection =
+  | { id: 'cli.inspect'; domain: 'project'; command: 'inspect'; branch: 'counts' }
+  | { id: 'cli.exportJyt'; domain: 'exchange'; command: 'export'; branch: 'jyt' }
+  | { id: 'cli.exportJym'; domain: 'exchange'; command: 'export'; branch: 'jym' };
+type ListQuery = {
+  [D in 'manuscripts' | 'layers' | 'units' | 'speakers']: Readonly<{
+    id: `cli.${D}`;
+    domain: D;
+    command: `${D}.list`;
+    entry: 'cli';
+  }>;
+}['manuscripts' | 'layers' | 'units' | 'speakers'];
+type DetailQuery = Readonly<
+  { entry: 'cli'; detail: true } & (
+    | { command: 'project.get'; id: 'cli.project'; domain: 'project' }
+    | { command: 'project.metadata.get'; id: 'cli.projectMetadata'; domain: 'project' }
+    | { command: 'manuscripts.metadata.get'; id: 'cli.manuscriptMetadata'; domain: 'manuscripts' }
+    | { command: 'layers.metadata.get'; id: 'cli.layerMetadata'; domain: 'layers' }
+    | { command: 'units.record.get'; id: 'cli.unitRecord'; domain: 'units' }
+  )
+>;
+type FilteredQuery = Readonly<
+  { entry: 'cli'; filtered: true } & (
+    | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
+    | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
+    | { command: 'orthographies.list'; id: 'cli.orthographies'; domain: 'orthographies' }
+    | { command: 'bridges.list'; id: 'cli.bridges'; domain: 'bridges' }
+    | { command: 'metadata.languageUses'; id: 'cli.languageUses'; domain: 'metadata' }
+    | { command: 'metadata.languageRemoval'; id: 'cli.languageRemoval'; domain: 'metadata' }
+    | { command: 'layers.listLanguageMembers'; id: 'cli.layerLanguages'; domain: 'layers' }
+    | { command: 'layers.listLinks'; id: 'cli.layerLinks'; domain: 'layers' }
+    | {
+        command: 'layers.conversionOptions';
+        id: 'cli.conversionOptions';
+        domain: 'layers';
+        detail: true;
+      }
+    | { command: 'units.language.get'; id: 'cli.unitLanguage'; domain: 'units'; detail: true }
+    | { command: 'notes.list'; id: 'cli.notes'; domain: 'notes' }
+    | { command: 'points.list'; id: 'cli.points'; domain: 'points' }
+    | { command: 'media.list'; id: 'cli.media'; domain: 'media' }
+    | { command: 'recordings.list'; id: 'cli.recordings'; domain: 'recordings' }
+    | { command: 'recordings.listTargets'; id: 'cli.recordingTargets'; domain: 'recordings' }
+    | {
+        command: 'recordings.planTranscription';
+        id: 'cli.recordingPlan';
+        domain: 'recordings';
+        detail: true;
+      }
+    | { command: 'material.options'; id: 'cli.materialOptions'; domain: 'material'; detail: true }
+    | { command: 'naming.list'; id: 'cli.namingPresets'; domain: 'naming' }
+    | { command: 'naming.preview'; id: 'cli.namingPreview'; domain: 'naming'; detail: true }
+    | {
+        command: 'naming.previewManuscript';
+        id: 'cli.manuscriptPreview';
+        domain: 'naming';
+        detail: true;
+      }
+    | { command: 'project.overview'; id: 'cli.projectOverview'; domain: 'project'; detail: true }
+    | { command: 'assets.catalog'; id: 'cli.assetCatalog'; domain: 'assets' }
+    | { command: 'assets.get'; id: 'cli.asset'; domain: 'assets'; detail: true }
+    | { command: 'assets.manuscriptAttachments'; id: 'cli.assetAttachments'; domain: 'assets' }
+    | { command: 'assets.reminders'; id: 'cli.assetReminders'; domain: 'assets' }
+    | { command: 'assets.targets'; id: 'cli.assetTargets'; domain: 'assets' }
+    | { command: 'assets.uses'; id: 'cli.assetUses'; domain: 'assets' }
+    | {
+        command: 'participants.detail';
+        id: 'cli.participant';
+        domain: 'participants';
+        detail: true;
+      }
+    | { command: 'participants.directory'; id: 'cli.participants'; domain: 'participants' }
+    | {
+        command: 'customFields.listDefinitions';
+        id: 'cli.fieldDefinitions';
+        domain: 'customFields';
+      }
+    | {
+        command: 'customFields.searchReferences';
+        id: 'cli.fieldReferences';
+        domain: 'customFields';
+      }
+    | { command: 'fieldwork.read'; id: 'cli.fieldwork'; domain: 'fieldwork' }
+  )
+>;
+export type ReadQuery = ListQuery | DetailQuery | FilteredQuery;
+type StandaloneWrite = Readonly<{
+  method: 'speakers.create';
+  receipt: 'speakerCreate';
+  operationId: 'required';
+  preview: 'required';
+}>;
 type OperationSpec<U extends UndoPolicy, I, O> = {
+  readonly query: ReadQuery | undefined;
+  readonly standaloneWrite: StandaloneWrite | undefined;
+  readonly cliProjection: Readonly<CliProjection> | undefined;
   readonly undo: U;
   readonly check: (input: Record<string, unknown>) => I;
   readonly output: O;
@@ -243,13 +340,29 @@ function readUnitViewScope(value: unknown): UnitViewScope {
   return parsed;
 }
 
+type ReadProjection = CliProjection | ReadQuery | { summary: CliProjection; full: ReadQuery };
+function readProjection(projection?: ReadProjection) {
+  if (projection && 'summary' in projection)
+    return {
+      cliProjection: Object.freeze(projection.summary),
+      query: Object.freeze(projection.full),
+    };
+  return {
+    query: projection && 'entry' in projection ? Object.freeze(projection) : undefined,
+    cliProjection: projection && !('entry' in projection) ? Object.freeze(projection) : undefined,
+  };
+}
 function spec<U extends UndoPolicy, I, O>(
   undo: U,
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
+  projection?: U extends 'read' ? ReadProjection : never,
+  standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
+    standaloneWrite: standaloneWrite && Object.freeze(standaloneWrite),
+    ...readProjection(projection),
     output: undefined as O,
     check: (input) => {
       const guard: UnitViewGuard = {};
@@ -3036,17 +3149,28 @@ export const desktopOperations = {
       workingLanguages: LanguageSelection[];
     },
     MetadataLanguageUse[]
-  >('read', (input) => {
-    knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
-    if (input.kind !== 'project' && input.kind !== 'manuscript')
-      throw new Error('invalid metadata kind');
-    return {
-      id: configuredId(input.id, 'id'),
-      kind: input.kind,
-      objectLanguages: configuredMembers(input.objectLanguages),
-      workingLanguages: configuredMembers(input.workingLanguages),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['id', 'kind', 'objectLanguages', 'workingLanguages']);
+      if (input.kind !== 'project' && input.kind !== 'manuscript')
+        throw new Error('invalid metadata kind');
+      return {
+        id: configuredId(input.id, 'id'),
+        kind: input.kind,
+        objectLanguages: configuredMembers(input.objectLanguages),
+        workingLanguages: configuredMembers(input.workingLanguages),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'metadata.languageUses',
+      id: 'cli.languageUses',
+      domain: 'metadata',
+    },
+  ),
   'assets.previewPurge': spec<'read', { assetId: string }, ReturnType<typeof previewAssetPurge>>(
     'read',
     inputChecks.checkAssetId,
@@ -3075,6 +3199,14 @@ export const desktopOperations = {
   'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetReminders,
+    'unit',
+    {
+      command: 'assets.reminders',
+      id: 'cli.assetReminders',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'assets.inspect': spec<'read', { assetId: string }, AssetContentInfo>(
     'read',
@@ -3100,12 +3232,26 @@ export const desktopOperations = {
       return {};
     },
     'none',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'naming.list',
+      id: 'cli.namingPresets',
+      domain: 'naming',
+    },
   ),
   'naming.previewManuscript': spec<
     'read',
     ManuscriptPreviewInput,
     ReturnType<typeof previewManuscriptName>
-  >('read', inputChecks.checkManuscriptPreview, 'none'),
+  >('read', inputChecks.checkManuscriptPreview, 'none', {
+    entry: 'cli',
+    filtered: true,
+    command: 'naming.previewManuscript',
+    id: 'cli.manuscriptPreview',
+    domain: 'naming',
+    detail: true,
+  }),
   'naming.previewFile': spec<'read', FilePreviewInput, ReturnType<typeof previewFileImport>>(
     'read',
     inputChecks.checkFilePreview,
@@ -3115,6 +3261,14 @@ export const desktopOperations = {
     'read',
     inputChecks.checkPresetPreview,
     'none',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'naming.preview',
+      id: 'cli.namingPreview',
+      domain: 'naming',
+      detail: true,
+    },
   ),
   'naming.edit': spec<'undoable', PresetEdit, NamingPreset | null>(
     'undoable',
@@ -3137,28 +3291,62 @@ export const desktopOperations = {
     'read',
     { assetId: string },
     AssetSnapshot & Pick<AssetCatalogItem, 'sensitivity'>
-  >('read', inputChecks.checkAssetId),
+  >('read', inputChecks.checkAssetId, 'unit', {
+    command: 'assets.get',
+    id: 'cli.asset',
+    domain: 'assets',
+    entry: 'cli',
+    filtered: true,
+    detail: true,
+  }),
   'assets.targets': spec<'read', AssetTargetSearch, ReturnType<typeof searchAssetTargets>>(
     'read',
     inputChecks.checkAssetTargetSearch,
+    'unit',
+    {
+      command: 'assets.targets',
+      id: 'cli.assetTargets',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'assets.uses': spec<'read', { assetId: string }, ReturnType<typeof readAssetUses>>(
     'read',
     inputChecks.checkAssetId,
+    'unit',
+    { command: 'assets.uses', id: 'cli.assetUses', domain: 'assets', entry: 'cli', filtered: true },
   ),
   'assets.manuscriptAttachments': spec<
     'read',
     { manuscriptId: string },
     ReturnType<typeof readManuscriptAttachments>
-  >('read', inputChecks.checkManuscriptAttachments),
+  >('read', inputChecks.checkManuscriptAttachments, 'unit', {
+    command: 'assets.manuscriptAttachments',
+    id: 'cli.assetAttachments',
+    domain: 'assets',
+    entry: 'cli',
+    filtered: true,
+  }),
   'assets.catalog': spec<
     'read',
     { query: string; deleted: boolean; assetId?: string },
     AssetCatalogItem[]
-  >('read', ({ assetId, ...filters }) => ({
-    ...inputChecks.checkAssetList(filters),
-    ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
-  })),
+  >(
+    'read',
+    ({ assetId, ...filters }) => ({
+      ...inputChecks.checkAssetList(filters),
+      ...(assetId === undefined ? {} : { assetId: configuredId(assetId, 'assetId') }),
+    }),
+    'unit',
+    {
+      command: 'assets.catalog',
+      id: 'cli.assetCatalog',
+      domain: 'assets',
+      entry: 'cli',
+      filtered: true,
+    },
+  ),
   'assets.list': spec<'read', { query: string; deleted: boolean }, ProjectAssetRow[]>(
     'read',
     inputChecks.checkAssetList,
@@ -3187,19 +3375,49 @@ export const desktopOperations = {
       if (ids.length === 0) throw Error('missing language ids');
       return { ids };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'metadata.languageRemoval',
+      id: 'cli.languageRemoval',
+      domain: 'metadata',
+    },
   ),
-  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'project.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.projectMetadata',
+      domain: 'project',
+      command: 'project.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'project.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     (input) => checkMetadataUpdate(input, true),
   ),
-  'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.manuscriptMetadata',
+      domain: 'manuscripts',
+      command: 'manuscripts.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'manuscripts.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     checkMetadataUpdate,
@@ -3247,14 +3465,34 @@ export const desktopOperations = {
     ReturnType<typeof replaySessionHistory>
   >('history', historyRequest),
 
-  'project.overview': spec<'read', Record<string, never>, ProjectOverview>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
-  'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'project.overview': spec<'read', Record<string, never>, ProjectOverview>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    {
+      summary: { id: 'cli.inspect', domain: 'project', command: 'inspect', branch: 'counts' },
+      full: {
+        entry: 'cli',
+        filtered: true,
+        command: 'project.overview',
+        id: 'cli.projectOverview',
+        domain: 'project',
+        detail: true,
+      },
+    },
+  ),
+  'project.get': spec<'read', Record<string, never>, ProjectIdentity | null>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { id: 'cli.project', domain: 'project', command: 'project.get', entry: 'cli', detail: true },
+  ),
   'project.location': spec<'read', Record<string, never>, string>('read', (input) => {
     knownKeys(input, []);
     return {};
@@ -3265,11 +3503,30 @@ export const desktopOperations = {
       knownKeys(input, ['id']);
       return { id: requiredString(input.id, 'id') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.listLanguageMembers',
+      id: 'cli.layerLanguages',
+      domain: 'layers',
+    },
   ),
-  'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: requiredString(input.id, 'id') };
-  }),
+  'layers.metadata.get': spec<'read', { id: string }, LayerMetadataView>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      id: 'cli.layerMetadata',
+      domain: 'layers',
+      command: 'layers.metadata.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'layers.metadata.preview': spec<
     'read',
     { id: string; patch: LayerMetadataPatch },
@@ -3294,10 +3551,22 @@ export const desktopOperations = {
     'read',
     { inputLayerId: string },
     import('../../types/orthographyConversion').ConversionOptions
-  >('read', (input) => {
-    knownKeys(input, ['inputLayerId']);
-    return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['inputLayerId']);
+      return { inputLayerId: requiredString(input.inputLayerId, 'inputLayerId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.conversionOptions',
+      id: 'cli.conversionOptions',
+      domain: 'layers',
+      detail: true,
+    },
+  ),
   'layers.previewConversion': spec<
     'read',
     import('../../types/orthographyConversion').ConversionInput & {
@@ -3344,13 +3613,29 @@ export const desktopOperations = {
     'undoable',
     checkLayerCreate,
   ),
-  'layers.list': spec<'read', { manuscriptId: string }, Layer[]>('read', (input) => ({
-    manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
-  })),
-  'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  'layers.list': spec<'read', { manuscriptId: string }, Layer[]>(
+    'read',
+    (input) => ({
+      manuscriptId: requiredString(input.manuscriptId, 'manuscriptId'),
+    }),
+    'unit',
+    { id: 'cli.layers', domain: 'layers', command: 'layers.list', entry: 'cli' },
+  ),
+  'layers.listLinks': spec<'read', { manuscriptId: string }, LayerLink[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.listLinks',
+      id: 'cli.layerLinks',
+      domain: 'layers',
+    },
+  ),
   'layers.previewHosts': spec<'read', LayerHostsSet, LayerHostsPreview>('read', checkLayerHostsSet),
   'layers.setHosts': spec<'undoable', LayerHostsSet & { operationId?: string }, LayerLink[]>(
     'undoable',
@@ -3409,17 +3694,28 @@ export const desktopOperations = {
       },
     };
   }),
-  'units.record.get': spec<'read', UnitRecordTarget, UnitRecord>('read', (input) => {
-    knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
-    return {
-      ...unitRecordTarget(input),
-      ...(input.includeForms === undefined
-        ? {}
-        : {
-            includeForms: requiredFlag(input.includeForms, 'includeForms'),
-          }),
-    };
-  }),
+  'units.record.get': spec<'read', UnitRecordTarget, UnitRecord>(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'textLayerId', 'includeForms']);
+      return {
+        ...unitRecordTarget(input),
+        ...(input.includeForms === undefined
+          ? {}
+          : {
+              includeForms: requiredFlag(input.includeForms, 'includeForms'),
+            }),
+      };
+    },
+    'unit',
+    {
+      id: 'cli.unitRecord',
+      domain: 'units',
+      command: 'units.record.get',
+      entry: 'cli',
+      detail: true,
+    },
+  ),
   'units.record.update': spec<'undoable', UnitRecordUpdate, UnitRecord>(
     'undoable',
     checkUnitRecordUpdate,
@@ -3537,6 +3833,15 @@ export const desktopOperations = {
         unitId: requiredString(input.unitId, 'unitId'),
         textLayerId: requiredString(input.textLayerId, 'textLayerId'),
       };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'units.language.get',
+      id: 'cli.unitLanguage',
+      domain: 'units',
+      detail: true,
     },
   ),
   'units.language.mark': spec<
@@ -3743,29 +4048,60 @@ export const desktopOperations = {
       ...(input.audioId === undefined ? {} : { audioId: requiredString(input.audioId, 'audioId') }),
     };
   }),
-  'recordings.list': spec<'read', { layerId: string }, RecordingClipRef[]>('read', (input) => {
-    knownKeys(input, ['layerId']);
-    return { layerId: requiredString(input.layerId, 'layerId') };
-  }),
+  'recordings.list': spec<'read', { layerId: string }, RecordingClipRef[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['layerId']);
+      return { layerId: requiredString(input.layerId, 'layerId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.list',
+      id: 'cli.recordings',
+      domain: 'recordings',
+    },
+  ),
   'recordings.listTargets': spec<'read', { layerId: string }, TranscriptionTargetList>(
     'read',
     (input) => {
       knownKeys(input, ['layerId']);
       return { layerId: requiredString(input.layerId, 'layerId') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.listTargets',
+      id: 'cli.recordingTargets',
+      domain: 'recordings',
+    },
   ),
   'recordings.planTranscription': spec<
     'read',
     { unitId: string; layerId: string; targetLayerId: string },
     TranscriptionPlan
-  >('read', (input) => {
-    knownKeys(input, ['unitId', 'layerId', 'targetLayerId']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      layerId: requiredString(input.layerId, 'layerId'),
-      targetLayerId: requiredString(input.targetLayerId, 'targetLayerId'),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'layerId', 'targetLayerId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        layerId: requiredString(input.layerId, 'layerId'),
+        targetLayerId: requiredString(input.targetLayerId, 'targetLayerId'),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'recordings.planTranscription',
+      id: 'cli.recordingPlan',
+      domain: 'recordings',
+      detail: true,
+    },
+  ),
   'recordings.transcribe': spec<
     'undoable',
     {
@@ -3846,10 +4182,15 @@ export const desktopOperations = {
       return { ...editOperationId(input), id: requiredString(input.id, 'id') };
     },
   ),
-  'media.list': spec<'read', Record<string, never>, Media[]>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'media.list': spec<'read', Record<string, never>, Media[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { entry: 'cli', filtered: true, command: 'media.list', id: 'cli.media', domain: 'media' },
+  ),
   'media.listDeleted': spec<'read', Record<string, never>, DeletedMedia[]>('read', (input) => {
     knownKeys(input, []);
     return {} as Record<string, never>;
@@ -3891,6 +4232,8 @@ export const desktopOperations = {
   'manuscripts.list': spec<'read', Record<string, never>, Manuscript[]>(
     'read',
     () => ({}) as Record<string, never>,
+    'unit',
+    { id: 'cli.manuscripts', domain: 'manuscripts', command: 'manuscripts.list', entry: 'cli' },
   ),
   'manuscripts.listDeleted': spec<'read', Record<string, never>, Manuscript[]>('read', (input) => {
     knownKeys(input, []);
@@ -4181,14 +4524,34 @@ export const desktopOperations = {
       ? { ...definition, ...receipt, intent }
       : { ...definition, ...receipt };
   }),
-  'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>('read', (input) => ({
-    id: requiredString(input.id, 'id'),
-  })),
+  'catalog.getLanguage': spec<'read', { id: string }, ProjectLanguage | null>(
+    'read',
+    (input) => ({
+      id: requiredString(input.id, 'id'),
+    }),
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'catalog.getLanguage',
+      id: 'cli.language',
+      domain: 'catalog',
+      detail: true,
+    },
+  ),
   'catalog.listLanguages': spec<'read', Record<string, never>, ProjectLanguage[]>(
     'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'catalog.listLanguages',
+      id: 'cli.languages',
+      domain: 'catalog',
     },
   ),
   'catalog.updateLanguage': spec<
@@ -4233,6 +4596,14 @@ export const desktopOperations = {
       knownKeys(input, ['languageId']);
       return { languageId: requiredString(input.languageId, 'languageId') };
     },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'orthographies.list',
+      id: 'cli.orthographies',
+      domain: 'orthographies',
+    },
   ),
   'orthographies.update': spec<
     'undoable',
@@ -4275,10 +4646,15 @@ export const desktopOperations = {
   'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'bridges.list': spec<'read', Record<string, never>, ProjectBridge[]>('read', (input) => {
-    knownKeys(input, []);
-    return {} as Record<string, never>;
-  }),
+  'bridges.list': spec<'read', Record<string, never>, ProjectBridge[]>(
+    'read',
+    (input) => {
+      knownKeys(input, []);
+      return {} as Record<string, never>;
+    },
+    'unit',
+    { entry: 'cli', filtered: true, command: 'bridges.list', id: 'cli.bridges', domain: 'bridges' },
+  ),
   'bridges.update': spec<'undoable', BridgeUpdate & { operationId?: string }, ProjectBridge>(
     'undoable',
     (input) => {
@@ -4420,7 +4796,13 @@ export const desktopOperations = {
       return { ...editOperationId(input), id: requiredString(input.id, 'id') };
     },
   ),
-  'notes.list': spec<'read', ContentNoteQuery, ContentNote[]>('read', noteList),
+  'notes.list': spec<'read', ContentNoteQuery, ContentNote[]>('read', noteList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'notes.list',
+    id: 'cli.notes',
+    domain: 'notes',
+  }),
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
     pointCreate,
@@ -4447,7 +4829,13 @@ export const desktopOperations = {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
   }),
-  'points.list': spec<'read', PointQuery, Point[]>('read', pointList),
+  'points.list': spec<'read', PointQuery, Point[]>('read', pointList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'points.list',
+    id: 'cli.points',
+    domain: 'points',
+  }),
   'notes.saveLexeme': spec<
     'undoable',
     {
@@ -4535,9 +4923,14 @@ export const desktopOperations = {
   'units.get': spec<'read', { id: string }, Unit | null>('read', (input) => ({
     id: requiredString(input.id, 'id'),
   })),
-  'units.list': spec<'read', { layerId: string }, Unit[]>('read', (input) => ({
-    layerId: requiredString(input.layerId, 'layerId'),
-  })),
+  'units.list': spec<'read', { layerId: string }, Unit[]>(
+    'read',
+    (input) => ({
+      layerId: requiredString(input.layerId, 'layerId'),
+    }),
+    'unit',
+    { id: 'cli.units', domain: 'units', command: 'units.list', entry: 'cli' },
+  ),
   'units.undoText': spec<'history', Record<string, never>, Unit | Unit[]>(
     'history',
     () => ({}) as Record<string, never>,
@@ -5024,12 +5417,28 @@ export const desktopOperations = {
   'customFields.searchReferences': spec<'read', CustomReferenceSearch, CustomReferencePage>(
     'read',
     inputChecks.checkCustomReferenceSearch,
+    'unit',
+    {
+      command: 'customFields.searchReferences',
+      id: 'cli.fieldReferences',
+      domain: 'customFields',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'customFields.listDefinitions': spec<'read', Record<string, never>, CustomFieldDefinition[]>(
     'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
+    },
+    'unit',
+    {
+      command: 'customFields.listDefinitions',
+      id: 'cli.fieldDefinitions',
+      domain: 'customFields',
+      entry: 'cli',
+      filtered: true,
     },
   ),
   'customFields.locateValues': spec<'read', { definitionId: string }, CustomFieldLocation[]>(
@@ -5072,28 +5481,68 @@ export const desktopOperations = {
     'read',
     inputChecks.checkBatchSelection,
     'none',
+    {
+      command: 'fieldwork.read',
+      id: 'cli.fieldwork',
+      domain: 'fieldwork',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
   'fieldwork.batch': spec<'undoable', BatchInput, BatchResult>(
     'undoable',
     inputChecks.checkBatchInput,
     'none',
   ),
-  'material.options': spec<'read', MaterialTarget, MaterialOptions>('read', (input) => {
-    knownKeys(input, ['kind', 'id']);
-    if (input.kind !== 'asset' && input.kind !== 'manuscript') throw Error('invalid material kind');
-    return { kind: input.kind, id: configuredId(input.id, 'id') };
-  }),
+  'material.options': spec<'read', MaterialTarget, MaterialOptions>(
+    'read',
+    (input) => {
+      knownKeys(input, ['kind', 'id']);
+      if (input.kind !== 'asset' && input.kind !== 'manuscript')
+        throw Error('invalid material kind');
+      return { kind: input.kind, id: configuredId(input.id, 'id') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'material.options',
+      id: 'cli.materialOptions',
+      domain: 'material',
+      detail: true,
+    },
+  ),
   'participants.directory': spec<'read', Record<string, never>, ParticipantRow[]>(
     'read',
     (input) => {
       knownKeys(input, []);
       return {} as Record<string, never>;
     },
+    'unit',
+    {
+      command: 'participants.directory',
+      id: 'cli.participants',
+      domain: 'participants',
+      entry: 'cli',
+      filtered: true,
+    },
   ),
-  'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>('read', (input) => {
-    knownKeys(input, ['id']);
-    return { id: input.id === null ? null : requiredString(input.id, 'id') };
-  }),
+  'participants.detail': spec<'read', { id: string | null }, ParticipantDetail>(
+    'read',
+    (input) => {
+      knownKeys(input, ['id']);
+      return { id: input.id === null ? null : requiredString(input.id, 'id') };
+    },
+    'unit',
+    {
+      command: 'participants.detail',
+      id: 'cli.participant',
+      domain: 'participants',
+      entry: 'cli',
+      filtered: true,
+      detail: true,
+    },
+  ),
   'materialTerms.remove': spec<
     'undoable',
     { id: string; expectedRevision: number; operationId: string },
@@ -5122,14 +5571,25 @@ export const desktopOperations = {
     'undoable',
     { name: string | null; code?: string; operationId: string },
     Speaker
-  >('undoable', (input) => {
-    knownKeys(input, ['name', 'code', 'operationId']);
-    return {
-      name: input.name === null ? null : requiredString(input.name, 'name'),
-      ...(input.code === undefined ? {} : { code: requiredString(input.code, 'code') }),
-      operationId: speakerOperationId(input),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['name', 'code', 'operationId']);
+      return {
+        name: input.name === null ? null : requiredString(input.name, 'name'),
+        ...(input.code === undefined ? {} : { code: requiredString(input.code, 'code') }),
+        operationId: speakerOperationId(input),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'speakers.create',
+      receipt: 'speakerCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'speakers.createAndAssign': spec<
     'undoable',
     AssignmentInput & { name: string },
@@ -5138,12 +5598,17 @@ export const desktopOperations = {
     knownKeys(input, ['name', 'unitIds', 'operationId', 'assignmentBasis']);
     return { ...assignmentInput(input), name: requiredString(input.name, 'name').trim() };
   }),
-  'speakers.list': spec<'read', { manuscriptId?: string }, Speaker[]>('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return input.manuscriptId === undefined
-      ? {}
-      : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  'speakers.list': spec<'read', { manuscriptId?: string }, Speaker[]>(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return input.manuscriptId === undefined
+        ? {}
+        : { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    { id: 'cli.speakers', domain: 'speakers', command: 'speakers.list', entry: 'cli' },
+  ),
   'speakers.assign': spec<'undoable', AssignmentInput & AssignmentChange, AssignmentUnit[]>(
     'undoable',
     (input) => {
@@ -5345,8 +5810,18 @@ export const desktopOperations = {
     'undoable',
     exchangeImport,
   ),
-  'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
-  'exchange.exportJym': spec<'read', { grantId: string }, { file: string }>('read', exportFile),
+  'exchange.exportJyt': spec<'read', { grantId: string }, { file: string }>(
+    'read',
+    exportFile,
+    'unit',
+    { id: 'cli.exportJyt', domain: 'exchange', command: 'export', branch: 'jyt' },
+  ),
+  'exchange.exportJym': spec<'read', { grantId: string }, { file: string }>(
+    'read',
+    exportFile,
+    'unit',
+    { id: 'cli.exportJym', domain: 'exchange', command: 'export', branch: 'jym' },
+  ),
   'exchange.exportManuscript': spec<
     'read',
     { grantId: string; manuscriptId: string },
@@ -5355,6 +5830,12 @@ export const desktopOperations = {
 };
 
 export type DesktopOperations = typeof desktopOperations;
+
+export const readQueries: readonly ReadQuery[] = Object.freeze(
+  Object.entries(desktopOperations).flatMap(([key, spec]) =>
+    spec.query?.command === key && spec.undo === 'read' ? [spec.query] : [],
+  ),
+);
 
 export function isDesktopOperation(method: string): method is keyof DesktopOperations {
   return Object.prototype.hasOwnProperty.call(desktopOperations, method);
@@ -5365,3 +5846,24 @@ export const layerDeletePolicy = {
   migrate: desktopOperations['layers.delete'].undo,
   purge: 'preserve',
 } as const satisfies Record<LayerDelete['mode'], UndoPolicy>;
+
+// The integrity report and its diagnostic envelope are aggregates without an IPC method.
+// Keep their public branches with the projections; never infer access from undo policy.
+const aggregates = [
+  { id: 'cli.doctor', domain: 'project', command: 'doctor', branch: 'integrity' },
+  { id: 'cli.diagnosePreview', domain: 'diagnostics', command: 'diagnose', branch: 'preview' },
+  { id: 'cli.diagnoseWrite', domain: 'diagnostics', command: 'diagnose', branch: 'json' },
+] as const;
+export type CliResultSpec = Readonly<CliProjection | (typeof aggregates)[number]>;
+export const cliResults: readonly CliResultSpec[] = Object.freeze(
+  [
+    ...Object.values(desktopOperations).flatMap(({ cliProjection }) =>
+      cliProjection ? [cliProjection] : [],
+    ),
+    ...aggregates.map((item) => Object.freeze(item)),
+  ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+);
+
+export function resolveCliResult(entry: string, id: string): CliResultSpec | undefined {
+  return entry === 'cli' ? cliResults.find((item) => item.id === id) : undefined;
+}

@@ -33,7 +33,7 @@ describe('desktop operation contract', () => {
   });
 
   it('stays free of main-process modules, and the client imports only its type', () => {
-    const imports = contractSource.split('\n').filter((line) => line.startsWith('import '));
+    const imports = contractSource.split(/\r?\n/).filter((line) => line.startsWith('import '));
     expect(imports.length).toBeGreaterThan(0);
     for (const line of imports)
       expect(line.startsWith('import type ') || line.includes("from './desktopInputChecks'")).toBe(
@@ -46,7 +46,7 @@ describe('desktop operation contract', () => {
     expect(checks).not.toMatch(/node:|better-sqlite3/);
     expect(
       checks
-        .split('\n')
+        .split(/\r?\n/)
         .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
     ).toEqual([
       "import { normalizePrefix, normalizePresetName } from './namingRules';",
@@ -332,4 +332,26 @@ it('requires an explicit decision for every operation that interrupts history', 
       .map(([method]) => method)
       .sort(),
   ).toEqual(expected.sort());
+});
+
+it('publishes only explicitly projected CLI branches, never raw handlers or write claims', async () => {
+  const { cliResults, resolveCliResult } = await import('./operationContract');
+  expect(
+    Object.entries(desktopOperations)
+      .filter(([, s]) => s.cliProjection)
+      .map(([k, s]) => [k, s.cliProjection?.id]),
+  ).toEqual([
+    ['project.overview', 'cli.inspect'],
+    ['exchange.exportJyt', 'cli.exportJyt'],
+    ['exchange.exportJym', 'cli.exportJym'],
+  ]);
+  expect(desktopOperations['project.get'].cliProjection).toBeUndefined();
+  expect(desktopOperations['speakers.create'].cliProjection).toBeUndefined();
+  expect(resolveCliResult('cli', 'speakers.create')).toBeUndefined();
+  expect(resolveCliResult('cli', 'cli.fakeWrite')).toBeUndefined();
+  expect(resolveCliResult('cli', 'project.overview')).toBeUndefined();
+  expect(resolveCliResult('mcp', 'cli.inspect')).toBeUndefined();
+  expect(resolveCliResult('desktop', 'cli.exportJyt')).toBeUndefined();
+  expect(resolveCliResult('cli', 'cli.inspect')?.branch).toBe('counts');
+  expect(Object.isFrozen(cliResults) && cliResults.every(Object.isFrozen)).toBe(true);
 });

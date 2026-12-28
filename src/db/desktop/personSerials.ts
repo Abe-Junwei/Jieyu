@@ -49,9 +49,7 @@ export function checkSerials(db: Db) {
   return { high, used };
 }
 
-// Called inside the same transaction as the profile and its receipt.
-export function reserveCode(db: Db, manual?: string) {
-  if (!db.inTransaction) throw Error('number allocation requires a transaction');
+export function planCode(db: Db, manual?: string) {
   const { high, used } = checkSerials(db);
   let next = high;
   if (manual === undefined) {
@@ -61,6 +59,13 @@ export function reserveCode(db: Db, manual?: string) {
   }
   const code = manual ?? display(next);
   const serial = serialOf(codeKey(code));
+  return { code, serial, next, used };
+}
+
+// Called inside the same transaction as the profile and its receipt.
+export function reserveCode(db: Db, manual?: string) {
+  if (!db.inTransaction) throw Error('number allocation requires a transaction');
+  const { code, serial, next, used } = planCode(db, manual);
   if (serial !== null && !used.has(serial)) {
     db.prepare('INSERT INTO person_serials(serial, automatic) VALUES (?,?)').run(
       serial,

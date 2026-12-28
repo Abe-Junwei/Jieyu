@@ -3,7 +3,7 @@ title: 解语主路线图（master plan · 切片执行）
 doc_type: execution-plan
 status: active
 owner: repo
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-27
 ---
 
 > **本文是产品级排期的唯一可执行真源**：North Star + 切片化 backlog（每片功能完整落地）+ 各域子计划索引。
@@ -29,7 +29,8 @@ last_reviewed: 2026-12-23
 | 1d-5：操作历史面板与跳回 | 整合各片已交基本撤销，项目与独立稿件历史、跨对象记录、原子跳回；[规格](../specs/desktop-operation-history/tasks.md) | 第N步失败全回滚、回执与内存栈一致、写者摘要修订一致、重开结果、clear 策略穷尽；销账D10 |
 | 桌面写入历史覆盖门禁 | PR #779 已合并，257 个方法、269 个场景通过。[独立任务](../specs/desktop-history-coverage/tasks.md) | 大规模标注与词典开发前完成全写者登记、分域迁移、回放与故障注入验收 |
 | 1d-6：资料组织、文件命名与项目及田野元信息（a1／f1 已合入，a2a／f2a 第一批本地自动化通过，a2b／f2b 第二批单个材料已实施，第三批 A 已实施，第三批 B 已实施，a2c／f2c 三批已实施，默认开放） | 承接既有 1d，按下文依赖图交付字段模型、文件命名、逻辑目录、批次生命周期、目录导入、元数据面板及交换闭包；规格只承载本片，不把切片 6／第二程导出前移 | 本批次独立验收：事务／重试／重开、目录部分导入与整批整理分别验证；现有备份可恢复新增数据。无需等待成果格式、完整性巡检或三馆适配 |
-| 1e：桌面 CLI 第一程                  | [ADR-0143](../../adr/0143-cli-is-another-door-to-the-operation-contract.md)：1c 之后接（不插进 1b／1c；与 1d 顺序可调），只做只读与诊断命令和技术日志，先做启动方式 spike；规格见 [desktop-cli-readonly](../specs/desktop-cli-readonly/tasks.md)（[#662](https://github.com/Abe-Junwei/Jieyu/issues/662)）。转交运行中应用与 MCP 外部 AI 为后续程，另立 | 打包后的应用在 macOS 与 Windows 上能跑只读检查与诊断包；两平台打包验收通过后合入产品入口并默认开放（ADR-0207）；不阻断首发 |
+| [x] 1e：桌面 CLI 第一程 | [#858](https://github.com/Abe-Junwei/Jieyu/pull/858) 已合入 b9fe34c2a，交付 inspect、doctor、diagnose、export、日志与安装入口 | [双平台打包验收](https://github.com/Abe-Junwei/Jieyu/actions/runs/52076193504) 已通过，独立写与转交另验 |
+| 1e-2：Agent Native 存量补齐与增量同步 | 首程合入后按 [ADR-0208](../../adr/0208-agent-native-desktop-parity.md) 顺序交任务口径、能力发现和单个说话人独立写试点。[当前交付矩阵](../specs/desktop-cli-contract-access/design.md#p0-业务结果基线)，P1 能力发现与 Schema、P2 单个说话人独立写已通过双平台专项 CI。P3 [首批查询](../specs/desktop-cli-contract-access/design.md#p3-首批正式查询)、[第二批详情](../specs/desktop-cli-contract-access/design.md#p3-第二批元数据与片段记录)、[第三批人员、资料与田野查询](../specs/desktop-cli-contract-access/design.md#p3-第三批人员资料与田野查询)、[第四批语言与正字法](../specs/desktop-cli-contract-access/design.md#p3-第四批语言与正字法查询)、[第五批笔记、标记点、媒体与口述录音](../specs/desktop-cli-contract-access/design.md#p3-第五批笔记标记点媒体与口述录音)、[第六批材料术语、命名与项目概览](../specs/desktop-cli-contract-access/design.md#p3-第六批材料术语命名与项目概览)已通过本地与 macOS 打包验收，待 Windows。见[实施计划](../specs/desktop-cli-contract-access/tasks.md) | 覆盖分母可复算、旧 CLI 兼容、预演无写、单次提交、断线核实和跨进程重开。保留切片 2、3、4 的领域与协调职责，不增首发阻断 |
 | 2：IGT与局部复核                     | 在转写身份/保存链上落实字段依赖、局部有效性、历史、零语素/不连续/附着；复用分析页，不另造整图真值；ADR-0134 并入 AutoGloss 预览采纳、结构校验面板、词性与缩写模板、标注文稿管理。句内位置调研已收，开工再落地，不提前进 1b：[标注分析图位置与投影](./标注分析图位置与投影-业内调研-2026-11-23.md)（[#622](https://github.com/Abe-Junwei/Jieyu/issues/622)）。三小片顺序固定：首次分词写原文跨度并升 `user_version`；IGT 按跨度定位、缺位置不编造高亮；再按引用做局部复核与拆句保留。1b-3 仍整份卸下 | 变原文→局部待复核→分批修复；领域资格／依赖接口及反例测试通过，查询／导出消费者一致性分别在4／6验证；撤销与恢复不盖后改内容。局部保留以该调研第三小片的引用规则验收，不能只加 `span` 再跑两条字符串 |
 | 3：完整词典与项目字段                | 依赖稳定身份/事务/草稿，完成全模型控件及已接受宿主的类型化字段；定义迁移/引用清理与本域一起交付；1d-6 已交基础田野字段及面板不重做，本片仅接完整词典／其余类型化字段与查询适配                                                                                                                                                       | 全字段写后重开、嵌套不丢、义项迁移与gloss独立；字段定义变化全量合规且冲突不覆盖                                      |
 | 4：专业查询                          | 文法/类型正确性可在前段准备；正式执行依赖2/3的字段资格与类型、单写者/只读协调。先协调与可取消执行，再构建器/文本/结果；ADR-0134 并入 KWIC、语素范式、反例查找与查找替换（一次替换一步撤销），同一套查询供 5b 作工具；读／查询代码登记与D11协调见[查询执行](../specs/desktop-query-execution/tasks.md) | 全项目跨窗锁、取消确认、稳定完整范围/截断、过期定位；固定答案集和常用查询性能通过                                    |
@@ -52,7 +53,11 @@ last_reviewed: 2026-12-23
 
 2026-12-04阶段衔接定稿：2–3b交领域资格／依赖接口与测试，4／6在各自交付时核对消费者一致性；4接替D11与writer/observer协调，并登记可供UI／CLI／助手／MCP复用的读查询能力，外部入口不提前实现。5a统一现有模型候选、录音阶段A及未来5b建议的持久候选／依赖／人工原子采纳合同，格式ADR与增量审阅先行；查询锁中候选仅内存、5a真实存储接入后复验。5b从首个只读流程即落实E11云授权／撤销及A9，定稿核完整桌面导入图，退出含一周自用后默认开启；[保存恢复规格](../specs/desktop-save-recovery/design.md)承载细节。
 
-CLI后续独立写、转交与MCP的共同合同见[后续接入规格](../specs/desktop-cli-contract-access/requirements.md)及[ADR-0179](../../adr/0179-cli-write-preview-and-explicit-authorization.md)、[ADR-0180](../../adr/0180-external-mcp-access-and-authorization.md)。它们不扩大1e首程、不插入当前队列、不作为首发新增阻断；按各阶段前置另行确认实施排期。5b的MCP信任设置指连接外部证据工具，不等于对外MCP服务已交付。
+**Agent Native 与桌面业务同步交付**。按 [工程规范 §5.6](../../../ENGINEERING.md#56-agent-native-业务能力对等) 和 [ADR-0208](../../adr/0208-agent-native-desktop-parity.md)，新增或改变业务结果时，在所属切片同步实现 CLI、能力发现、Schema、权限和恢复路径，以合成项目验证 GUI、真实命令及 Agent 调用。仅完成 UI 或登记未来缺口不能销账。受限能力保留桌面独立审批。未授权助手或 MCP 不得借道 CLI。
+
+- **当前范围**。按 [P3 后校准](../specs/desktop-cli-contract-access/design.md#交付范围校准) 计 227 项，含 221 项桌面任务和 6 项首程独有结果。P3 第六批补齐材料术语、命名与项目概览，六批查询共 43 项，累计覆盖 49/227，其中桌面 43/221。Windows 实包待验。存量查询不等待完整专业检索。
+- **后续模块**。切片 2 的标注分析及关联笔记、切片 3 的词典及词条附件、切片 4 的语料检索与定位分别保留 15、15、2 项现有线索，均不作为当前欠项。研究笔记等尚无正式任务的模块不预填分母。开发时复核实际分支，随各片同步交付并更新分母和验收证据。
+- **共用基础**。P4 依赖切片 4 的写者身份、会话及 epoch，先接已交付业务的运行中转交、历史与刷新。P5 处理文件授权、批量、恢复和高风险独立确认。P6 的 Skill 和合成任务评估随各片推进。P7 外部 MCP 等切片 4、5a 和客户端绑定验收，沿用独立授权。
 
 第二程继续保留：ADR-0098模型交付余项、B7、协作、可选放量；不因新增首发要求全面解冻。Linux/Intel Mac不因此成为新增首发平台。旧阶段表/日期仅作历史工作索引，与本节冲突不再执行。
 

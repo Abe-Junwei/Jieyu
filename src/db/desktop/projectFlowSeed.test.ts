@@ -1,3 +1,4 @@
+import { seedCliMedia } from '../../test/desktopCliMediaFixture';
 import { createHash, randomUUID } from 'node:crypto';
 import { createConfiguredProject } from './projectCreation';
 import { openProject } from './openProject';
@@ -12,7 +13,7 @@ const outFile = process.env.JIEYU_DESKTOP_FLOW_OUT;
 
 describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
   // Real SQLite commits and file I/O exceed the unit-test default on Windows runners.
-  it('writes a synthetic project and releases the folder lock', () => {
+  it('writes a synthetic project and releases the folder lock', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'jieyu-m4c-'));
     const clip = wavSilence(2);
     const takeWav = wavSilence(1);
@@ -129,12 +130,28 @@ describe.skipIf(outFile === undefined)('desktop project flow seed', () => {
         contentType: 'transcription',
         languageId,
       }) as { id: string };
-      callDesktopSession(session.sessionId, 'units.create', {
+      const takeUnit = callDesktopSession(session.sessionId, 'units.create', {
         layerId: takeLayer.id,
         startMs: 300,
         endMs: 600,
         text: 'three',
-      });
+      }) as { id: string };
+      if (process.env.JIEYU_CLI_MEDIA_SEED === '1') {
+        callDesktopSession(session.sessionId, 'naming.edit', {
+          action: 'create',
+          operationId: 'preset',
+          name: 'Image',
+          prefix: 'pic',
+          nextNumber: 9,
+        });
+        await seedCliMedia(
+          session.sessionId,
+          takeResult.manuscript.id,
+          takeLayer.id,
+          takeUnit.id,
+          wavSilence(0.25),
+        );
+      }
       const manuscripts = callDesktopSession(session.sessionId, 'manuscripts.list', {}) as Array<{
         title: Record<string, string>;
         textOrigin?: true;

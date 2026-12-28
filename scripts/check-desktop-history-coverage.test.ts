@@ -439,3 +439,144 @@ it('requires CLI file publication evidence and rejects extra writes', async () =
   f.points[point] = 2;
   expect(checkHistoryCoverage(f)).toEqual(refused);
 });
+
+it('requires discovery privacy and schema checks at the reviewed call sites', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const [path, point, assertion] of [
+    [
+      'src/desktop/cli/presetQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalMaterial',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalOverview.test.ts',
+      'src/db/desktop/formalOverview.ts#formalOverview.{\n    project,\n    manuscripts,\n    progress,\n    recordings,\n    contentCounts,\n    languageDirectory,\n    attachmentCount,\n  }|domain-call:readProjectOverview',
+      'expect(item.progress).toEqual(desktop.progress)',
+    ],
+    [
+      'src/db/desktop/formalNaming.test.ts',
+      'src/db/desktop/formalNaming.ts#formalNaming.presets|domain-call:listNamingPresets',
+      "expect(formalNaming(db, 'naming.list', {})).toEqual(list)",
+    ],
+    [
+      'src/db/desktop/formalMaterial.test.ts',
+      'src/db/desktop/formalMaterial.ts#formalMaterial.sensitive|domain-call:readAssetSensitivity',
+      'expect(rows).toEqual([{ ...manuscript, ...expected }])',
+    ],
+    [
+      'src/desktop/cli/mediaQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalNotes',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalRecordings.test.ts',
+      'src/db/desktop/formalRecordings.ts#clips|domain-call:listRecordings',
+      'expect(rows).toEqual(expected)',
+    ],
+    [
+      'src/db/desktop/formalNotes.test.ts',
+      'src/db/desktop/formalNotes.ts#formalNotes|domain-call:getManuscript',
+      "expect(unit[0]).not.toHaveProperty('provenance')",
+    ],
+    [
+      'src/db/desktop/formalMedia.test.ts',
+      'src/db/desktop/formalMedia.ts#formalMedia|domain-call:listActiveMedia',
+      'expect(rows).toEqual(expected)',
+    ],
+    [
+      'src/desktop/cli/languageQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalLanguageUses',
+      'expect(result.items, command).toMatchObject(expected)',
+    ],
+    [
+      'src/db/desktop/formalLayerLanguages.test.ts',
+      'src/db/desktop/formalLayerLanguages.ts#activeLinks.links|domain-call:listLayerLinks',
+      'expect(rows).toEqual(members)',
+    ],
+    [
+      'src/db/desktop/formalLanguageUses.test.ts',
+      'src/db/desktop/formalLanguageUses.ts#formalLanguageUses|domain-call:getProjectLanguage',
+      'expect(counts).toHaveLength(1)',
+    ],
+    [
+      'src/db/desktop/formalCatalog.test.ts',
+      'src/db/desktop/formalCatalog.ts#formalCatalog|domain-call:listProjectLanguages',
+      'expect(bridges).toHaveLength(1)',
+    ],
+    [
+      'src/desktop/cli/filteredQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalAssets',
+      "expect(stale.error).toBe('staleCursor')",
+    ],
+    [
+      'src/db/desktop/formalFields.test.ts',
+      'src/db/desktop/formalFields.ts#definitions|domain-call:listDefinitions',
+      'expect(results).toEqual(expected)',
+    ],
+    [
+      'src/db/desktop/formalPeople.test.ts',
+      'src/db/desktop/formalPeople.ts#profile.{ data, materials, durationMs }|domain-call:participantDetail',
+      'expect(rows).toEqual(directory)',
+    ],
+    [
+      'src/db/desktop/formalAssets.test.ts',
+      'src/db/desktop/formalAssets.ts#targets.page|domain-call:searchAssetTargets',
+      'expect(references).toHaveLength(2)',
+    ],
+    [
+      'src/desktop/cli/detailQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:formalDetails',
+      "expect(rejected).not.toHaveProperty('items')",
+    ],
+    [
+      'src/db/desktop/formalDetails.test.ts',
+      'src/db/desktop/formalDetails.ts#metadataDetail.snapshot|domain-call:publicMetadata',
+      "expect(result).toHaveProperty('forms.ranges', [range])",
+    ],
+    [
+      'src/desktop/cli/formalQuery.test.ts',
+      'src/db/desktop/formalPage.ts#formalPage|domain-call:withReadOnlyProject',
+      "expect(stale).not.toHaveProperty('items')",
+    ],
+    [
+      'src/db/desktop/formalRead.test.ts',
+      'src/db/desktop/formalRead.ts#formalRows|domain-call:listManuscripts',
+      'expect(members).toEqual(roster.map(pick))',
+    ],
+    [
+      'src/desktop/cli/discovery.test.ts',
+      'src/desktop/cli/discovery.ts#query.results|domain-call:speakerSummary',
+      'expect(emits(committed)).toBe(true)',
+    ],
+    [
+      'src/desktop/cli/cli.process.test.ts',
+      'src/desktop/cli/speakerCommand.ts#key|file:writeFileSync',
+      "expect(killed.stdout).toBe('')",
+    ],
+    [
+      'src/db/desktop/standaloneSpeaker.test.ts',
+      'src/db/desktop/standaloneSpeaker.ts#checked|domain-call:codeKey',
+      "expect(call(folder, request, 'verify')).toEqual(result)",
+    ],
+    [
+      'src/desktop/cli/cli.process.test.ts',
+      'src/desktop/cli/runCli.ts#runCli|domain-call:discover',
+      'expect(files()).toEqual(initial)',
+    ],
+    [
+      'src/desktop/cli/discovery.test.ts',
+      'src/desktop/cli/commands.ts#argumentsFor.spec|domain-call:invocationResult',
+      'expect(accepts(spec.examples.invalid)).toBe(false)',
+    ],
+  ] as const) {
+    const f = fixture();
+    const source = readFileSync(path, 'utf8');
+    f.points[point] = 1;
+    Object.assign(f.files, { [path]: source.replace(assertion, 'expect(true).toBe(true)') });
+    expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+    Object.assign(f.files, { [path]: source });
+    expect(checkHistoryCoverage(f)).toEqual([]);
+    f.points[point] = 2;
+    expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+  }
+});

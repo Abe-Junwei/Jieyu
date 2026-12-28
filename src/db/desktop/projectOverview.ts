@@ -22,7 +22,7 @@ interface OverviewLanguage {
   orthographyId: string | null;
   orthographyName: Record<string, string> | null;
 }
-interface LanguageLists {
+export interface LanguageLists {
   object: OverviewLanguage[];
   working: OverviewLanguage[];
 }

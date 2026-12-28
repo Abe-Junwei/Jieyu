@@ -68,6 +68,8 @@ jobs:
       - name: Type check
         if: needs.scope.outputs.mode != 'docs'
         run: npm run typecheck
+      - name: Desktop CLI delivery scope and coverage baseline
+        run: node --test scripts/cli-baseline.test.mjs
       - name: Desktop history coverage
         if: needs.scope.outputs.mode != 'docs'
         env:

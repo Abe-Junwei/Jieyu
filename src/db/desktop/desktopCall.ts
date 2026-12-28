@@ -3538,3 +3538,5 @@ async function callDesktopSessionWithVerifiedFiles(
     for (const release of releases.reverse()) release();
   }
 }
+
+export { callStandaloneSpeaker, SpeakerApprovalError, SpeakerRequestError } from './standaloneSpeaker';

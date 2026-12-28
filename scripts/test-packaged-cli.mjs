@@ -27,23 +27,304 @@ const hash = () =>
     .update(readFileSync(join(project, 'project.sqlite')))
     .digest('hex');
 const before = hash();
-function run(code, ...args) {
+function invoke(code, ...args) {
   const start = performance.now();
-  const result = spawnSync(exe, [...args, '--json'], {
+  const result = spawnSync(exe, args, {
     encoding: 'utf8',
     timeout: 30000,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', JIEYU_DESKTOP_USER_DATA: root },
   });
   if (result.error) throw result.error;
   assert.equal(result.status, code, result.stderr);
+  console.log(args[0], code, Math.round(performance.now() - start) + 'ms');
+  return result;
+}
+function run(code, ...args) {
+  const result = invoke(code, ...args, '--json');
   assert.equal(result.stdout[0], '{', 'stdout must start with the JSON result');
+  // Electron may add platform diagnostics on stderr but application JSON belongs on stdout.
+  assert.doesNotMatch(result.stderr, /"schemaVersion"/);
+  if (args[0] === 'capabilities' || args[0] === 'schema') {
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /private-cli-sentinel|speakers\.patch|naming\.previewFile/,
+    );
+    assert.ok(!result.stdout.includes(JSON.stringify(project).slice(1, -1)));
+  }
   const data = JSON.parse(result.stdout);
   assert.equal(data.schemaVersion, 1);
-  console.log(args[0], code, Math.round(performance.now() - start) + 'ms');
   return data;
+}
+function discovery() {
+  const domains = {
+    'cli.asset': 'assets',
+    'cli.assetAttachments': 'assets',
+    'cli.assetCatalog': 'assets',
+    'cli.assetReminders': 'assets',
+    'cli.assetTargets': 'assets',
+    'cli.assetUses': 'assets',
+    'cli.bridges': 'bridges',
+    'cli.conversionOptions': 'layers',
+    'cli.diagnosePreview': 'diagnostics',
+    'cli.diagnoseWrite': 'diagnostics',
+    'cli.doctor': 'project',
+    'cli.exportJym': 'exchange',
+    'cli.exportJyt': 'exchange',
+    'cli.fieldDefinitions': 'customFields',
+    'cli.fieldReferences': 'customFields',
+    'cli.fieldwork': 'fieldwork',
+    'cli.inspect': 'project',
+    'cli.language': 'catalog',
+    'cli.languageRemoval': 'metadata',
+    'cli.languageUses': 'metadata',
+    'cli.languages': 'catalog',
+    'cli.layerLanguages': 'layers',
+    'cli.layerLinks': 'layers',
+    'cli.layerMetadata': 'layers',
+    'cli.layers': 'layers',
+    'cli.manuscriptMetadata': 'manuscripts',
+    'cli.manuscriptPreview': 'naming',
+    'cli.manuscripts': 'manuscripts',
+    'cli.materialOptions': 'material',
+    'cli.media': 'media',
+    'cli.namingPresets': 'naming',
+    'cli.namingPreview': 'naming',
+    'cli.notes': 'notes',
+    'cli.orthographies': 'orthographies',
+    'cli.participant': 'participants',
+    'cli.participants': 'participants',
+    'cli.points': 'points',
+    'cli.project': 'project',
+    'cli.projectMetadata': 'project',
+    'cli.projectOverview': 'project',
+    'cli.recordingPlan': 'recordings',
+    'cli.recordingTargets': 'recordings',
+    'cli.recordings': 'recordings',
+    'cli.speakerCreate': 'speakers',
+    'cli.speakers': 'speakers',
+    'cli.unitLanguage': 'units',
+    'cli.unitRecord': 'units',
+    'cli.units': 'units',
+  };
+  const marker = 'private-cli-sentinel';
+  const list = run(0, 'capabilities');
+  assert.equal(list.command, 'capabilities');
+  assert.deepEqual(
+    list.capabilities.map((c) => c.id),
+    Object.keys(domains),
+  );
+  for (const { id, domain } of list.capabilities) {
+    assert.equal(domain, domains[id]);
+    const detail = run(0, 'schema', id);
+    assert.equal(detail.command, 'schema');
+    assert.equal(detail.capability.id, id);
+    assert.equal(detail.capability.inputSchema.type, 'object');
+    if (id === 'cli.speakerCreate') {
+      assert.equal(detail.capability.command, 'speakers.create');
+      assert.equal(detail.capability.projectWrite, true);
+      assert.equal(detail.capability.preview, 'default');
+      assert.equal(detail.capability.authorization, 'explicitConfirmation');
+      assert.equal(detail.capability.receipt, 'speakerCreate');
+      assert.ok(detail.capability.outputSchema.anyOf.length);
+    } else assert.equal(detail.capability.outputSchema.type, 'object');
+  }
+  for (const domain of new Set(Object.values(domains))) {
+    const filtered = run(0, 'capabilities', '--domain', domain);
+    assert.deepEqual(
+      filtered.capabilities,
+      list.capabilities.filter((c) => c.domain === domain),
+    );
+  }
+  for (const [error, ...args] of [
+    ['unknownDomain', 'capabilities', '--domain', marker],
+    ['unknownCapability', 'schema', 'speakers.create'],
+    ['usage', 'schema'],
+  ]) {
+    const rejected = run(2, ...args);
+    assert.equal(rejected.error, error);
+    assert.equal(rejected.retryable, false);
+    assert.ok(typeof rejected.recovery === 'string' && rejected.recovery.length);
+  }
+  for (const [locale, heading] of [
+    ['zh-CN', '可用命令'],
+    ['en-US', 'Available commands'],
+  ]) {
+    writeFileSync(join(root, 'cli-locale'), locale);
+    const text = invoke(0, 'capabilities', '--domain', 'project');
+    assert.ok(text.stdout.includes(heading));
+    assert.match(text.stdout, /cli\.inspect/);
+    assert.doesNotMatch(text.stdout, /cli\.exportJyt/);
+    const detail = invoke(0, 'schema', 'cli.inspect');
+    assert.match(detail.stdout, /cli\.inspect/);
+    const invalid = invoke(2, 'schema', marker);
+    assert.equal(invalid.stdout, '');
+    assert.match(invalid.stderr, /jieyu capabilities/);
+    assert.ok(!invalid.stderr.includes(marker));
+    assert.deepEqual(run(0, 'capabilities'), list);
+  }
 }
 try {
   assert.equal(run(0, 'inspect', project).manuscripts, 2);
+  const first = run(0, 'manuscripts.list', project, '--limit', '1');
+  assert.equal(first.total, 2);
+  const identity = ['--project-id', first.source.projectId];
+  const second = run(
+    0,
+    'manuscripts.list',
+    project,
+    ...identity,
+    '--limit',
+    '1',
+    '--cursor',
+    first.nextCursor,
+  );
+  assert.equal(second.nextCursor, null);
+  assert.equal(first.revision, second.revision);
+  const documents = [...first.items, ...second.items];
+  assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
+  const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
+  const options = run(
+    0,
+    'material.options',
+    project,
+    ...identity,
+    '--kind',
+    'manuscript',
+    '--id',
+    scope.at(-1),
+  );
+  assert.ok(options.items[0].terms.some((term) => term.id === 'speaker'));
+  const presets = () => run(0, 'naming.list', project, ...identity).items;
+  const preset = presets().find((p) => p.prefix === 'pic');
+  assert.equal(
+    run(
+      0,
+      'naming.preview',
+      project,
+      ...identity,
+      '--preset',
+      preset.id,
+      '--filename',
+      'Test.PNG',
+      '--description',
+      'Hello',
+    ).items[0].displayName,
+    'pic0009_hello.png',
+  );
+  assert.equal(presets().find((p) => p.id === preset.id).nextNumber, 9);
+  assert.equal(
+    run(0, 'naming.previewManuscript', project, ...identity, '--name', 'Test').items[0].name,
+    'Test',
+  );
+  const overview = run(0, 'project.overview', project, ...identity).items[0];
+  assert.equal(overview.manuscripts.length, 2);
+  assert.ok(overview.progress.counts.total > 0);
+  const media = run(0, 'media.list', project, ...identity);
+  assert.ok(media.items.some((row) => row.duration === 2));
+  assert.doesNotMatch(JSON.stringify(media), /"relpath"|"sha256"/);
+  const take = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Take').id];
+  const markers = run(0, 'points.list', project, ...take);
+  assert.deepEqual(
+    markers.items.map((row) => row.timeMs),
+    [400, 500],
+  );
+  const voice = run(0, 'layers.list', project, ...take).items.find(
+    (row) => row.name.und === 'CLI voice',
+  );
+  const audio = [...take, '--layer', voice.id];
+  const clips = run(0, 'recordings.list', project, ...audio);
+  assert.equal(clips.total, 1);
+  assert.doesNotMatch(JSON.stringify(clips), /"fileId"|"bytes"/);
+  const { unitId, hostLayerId } = clips.items[0];
+  const targets = run(0, 'recordings.listTargets', project, ...audio);
+  assert.ok(targets.items.some((row) => row.host && row.id === hostLayerId));
+  const plan = run(
+    0,
+    'recordings.planTranscription',
+    project,
+    ...audio,
+    '--unit',
+    unitId,
+    '--target-layer',
+    hostLayerId,
+  );
+  assert.equal(plan.items[0].action, 'write');
+  assert.equal(plan.items[0].hasBody, true);
+  const note = [...take, '--layer', hostLayerId, '--unit', unitId];
+  assert.equal(run(0, 'notes.list', project, ...note).items[0].content.und, 'Unit note');
+  assert.equal(
+    run(0, 'notes.list', project, ...note, '--kind', 'body').items[0].content.und,
+    'Body note',
+  );
+  assert.equal(run(2, 'notes.list', project, ...note, '--kind', 'token').error, 'usage');
+  const assets = run(0, 'assets.catalog', project, ...identity);
+  assert.ok(assets.items.length > 0);
+  const asset = assets.items[0].id;
+  assert.equal(run(0, 'assets.get', project, '--asset', asset).items[0].id, asset);
+  assert.ok(run(0, 'assets.uses', project, '--asset', asset).totalExact);
+  assert.ok(run(0, 'assets.manuscriptAttachments', project, ...scope).totalExact);
+  assert.equal(run(0, 'assets.targets', project, '--kind', 'manuscript').total, 2);
+  assert.equal(run(0, 'assets.reminders', project).total, 0);
+  const ids = documents.map((m) => m.id);
+  const batch = run(0, 'fieldwork.read', project, '--kind', 'manuscript', '--ids', ids.join(','));
+  assert.deepEqual(batch.items.map((m) => m.id).sort(), ids.sort());
+  assert.ok(run(0, 'customFields.listDefinitions', project).totalExact);
+  assert.equal(
+    run(2, 'customFields.searchReferences', project, '--definition', 'missing').error,
+    'invalidScope',
+  );
+  const languages = run(0, 'catalog.listLanguages', project, ...identity);
+  const lang = languages.items.find((row) => row.name.und === 'Synthetic language').id;
+  assert.equal(run(0, 'catalog.getLanguage', project, '--language', lang).items[0].id, lang);
+  assert.ok(run(0, 'orthographies.list', project, '--language', lang).totalExact);
+  assert.ok(run(0, 'bridges.list', project).totalExact);
+  assert.equal(run(0, 'metadata.languageRemoval', project, '--ids', lang).items[0].id, lang);
+  assert.equal(
+    run(0, 'metadata.languageUses', project, ...scope, '--ids', lang, '--role', 'object').items[0]
+      .languageId,
+    lang,
+  );
+  assert.ok(run(0, 'layers.listLinks', project, ...scope).totalExact);
+  const layers = run(0, 'layers.list', project, ...scope);
+  assert.equal(run(0, 'project.get', project, ...identity).items[0].id, first.source.projectId);
+  assert.equal(
+    run(0, 'project.metadata.get', project, ...identity).items[0].id,
+    first.source.projectId,
+  );
+  assert.equal(run(0, 'manuscripts.metadata.get', project, ...scope).items[0].title.und, 'Clip');
+  const texts = layers.items.flatMap((layer) => {
+    const target = [...scope, '--layer', layer.id];
+    assert.equal(run(0, 'layers.metadata.get', project, ...target).items[0].metadata.id, layer.id);
+    const units = run(0, 'units.list', project, ...target).items;
+    const one = units.find((unit) => unit.text === 'one');
+    if (one) {
+      assert.equal(
+        run(0, 'layers.listLanguageMembers', project, ...target).items[0].languageId,
+        lang,
+      );
+      assert.equal(
+        run(0, 'layers.conversionOptions', project, ...target).items[0].layerId,
+        layer.id,
+      );
+      assert.equal(
+        run(0, 'units.language.get', project, ...target, '--unit', one.id).items[0].unitId,
+        one.id,
+      );
+      assert.equal(
+        run(2, 'units.language.get', project, ...target, '--unit', 'unknown').error,
+        'invalidScope',
+      );
+      const record = run(0, 'units.record.get', project, ...target, '--unit', one.id).items[0];
+      assert.equal(record.unitId, one.id);
+      assert.equal(record.textLayerId, layer.id);
+      assert.equal(record.forms.body, 'one');
+      assert.ok(!('items' in run(2, 'units.record.get', project, ...target, '--unit', 'missing')));
+    }
+    return units.map((unit) => unit.text);
+  });
+  assert.ok(texts.includes('one') && texts.includes('two'));
+  assert.equal(run(0, 'speakers.list', project, ...scope).totalExact, true);
+  assert.equal(run(2, 'speakers.list', project, '--project-id', 'wrong').error, 'denied');
   assert.equal(run(0, 'doctor', project).report.ok, true);
   assert.equal(run(2, 'unknown', project).error, 'usage');
   assert.equal(run(4, 'doctor', join(root, 'missing')).error, 'invalid');
@@ -74,6 +355,8 @@ try {
   mkdirSync(lock);
   try {
     writeFileSync(join(lock, 'owner'), 'fixture');
+    // Even while a project is busy, discovery must not require or disturb it.
+    discovery();
     assert.equal(run(3, 'inspect', project).error, 'busy');
     const stale = new Date(Date.now() - 60000);
     utimesSync(lock, stale, stale);

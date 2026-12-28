@@ -127,7 +127,17 @@ export function previewPresetImport(
   input: PresetPreviewInput,
 ): PresetImportIntent & { displayName: string } {
   const candidate = requireAssetCandidate(scope, input.candidateId);
-  const extension = fileExtension(candidate.filename).toLowerCase();
+  return previewPresetFilename(db, candidate.filename, input);
+}
+
+// A preview needs only the suffix. Import still resolves the session candidate
+// and recomputes the intent through previewPresetImport before consumption.
+export function previewPresetFilename(
+  db: Db,
+  filename: string,
+  input: Pick<PresetPreviewInput, 'presetId' | 'description'>,
+): PresetImportIntent & { displayName: string } {
+  const extension = fileExtension(filename).toLowerCase();
   const preset = getNamingPreset(db, input.presetId);
   if (!preset.active) throw Error('naming preset inactive');
   if (preset.nextNumber > LAST_NUMBER) throw Error('naming preset exhausted');

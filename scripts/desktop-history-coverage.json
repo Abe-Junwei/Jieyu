@@ -10129,7 +10129,7 @@
         "manuscripts.metadata.update|roster|desktop:call"
       ]
     },
-    "src/db/desktop/personSerials.ts#reserveCode.serial|domain-call:codeKey": {
+    "src/db/desktop/personSerials.ts#planCode.serial|domain-call:codeKey": {
       "count": 1,
       "cases": [
         "assets.patch|roster|desktop:call",

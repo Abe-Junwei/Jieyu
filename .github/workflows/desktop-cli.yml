@@ -13,6 +13,40 @@ on:
       - 'electron/cliInstall.ts'
       - 'electron/vite*.ts'
       - 'src/desktop/cli/**'
+      - 'src/db/desktop/catalog*.ts'
+      - 'src/db/desktop/bridgeStore.ts'
+      - 'src/db/desktop/languageRemoval.ts'
+      - 'src/db/desktop/languageProfile.ts'
+      - 'src/db/desktop/conversion.ts'
+      - 'src/db/desktop/layers.ts'
+      - 'src/db/desktop/unitTextLayers.ts'
+      - 'src/db/desktop/textLanguage*.ts'
+      - 'src/db/desktop/orthography*.ts'
+      - 'src/db/desktop/metadataSnapshot.ts'
+      - 'src/db/desktop/layerMetadata.ts'
+      - 'src/db/desktop/unitRecords.ts'
+      - 'src/db/desktop/projectIdentity.ts'
+      - 'src/db/desktop/formal*.ts'
+      - 'src/db/desktop/naming*.ts'
+      - 'src/db/desktop/manuscriptNaming.ts'
+      - 'src/db/desktop/material*.ts'
+      - 'src/db/desktop/projectOverview*.ts'
+      - 'src/db/desktop/projectFlowSeed.test.ts'
+      - 'src/test/desktopCliMediaFixture.ts'
+      - 'src/db/desktop/notes.ts'
+      - 'src/db/desktop/points.ts'
+      - 'src/db/desktop/media*.ts'
+      - 'src/db/desktop/recording*.ts'
+      - 'src/db/desktop/participantRead.ts'
+      - 'src/db/desktop/projectAsset*.ts'
+      - 'src/db/desktop/fieldworkBatch*.ts'
+      - 'src/db/desktop/customField*.ts'
+      - 'src/db/desktop/standaloneSpeaker*.ts'
+      - 'src/db/desktop/speakerHistory.ts'
+      - 'src/db/desktop/personSerials.ts'
+      - 'src/db/desktop/editReceipts.ts'
+      - 'src/db/desktop/operationContract.ts'
+      - 'src/db/desktop/operationContract.test.ts'
       - 'src/db/desktop/projectDoctor.ts'
       - 'src/db/desktop/operationTelemetry.ts'
       - 'src/db/desktop/projectExchangePayload.ts'
@@ -57,12 +91,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix user-guide
-      # Concurrent SQLite schema creation saturates the Windows runner's disk.
+      # Repeated SQLite project creation and reopen contend for disk on both runners.
       - name: Verify CLI and logging against real project files
         run: >-
           npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts
           src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
-          ${{ runner.os == 'Windows' && '--maxWorkers=1 --testTimeout=60000' || '' }}
+          src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
+          src/db/desktop/formalCatalog.test.ts src/db/desktop/formalLayerLanguages.test.ts
+          src/db/desktop/formalLanguageUses.test.ts
+          src/db/desktop/formalMedia.test.ts src/db/desktop/formalNotes.test.ts
+          src/db/desktop/formalRecordings.test.ts
+          src/db/desktop/formalMaterial.test.ts src/db/desktop/formalNaming.test.ts src/db/desktop/formalOverview.test.ts
+          src/db/desktop/formalDetails.test.ts
+          src/db/desktop/formalPeople.test.ts src/db/desktop/formalAssets.test.ts
+          src/db/desktop/formalFields.test.ts
+          src/db/desktop/formalRead.test.ts
+          src/db/desktop/speakerReceipts.test.ts src/db/desktop/speakerDirectory.test.ts
+          --maxWorkers=1 --testTimeout=60000
       - name: Probe the Electron GUI binary without a launcher
         id: probe
         continue-on-error: ${{ runner.os == 'Windows' }}
@@ -78,6 +123,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export JIEYU_CLI_MEDIA_SEED=1
           export JIEYU_DESKTOP_FLOW_OUT="$RUNNER_TEMP/project.txt"
           npx vitest run src/db/desktop/projectFlowSeed.test.ts
           npm run build
