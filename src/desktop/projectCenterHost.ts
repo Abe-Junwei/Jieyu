@@ -137,7 +137,7 @@ export class ProjectCenterHost {
     this.registry = this.recent.registry();
   }
   private async entries() {
-    await this.registry.seed(await this.recent.list());
+    await this.registry.seedFromRecent();
     return this.registry.list();
   }
   async run(owner: number, raw: unknown): Promise<ProjectCenterResult> {
