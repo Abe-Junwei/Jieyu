@@ -178,3 +178,40 @@ it('refuses malformed scope, replay across projects and pages after access chang
   expect(stale).not.toHaveProperty('items');
   expect(JSON.stringify(run(0, 'speakers.list', folder))).not.toContain('revoked-name');
 });
+
+it('publishes a title contract that accepts linguistic labels but rejects local paths', async () => {
+  const { folder, session, client, run } = fixture();
+  await client.createManuscript(session, { title: { und: '/ŋ/' } });
+  closeDesktopSession(session);
+  const validate = new Ajv().compile(run(0, 'schema', 'cli.manuscripts').capability.outputSchema);
+  const page = run(0, 'manuscripts.list', folder);
+  for (const und of [
+    '/ŋ/',
+    '/ə/ vs /ts/',
+    '/t͡ʃ/ (initial)',
+    '/a.b/',
+    '/ŋ/→/n/',
+    'A/B',
+    'A / B',
+    '/kʰ/ 的分布',
+  ]) {
+    page.items[0].title.und = und;
+    expect(validate(page), und).toBe(true);
+  }
+  for (const und of [
+    '/private/user/project',
+    '/tmp/',
+    '//host/share',
+    '\\\\host\\share',
+    '  c:/Users/test',
+    'D:\\Folder\\file',
+    'fIlE:///private/file',
+    '../data/clip.wav',
+    '~/private',
+    '/ŋ/ /private/clip.wav',
+    'See C:\\private\\file',
+  ]) {
+    page.items[0].title.und = und;
+    expect(validate(page), und).toBe(false);
+  }
+});

@@ -1,3 +1,4 @@
+import { queryLabel } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/^(?=[^\x00]*\S)[^\x00]*$/);
@@ -8,7 +9,7 @@ export const namingSchemas = {
     input: z.strictObject({}),
     item: z.strictObject({
       id,
-      name: z.string().regex(/\S/),
+      name: queryLabel.regex(/\S/),
       prefix,
       nextNumber: z.int().positive().max(1000000000),
       usedHigh: z.int().nonnegative().max(999999999),

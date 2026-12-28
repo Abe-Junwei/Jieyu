@@ -1,7 +1,7 @@
+import { queryLabel as text } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
-const text = z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/);
 const optionalText = text.nullable();
 const revision = z.int().nonnegative();
 const name = z.record(z.string(), text);
@@ -50,10 +50,10 @@ const orthography = z.strictObject({
     localeTag: optionalText,
     regionTag: optionalText,
     variantTag: optionalText,
-    characters: z.string().nullable(),
-    variantGroups: z.string().nullable(),
+    characters: text.nullable(),
+    variantGroups: text.nullable(),
     normalization: optionalText,
-    collation: z.string().nullable(),
+    collation: text.nullable(),
   }),
 });
 const bridge = z.strictObject({
@@ -64,7 +64,7 @@ const bridge = z.strictObject({
   status: z.literal('active'),
   engine: z.literal('table-map'),
   rules: z.strictObject({
-    mappings: z.array(z.strictObject({ from: z.string().min(1), to: z.string() })).min(1),
+    mappings: z.array(z.strictObject({ from: text.min(1), to: text })).min(1),
   }),
 });
 export const catalogSchemas = {

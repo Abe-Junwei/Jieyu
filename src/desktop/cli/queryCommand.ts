@@ -1,3 +1,4 @@
+import { queryLabel } from './queryText';
 import { flags, filteredSchemas, samples, type QueryProtocol } from './queryFilters';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
@@ -13,18 +14,18 @@ import { cliLocale } from './locale';
 const id = z.string().regex(/\S/);
 const time = z.number().nullable();
 const items = {
-  manuscripts: z.strictObject({ id, title: z.strictObject({ und: z.string() }) }),
-  layers: z.strictObject({ id, manuscriptId: id, name: z.record(z.string(), z.string()) }),
+  manuscripts: z.strictObject({ id, title: z.strictObject({ und: queryLabel }) }),
+  layers: z.strictObject({ id, manuscriptId: id, name: z.record(z.string(), queryLabel) }),
   units: z.strictObject({
     id,
     manuscriptId: id,
     layerId: id,
     startMs: time,
     endMs: time,
-    text: z.string(),
+    text: queryLabel,
     speakerId: id.nullable(),
   }),
-  speakers: z.strictObject({ id, code: z.string(), name: z.string() }),
+  speakers: z.strictObject({ id, code: queryLabel, name: queryLabel }),
 };
 const cursor = z.string().regex(/^[1-9][0-9]{0,15}\.[a-f0-9]{64}$/);
 function schemas(spec: ReadQuery) {

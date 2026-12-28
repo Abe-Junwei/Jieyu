@@ -1,9 +1,9 @@
+import { queryLabel as label } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
 const count = z.int().nonnegative();
 const time = z.number().nonnegative();
-const label = z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/);
 const row = z.strictObject({
   id,
   code: label,

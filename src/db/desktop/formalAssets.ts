@@ -1,3 +1,4 @@
+import { publicFileName, publicLabel, publicSearchMatch } from './formalText';
 import type Database from 'better-sqlite3';
 import { InvalidReadScope } from './formalRead';
 import { getManuscript } from './manuscripts';
@@ -18,9 +19,6 @@ import type { ProjectAssetRow } from './projectAssets';
 
 type Db = InstanceType<typeof Database>;
 
-function publicName(value: string) {
-  return value.trim() !== '' && !/[\\/\0]/.test(value) && !/^file:/i.test(value.trim());
-}
 function identity(asset: ProjectAssetRow) {
   return {
     id: asset.id,
@@ -61,7 +59,7 @@ function targets(db: Db, kind: string | undefined, query: string) {
     const page = searchAssetTargets(db, { kind, query, offset });
     for (const row of page.entries) {
       const label = row.label.und ?? '';
-      if (row.available && !/^(?:[a-z]:[\\/]|[\\/]|file:)/i.test(label.trim()))
+      if (row.available && publicLabel.test(label) && publicSearchMatch(row, query))
         result.push({ ...location(row), label });
     }
     if (page.next === null) return result;
@@ -100,7 +98,9 @@ export function formalAssets(
   if (command === 'assets.targets') return targets(db, kind, query);
   const sensitive = readAssetSensitivity(db);
   const visible = (asset: ProjectAssetRow) =>
-    !sensitive.has(asset.id) && asset.deleted_at === null && publicName(asset.display_name);
+    !sensitive.has(asset.id) &&
+    asset.deleted_at === null &&
+    publicFileName.test(asset.display_name);
   if (command === 'assets.reminders')
     return listAssetReminders(db)
       .filter((asset) => !sensitive.has(asset.id))

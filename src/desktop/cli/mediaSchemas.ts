@@ -1,3 +1,4 @@
+import { queryFileName } from './queryText';
 import { z } from 'zod';
 
 export const mediaSchemas = {
@@ -5,10 +6,7 @@ export const mediaSchemas = {
     input: z.strictObject({}),
     item: z.strictObject({
       id: z.string().regex(/\S/),
-      displayName: z
-        .string()
-        .regex(/\S/)
-        .regex(/^(?!(?:[\s\S]* · )?\s*[fF][iI][lL][eE]:)[^\\/\x00]+$/),
+      displayName: queryFileName,
       duration: z.number().nonnegative(),
       createdAt: z.string(),
     }),

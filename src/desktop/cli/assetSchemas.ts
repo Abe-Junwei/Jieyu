@@ -1,3 +1,4 @@
+import { queryFileName, queryLabel } from './queryText';
 import { z } from 'zod';
 const id = z
   .string()
@@ -8,7 +9,7 @@ const revision = z.int().nonnegative();
 const kind = z.enum(['audio', 'video', 'image', 'document', 'other']);
 const identity = {
   id,
-  displayName: z.string(),
+  displayName: queryFileName,
   revision,
   lifecycleGeneration: revision,
   createdAt: z.string(),
@@ -40,9 +41,9 @@ export const assetSchemas = {
     input: assetInput,
     item: z.strictObject({
       ...identity,
-      description: z.string().nullable(),
-      license: z.string().nullable(),
-      access: z.string().nullable(),
+      description: queryLabel.nullable(),
+      license: queryLabel.nullable(),
+      access: queryLabel.nullable(),
       sharingAllowed: z.boolean(),
       languages: z.array(z.strictObject({ languageId: id, orthographyId: id.nullable() })),
       relations: z.strictObject({
@@ -63,7 +64,7 @@ export const assetSchemas = {
   },
   'assets.targets': {
     input: z.strictObject({ kind: targetKind, query: id.optional() }),
-    item: z.strictObject({ ...location, label: z.string() }),
+    item: z.strictObject({ ...location, label: queryLabel }),
   },
   'assets.uses': {
     input: assetInput,

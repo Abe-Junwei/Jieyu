@@ -1,8 +1,9 @@
+import { queryLabel } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
 const rev = z.int().nonnegative();
-const label = z.record(z.string(), z.string());
+const label = z.record(z.string(), queryLabel);
 const host = z.enum([
   'project',
   'manuscript',

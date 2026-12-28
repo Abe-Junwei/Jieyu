@@ -3,7 +3,7 @@ title: CLI MCP 共用合同 design
 doc_type: execution-spec-design
 status: active
 owner: repo
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
@@ -178,6 +178,13 @@ jieyu speakers.create "$project" --input "$request" --json --verify
 - [执行](../../../../src/db/desktop/standaloneSpeaker.ts)在项目锁内核对目录、项目身份、库文件摘要、编号、请求和回执。首次预演在项目外的应用配置目录创建 32 字节随机签名密钥，不保存计划或姓名。确认有效五分钟，过期、换项目、换载荷或基准变化须重新预演。普通确认视为用户授权，有终端权限的 AI 同样能确认。无会话撤销，不授权 MCP、分配、批量或高风险动作。
 - 退出 0 时区分 preview、committed 和 not-submitted。冲突退出 6，参数或确认错误退出 2，占用退出 3，项目无效退出 4，内部失败退出 1。结果不明时保留原请求并先用 --verify 核实。占锁或断线时保持待核实，不得自动换 ID 重放。
 - [进程测试](../../../../src/desktop/cli/cli.process.test.ts)在提交后、响应前终止进程，重开核实同一人员及回执。[安装入口](../../../../scripts/test-packaged-cli-host.mjs)在隔离目录用真实命令提交，重启 GUI 经 preload 读回编号、未分配状态与原回执。macOS 本地和双平台专项均通过。独立复审发现异常 UTF-16 操作 ID 可能折叠，已拒绝孤立代理项并复审通过。范围仅为最小新增，暂不计入完整人员表单对等率。
+
+### P3 六批查询的路径与研究文本
+
+- 41 条只读命令对应 43 项业务结果。沿用项目锁、授权、作用范围、数据来源和分页协议。修正公开字段判断，无新增命令、写入、文件授权、会话或 MCP 资格。
+- 项目和文稿标题、层和人员名称、材料术语、预设名称、语言与正字法、片段、笔记和标记点等研究文本共用[公开文本规则](../../../../src/db/desktop/formalText.ts)。保留 `/ŋ/`、`/ts/ contrasts`、`A / B` 等写法。按词边界拦截本地路径和文件 URI。成对斜杠与单级目录可能同形，常见系统根目录按路径处理。该规则不替代源字段白名单、同源敏感性检查和文件名校验。
+- 文稿列表、元数据和概览遇到路径标题统一拒绝。资料和媒体仅公开有效显示名，文稿来源名不合格时隐藏整个来源。文件名及文稿命名预览仍禁用路径分隔符。资料目标和自定义引用搜索在计数、分页前排除仅命中隐藏字段的记录。其他输出校验失败不返回业务内容。
+- [跨命令回归](../../../../src/desktop/cli/queryPrivacy.test.ts)覆盖桌面写入、重开、共享术语、预设翻页、引用和目标计数、受保护字段与数据库字节。[独立 Schema 校验](../../../../src/desktop/cli/formalQuery.test.ts)核对公开标题。[Electron 回归](../../../../tests/e2e-desktop/cli-query-privacy.spec.ts)在桌面重启后关闭项目，用独立 CLI 进程对照文稿列表、概览标题、材料术语、关联目标和预设列表，重复预览同一编号并核对数据库字节。
 
 ### P3 首批正式查询
 

@@ -1,3 +1,4 @@
+import { queryLabel } from './queryText';
 import { z } from 'zod';
 const id = z.string().regex(/\S/);
 const revision = z.int().nonnegative();
@@ -6,7 +7,7 @@ const people = z.array(z.strictObject({ personId: id, roles: z.array(id) }));
 const term = z.strictObject({
   id,
   kind: z.enum(['role', 'genre', 'keyword']),
-  label: z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/),
+  label: queryLabel,
   revision,
   builtin: z.boolean(),
 });

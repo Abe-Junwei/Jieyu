@@ -1,7 +1,7 @@
+import { queryLabel as displayName } from './queryText';
 import { z } from 'zod';
 
 const id = z.string().regex(/\S/);
-const displayName = z.string().regex(/^(?!\s*(?:[a-zA-Z]:[\\/]|[\\/]|[fF][iI][lL][eE]:))/);
 const label = z.record(z.string(), displayName);
 const manuscript = z.strictObject({ manuscriptId: id });
 const layer = manuscript.extend({ layerId: id });

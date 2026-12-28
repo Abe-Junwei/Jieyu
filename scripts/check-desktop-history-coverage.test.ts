@@ -444,6 +444,16 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   const { readFileSync } = await import('node:fs');
   for (const [path, point, assertion] of [
     [
+      'src/desktop/cli/queryPrivacy.test.ts',
+      'src/db/desktop/formalDetails.ts#metadataDetail.common.title|domain-call:publicTitle',
+      "expect(result.stdout).not.toContain('path-sentinel')",
+    ],
+    [
+      'src/desktop/cli/queryPrivacy.test.ts',
+      'src/db/desktop/formalAssets.ts#targets|domain-call:publicSearchMatch',
+      "expect(find('path-sentinel')).toMatchObject({ items: [], total: 0, totalExact: true })",
+    ],
+    [
       'src/desktop/cli/presetQuery.test.ts',
       'src/db/desktop/formalPage.ts#formalPage|domain-call:formalMaterial',
       'expect(result.items, command).toMatchObject(expected)',

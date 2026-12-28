@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { InvalidReadScope } from './formalRead';
+import { InvalidReadScope, publicTitle } from './formalRead';
 import { readProjectOverview } from './projectOverview';
 
 export function formalOverview(
@@ -21,6 +21,8 @@ export function formalOverview(
     languageDirectory,
     attachmentCount,
   } = readProjectOverview(db, folder);
+  publicTitle(project.title);
+  for (const manuscript of manuscripts) publicTitle(manuscript.title);
   return [
     {
       project,

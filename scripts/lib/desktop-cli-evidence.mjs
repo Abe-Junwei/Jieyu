@@ -22,6 +22,22 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/queryPrivacy.test.ts',
+    required: [
+      "expect(result.stdout).not.toContain('path-sentinel')",
+      "expect(find('path-sentinel')).toMatchObject({ items: [], total: 0, totalExact: true })",
+      "expect(result.data).not.toHaveProperty('items')",
+      'expect(bytes().equals(before)).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/formalDetails.ts#metadataDetail.common.title|domain-call:publicTitle': 1,
+      'src/db/desktop/formalDetails.ts#formalDetails.title|domain-call:publicTitle': 1,
+      'src/db/desktop/formalOverview.ts#formalOverview|domain-call:publicTitle': 2,
+      'src/db/desktop/formalAssets.ts#targets|domain-call:publicSearchMatch': 1,
+      'src/db/desktop/formalFields.ts#references|domain-call:publicSearchMatch': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/presetQuery.test.ts',
     required: [
       'expect(result.items, command).toMatchObject(expected)',
