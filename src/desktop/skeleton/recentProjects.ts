@@ -77,11 +77,8 @@ export class RecentProjectsStore {
     private readonly userDataRoot: string,
     private readonly registered = false,
   ) {
-    this.file = path.join(
-      path.resolve(userDataRoot),
-      'preferences',
-      registered ? 'registered-projects.json' : 'recent-projects.json',
-    );
+    const name = registered ? 'registered-projects.json' : 'recent-projects.json';
+    this.file = path.resolve(userDataRoot, 'preferences', name);
   }
 
   registry(): RecentProjectsStore {
@@ -89,9 +86,11 @@ export class RecentProjectsStore {
   }
 
   /** One-way migration from already-authorized recent locators, including disconnected folders. */
-  seed(entries: RecentProject[]): Promise<void> {
-    if (!this.registered || !entries.every(validEntry)) return Promise.reject(invalid());
+  seedFromRecent(): Promise<void> {
+    if (!this.registered) return Promise.reject(invalid());
     return this.serial(async () => {
+      // Take the snapshot under the same directory lease as explicit removal.
+      const { entries } = await new RecentProjectsStore(this.userDataRoot).read();
       const current = (await this.read()).entries;
       const added = entries.filter(
         (row) => !current.some((known) => known.absolutePath === row.absolutePath),
@@ -275,18 +274,27 @@ export class RecentProjectsStore {
   }
 
   remove(projectId: string, absolutePath: string): Promise<RecentProject[]> {
+    return this.serial(() => this.removeLocked(projectId, absolutePath));
+  }
+
+  unregister(projectId: string, absolutePath: string): Promise<RecentProject[]> {
+    if (this.registered) return Promise.reject(invalid());
     return this.serial(async () => {
-      if (typeof projectId !== 'string' || typeof absolutePath !== 'string') {
-        throw new Error('invalid recent project');
-      }
-      const current = await this.read();
-      const entry = current.entries.find((entry) => entry.absolutePath === absolutePath);
-      if (entry && entry.projectId !== projectId)
-        throw new Error('recent project identity changed');
-      if (!entry) return current.entries;
-      const next = current.entries.filter((candidate) => candidate !== entry);
-      await this.publish(next);
-      return next;
+      // If the second write fails, the remaining recent record can seed registration again.
+      await this.registry().removeLocked(projectId, absolutePath);
+      return this.removeLocked(projectId, absolutePath);
     });
+  }
+
+  private async removeLocked(projectId: string, absolutePath: string): Promise<RecentProject[]> {
+    if (typeof projectId !== 'string' || typeof absolutePath !== 'string')
+      throw new Error('invalid recent project');
+    const current = await this.read();
+    const entry = current.entries.find((entry) => entry.absolutePath === absolutePath);
+    if (entry && entry.projectId !== projectId) throw new Error('recent project identity changed');
+    if (!entry) return current.entries;
+    const next = current.entries.filter((candidate) => candidate !== entry);
+    await this.publish(next);
+    return next;
   }
 }
