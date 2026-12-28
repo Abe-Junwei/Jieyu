@@ -43,6 +43,8 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.assetReminders',
         'cli.assetTargets',
         'cli.assetUses',
+        'cli.backups',
+        'cli.basemapSummary',
         'cli.bridges',
         'cli.conversionOptions',
         'cli.creationCatalog',
@@ -74,14 +76,18 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.notes',
         'cli.orthographies',
         'cli.participant',
+        'cli.participantCreate',
         'cli.participants',
         'cli.points',
         'cli.project',
         'cli.projectMetadata',
         'cli.projectOverview',
+        'cli.providerSummary',
+        'cli.recentProjects',
         'cli.recordingPlan',
         'cli.recordingTargets',
         'cli.recordings',
+        'cli.recycle',
         'cli.speakerCreate',
         'cli.speakers',
         'cli.unitLanguage',
@@ -91,7 +97,14 @@ it('discovers only sorted public results without accessing environment or networ
         expect.objectContaining({
           id,
           entry: 'cli',
-          availability: id === 'cli.creationCatalog' ? 'installed' : 'requiresProject',
+          availability:
+            id === 'cli.creationCatalog'
+              ? 'installed'
+              : ['cli.basemapSummary', 'cli.providerSummary'].includes(id)
+                ? 'requiresDevice'
+                : ['cli.backups', 'cli.recycle', 'cli.recentProjects'].includes(id)
+                  ? 'requiresProjects'
+                  : 'requiresProject',
         }),
       ),
     });

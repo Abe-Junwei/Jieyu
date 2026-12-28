@@ -182,6 +182,51 @@ try {
   const expected = standaloneWrite();
   app = await launch();
   await readBack(app, expected);
+  await app.close();
+  app = null;
+  const projectId = invoke(0, 'project.get', folder).source.projectId;
+  for (const command of ['recent.list', 'center.recycle', 'center.backups']) {
+    assert.equal(invoke(2, command).error, 'denied');
+    const result = invoke(0, command, '--project', folder, '--project-id', projectId);
+    assert.equal(result.items[0].projectId, projectId);
+    assert.doesNotMatch(JSON.stringify(result), /CLI standalone|backupLocation|absolutePath|token/);
+  }
+  for (const command of ['map.basemapSummary', 'map.providerSummary']) {
+    assert.equal(invoke(2, command).error, 'denied');
+    assert.deepEqual(invoke(0, command, '--device').items, [
+      { provider: command === 'map.basemapSummary' ? 'osm' : null },
+    ]);
+  }
+  const profileRequest = {
+    projectId,
+    operationId: randomUUID(),
+    fields: { name: 'private-person', phone: 'private-phone' },
+    projectRoles: ['researcher'],
+  };
+  writeFileSync(input, JSON.stringify(profileRequest));
+  const personArgs = ['participants.create', folder, '--input', input];
+  const preview = invoke(0, ...personArgs);
+  assert.equal(preview.status, 'preview');
+  const committed = invoke(0, ...personArgs, '--confirm', preview.confirmation);
+  assert.equal(committed.status, 'committed');
+  assert.doesNotMatch(JSON.stringify([committed, preview]), /private-person|private-phone/);
+  assert.deepEqual(invoke(0, ...personArgs, '--verify'), committed);
+  app = await launch();
+  const nextPage = await app.firstWindow({ timeout: 30000 });
+  await nextPage.getByRole('main').waitFor({ timeout: 30000 });
+  const person = await nextPage.evaluate(async (id) => {
+    const host = window.jieyuDesktop;
+    const { sessionId } = await host.restoreStartupProject();
+    if (!sessionId) throw new Error('Project not restored');
+    const result = await host.desktopCall(sessionId, 'participants.detail', { id });
+    // The renderer owns this restored session until application shutdown.
+    return result.data;
+  }, committed.participantId);
+  assert.equal(person.fields.phone, profileRequest.fields.phone);
+  assert.deepEqual(person.projectRoles, profileRequest.projectRoles);
+  console.log(
+    'Installed CLI verified five authorized device reads and a participant after GUI restart.',
+  );
   if (mac) await menu(app, false);
   console.log(
     'Installed CLI created one unassigned speaker. Restarted GUI verified number and receipt.',

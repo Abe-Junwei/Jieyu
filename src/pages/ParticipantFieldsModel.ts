@@ -1,4 +1,5 @@
 import { isParticipantYears } from '../desktop/participantYears';
+import { participantBirthAge, validDate } from '../desktop/participantProfileRules';
 import type {
   ParticipantData,
   ParticipantDetail,
@@ -21,20 +22,7 @@ export interface FieldProps {
   onChange: (next: ParticipantData) => void;
 }
 export const genderChoices = ['male', 'female', 'preferNotToSay', 'unknown'] as const;
-export const educationChoices = [
-  'none',
-  'preschool',
-  'primary',
-  'lowerSecondary',
-  'upperSecondary',
-  'vocational',
-  'associate',
-  'bachelor',
-  'master',
-  'doctorate',
-  'other',
-  'unknown',
-] as const;
+export { educationChoices } from '../desktop/participantProfileRules';
 export const consentChoices = ['granted', 'refused', 'withdrawn'] as const;
 export function choiceLabel(
   locale: Locale,
@@ -48,25 +36,12 @@ export function participantGender(locale: Locale, fields: Fields) {
   return choiceLabel(locale, genderChoices, fields.gender);
 }
 
-function validDate(raw: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || raw.startsWith('0000')) return false;
-  const time = Date.parse(raw + 'T00:00:00Z');
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === raw;
-}
 export function participantAge(locale: Locale, fields: Fields, now = new Date()) {
-  const year = fields.birthYear;
-  if (year != null) {
-    if (!Number.isSafeInteger(year) || year < 1 || year > now.getFullYear()) return '';
-    return tf(locale, 'app.participantField.approx', { age: now.getFullYear() - year });
-  }
-  const date = fields.birthDate;
-  if (!date || !validDate(date)) return '';
-  const month = Number(date.slice(5, 7)) - 1,
-    day = Number(date.slice(8));
-  const birthdayReached =
-    now.getMonth() > month || (now.getMonth() === month && now.getDate() >= day);
-  const age = now.getFullYear() - Number(date.slice(0, 4)) - (birthdayReached ? 0 : 1);
-  return age < 0 ? '' : tf(locale, 'app.participantField.years', { age });
+  const age = participantBirthAge(fields, now);
+  if (age === null) return '';
+  return fields.birthYear != null
+    ? tf(locale, 'app.participantField.approx', { age })
+    : tf(locale, 'app.participantField.years', { age });
 }
 
 export const invalidYearCount = (value: number | null | undefined) =>

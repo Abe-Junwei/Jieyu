@@ -74,11 +74,18 @@ for (const [tasks, proof] of [
   }
 }
 const hostProofs = new Map([
+  ['center.recycle', 'src/desktop/cli/deviceQuery.test.ts'],
+  ['center.backups', 'src/desktop/cli/deviceQuery.test.ts'],
+  ['recent.list', 'src/desktop/cli/deviceQuery.test.ts'],
+  ['map.basemapSummary', 'src/desktop/cli/deviceQuery.test.ts'],
+  ['map.providerSummary', 'src/desktop/cli/deviceQuery.test.ts'],
+
   ['creation.catalog', 'src/desktop/cli/hostQuery.test.ts'],
   ['workspace.filterSegments', 'src/desktop/cli/hostQuery.test.ts'],
 ]);
 const verified = [
   ...hostProofs.keys(),
+  'participants.save#create',
   ...queryProofs.keys(),
   'cli.inspect',
   'cli.doctor',
@@ -94,7 +101,7 @@ const planned = {
   slice4: '切片 4 语料检索',
 };
 const gates = {
-  P2: '仅完成独立写最小结果，完整表单待验',
+  P2: '独立写待验',
   P3: '查询待范围、版本及字段裁剪',
   P4: '写者转交或会话状态未接入',
   P5: '需文件授权或跨资源恢复',
@@ -175,6 +182,12 @@ export function baseline({
     const [id, ...words] = line.split(' ');
     const label = words.join(' ');
     assert(phase && label, 'unclassified ' + line);
+    if (id === 'participants.save#create') {
+      const proof = 'src/desktop/cli/participantCreate.test.ts';
+      assert(phase === 'P2' && existsSync(proof), 'missing participant evidence');
+      add(id, label, 'covered', 'P2 · ' + proof + ' · ' + reference(id, true));
+      continue;
+    }
     const proof = queryProofs.get(id);
     if (proof) {
       assert(phase === 'P3' && existsSync(proof), 'missing P3 evidence ' + id);
@@ -277,7 +290,7 @@ export function report(rows) {
       );
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 仅允许单个说话人独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，第四批开放语言、正字法、转换方案和层关联查询，第五批开放片段与文本笔记、时间标记点、媒体和口述录音查询，第六批开放材料术语、命名预设与预览、项目完整概览。补齐安装目录候选和文稿片段筛选。完整人员表单另行验收。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 允许单个说话人和完整普通人员独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，第四批开放语言、正字法、转换方案和层关联查询，第五批开放片段与文本笔记、时间标记点、媒体和口述录音查询，第六批开放材料术语、命名预设与预览、项目完整概览。补齐安装目录候选和文稿片段筛选。另验收设备连接摘要、最近项目、回收站与备份查询。同意和证明分支另计。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

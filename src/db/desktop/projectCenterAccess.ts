@@ -56,7 +56,13 @@ export function readProjectCenter(
   title: Record<string, string>;
   deleted: CenterItem[];
 } {
-  return access(entry, false, (db) => ({
+  return access(entry, false, (db) => projectCenterSnapshot(db, scope));
+}
+export function projectCenterSnapshot(
+  db: Db,
+  scope: 'recycle' | 'backups',
+): { title: Record<string, string>; deleted: CenterItem[] } {
+  return {
     title: getProjectIdentity(db)!.title,
     deleted:
       scope === 'backups'
@@ -102,7 +108,7 @@ export function readProjectCenter(
               retainUntil: row.retain_until,
             })),
           ],
-  }));
+  };
 }
 export function restoreProjectCenterItem(
   entry: RecentProject,

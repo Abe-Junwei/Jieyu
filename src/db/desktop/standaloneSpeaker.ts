@@ -1,3 +1,10 @@
+import {
+  checkedParticipant,
+  saveStandaloneParticipant,
+  previewParticipant,
+  type ParticipantRequest,
+} from './standaloneParticipant';
+import { readProfile } from './speakers';
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { closeSync, lstatSync, openSync, readSync } from 'node:fs';
@@ -53,9 +60,16 @@ function checked(request: Request) {
 }
 
 // Hash under a SQLite transaction. DELETE mode ensures the file is the whole snapshot.
-function basisFor(fd: number, folder: string, projectId: string, request: Request, code: string) {
+function basisFor(
+  fd: number,
+  folder: string,
+  projectId: string,
+  request: object,
+  code: string,
+  method: string,
+) {
   const digest = createHash('sha256').update(
-    JSON.stringify(['speakers.create', folder, projectId, request, code]),
+    JSON.stringify([method, folder, projectId, request, code]),
   );
   const block = Buffer.allocUnsafe(65536);
   let count;
@@ -69,9 +83,33 @@ export function callStandaloneSpeaker(
   request: Request,
   mode: Mode,
   authorize?: (basis: string) => boolean,
+) {
+  return standalone(path, checked(request), mode, authorize);
+}
+export function callStandaloneParticipant(
+  path: string,
+  request: ParticipantRequest,
+  mode: Mode,
+  authorize?: (basis: string) => boolean,
+) {
+  let input;
+  try {
+    input = checkedParticipant(request);
+  } catch {
+    throw new SpeakerRequestError();
+  }
+  return standalone(path, { kind: 'participantSave', input }, mode, authorize);
+}
+
+function standalone(
+  path: string,
+  action: ReturnType<typeof checked> | { kind: 'participantSave'; input: ParticipantRequest },
+  mode: Mode,
+  authorize?: (basis: string) => boolean,
 ): Result {
   if (!['preview', 'verify', 'commit'].includes(mode)) throw new SpeakerRequestError();
-  const { input, kind } = checked(request);
+  const { input, kind } = action;
+  const method = kind === 'participantSave' ? 'participants.save' : 'speakers.create';
   return withReadOnlyProject<Result>(path, (reader, folder) => {
     const lease = projectLease(folder);
     const file = join(folder, 'project.sqlite');
@@ -79,30 +117,51 @@ export function callStandaloneSpeaker(
     function execute(db: Db): Result {
       const projectId = getProjectIdentity(db)?.id;
       if (projectId === undefined || projectId === '') throw new InvalidLibrary();
+      if (kind === 'participantSave' && input.projectId !== projectId)
+        throw new SpeakerRequestError();
       const { operationId } = input;
       const row = receiptOf(db, operationId);
       if (row && row.kind !== kind) return { status: 'conflict', projectId };
       const existing = inspectEditReceipt(db, { operationId, kind, payload: input });
       if (existing.status === 'committed') {
         const speakerId = (existing.result as { id: string }).id;
+        if (kind === 'participantSave' && !readProfile(db, speakerId))
+          return { status: 'conflict', projectId };
         return { status: 'committed', projectId, speakerId };
       }
       if (existing.status === 'conflict' || mode === 'verify')
         return { status: existing.status, projectId };
       assertProjectBusinessIntegrity(db);
-      const { code } = planCode(db, input.code);
+      const { code } = planCode(
+        db,
+        kind === 'participantSave'
+          ? (input.fields.code?.trim() ?? '') !== ''
+            ? input.fields.code
+            : undefined
+          : input.code,
+      );
       if (
-        requiredDefinitionIds(db, 'speaker').length > 0 ||
+        (kind === 'speakerCreate' && requiredDefinitionIds(db, 'speaker').length > 0) ||
         db.prepare('SELECT 1 FROM speakers WHERE code_key=?').get(codeKey(code)) !== undefined
       )
         return { status: 'conflict', projectId };
       fd = openSync(file, 'r');
-      const basis = basisFor(fd, folder, projectId, input, code);
+      const basis = basisFor(fd, folder, projectId, input, code, method);
+      if (mode === 'preview' && kind === 'participantSave') {
+        try {
+          previewParticipant(db, input);
+        } catch {
+          throw new SpeakerRequestError();
+        }
+      }
       if (mode === 'preview') return { status: 'preview', projectId, code, basis };
       if (authorize?.(basis) !== true) throw new SpeakerApprovalError();
       lease.check();
-      const person = createDirectorySpeaker(db, null, input);
-      if (person.code !== code) throw new InvalidLibrary();
+      const person =
+        kind === 'participantSave'
+          ? readProfile(db, saveStandaloneParticipant(db, input).id)
+          : createDirectorySpeaker(db, null, input);
+      if (!person || person.code !== code) throw new InvalidLibrary();
       lease.check();
       return { status: 'committed', projectId, speakerId: person.id };
     }

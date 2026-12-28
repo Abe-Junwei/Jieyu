@@ -35,7 +35,20 @@ export function readState(db: Db, id: string): State | null {
   };
 }
 function byId(left: string, right: string) {
-  return left < right ? -1 : left > right ? 1 : 0;
+  // Match SQLite ORDER BY with BINARY collation, including supplementary characters.
+  return Buffer.compare(Buffer.from(left), Buffer.from(right));
+}
+
+export function validateParticipantProfile(fields: ParticipantSnapshot['fields']) {
+  if (
+    (fields.education === 'other') !== (fields.educationOther != null) ||
+    (fields.birthDate != null && fields.birthYear != null) ||
+    (fields.birthYear != null &&
+      (!Number.isSafeInteger(fields.birthYear) || fields.birthYear < 0)) ||
+    [fields.schoolYears, fields.residenceYears].some((n) => n != null && !isParticipantYears(n)) ||
+    (fields.notes != null && Object.values(fields.notes).some((v) => v.trim() === ''))
+  )
+    throw Error('participant profile is invalid');
 }
 
 export function draft(
@@ -68,15 +81,7 @@ export function draft(
     )
       Object.assign(fields, { [key]: null });
   }
-  if (
-    (fields.education === 'other') !== (fields.educationOther != null) ||
-    (fields.birthDate != null && fields.birthYear != null) ||
-    (fields.birthYear != null &&
-      (!Number.isSafeInteger(fields.birthYear) || fields.birthYear < 0)) ||
-    [fields.schoolYears, fields.residenceYears].some((n) => n != null && !isParticipantYears(n)) ||
-    (fields.notes != null && Object.values(fields.notes).some((v) => v.trim() === ''))
-  )
-    throw Error('participant profile is invalid');
+  validateParticipantProfile(fields);
   return {
     fields,
     projectRoles: roles,
@@ -109,14 +114,14 @@ function revision(previous: State | null, next: ParticipantSnapshot, restore?: S
 
 export function storeState(
   db: Db,
-  sessionId: string,
+  sessionId: string | null,
   id: string,
   current: State | null,
   data: ParticipantSnapshot | null,
   restore?: Stamp,
 ): State | null {
   if (!data) {
-    if (!current) throw Error('participant is stale');
+    if (!current || sessionId === null) throw Error('participant is stale');
     applyRelations(db, id, current.data, null);
     if (speakerReferenced(db, sessionId, id)) throw Error('participant is referenced');
     db.prepare('DELETE FROM speakers WHERE id=?').run(id);

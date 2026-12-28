@@ -41,7 +41,7 @@ it('requires an explicit single creation contract, an id and matching approval',
     Object.entries(desktopOperations)
       .filter(([, s]) => s.standaloneWrite)
       .map(([k]) => k),
-  ).toEqual(['speakers.create']);
+  ).toEqual(['participants.save', 'speakers.create']);
   for (const invalid of [
     { operationId: 'A\ud800' },
     { name: '\udfff' },

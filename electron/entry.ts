@@ -15,6 +15,14 @@ if (args[0] === '--jieyu-cli') {
       const { runDesktopCli } = await import('../src/desktop/cli/runCli');
       const result = await runDesktopCli(args.slice(args[1] === '--' ? 2 : 1), {
         version: app.getVersion(),
+        readMap: async (command) => {
+          const { basemapPreferences, placeSearchPreferences } =
+            await import('./distributionPreferences');
+          const root = app.getPath('userData');
+          return command === 'map.basemapSummary'
+            ? basemapPreferences(root, true).summary()
+            : placeSearchPreferences(root).summary();
+        },
         catalogRoot: app.isPackaged
           ? join(app.getAppPath(), 'dist/data/language-support')
           : join(process.cwd(), 'public/data/language-support'),

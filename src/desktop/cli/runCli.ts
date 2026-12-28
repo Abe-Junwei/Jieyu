@@ -1,7 +1,8 @@
+import { deviceCommand } from './deviceCommand';
 import { catalogCommand } from './creationCommand';
-import { catalogQuery, readQueries } from '../../db/desktop/operationContract';
+import { deviceQueries, catalogQuery, readQueries } from '../../db/desktop/operationContract';
 import { queryCommand } from './queryCommand';
-import { speakerCommand } from './speakerCommand';
+import { participantCommand, speakerCommand } from './speakerCommand';
 import { InvalidLibrary, ProjectBusy } from '../../db/desktop/readOnlyProject';
 import { DesktopPackageTooLarge } from '../../db/desktop/projectExchange';
 import {
@@ -18,12 +19,15 @@ import { renderCli } from './output';
 
 export async function runDesktopCli(argv: string[], env: CliEnvironment) {
   if (argv[0] === catalogQuery.command) return catalogCommand(argv, env);
+  const device = deviceQueries.find((q) => q.command === argv[0]);
+  if (device) return deviceCommand(device, argv, env);
   return runCli(argv, env);
 }
 export function runCli(argv: string[], env: CliEnvironment) {
   const query = readQueries.find((q) => q.command === argv[0]);
   if (query) return queryCommand(query, argv, env);
-  if (argv[0] === 'speakers.create') return speakerCommand(argv, env.userData);
+  if (argv[0] === 'speakers.create' || argv[0] === participantCommand)
+    return speakerCommand(argv, env.userData);
   if (argv[0] === 'capabilities' || argv[0] === 'schema') return discover(argv, env);
   const locale = cliLocale(env.userData, env.systemLocale);
   try {

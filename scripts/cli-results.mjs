@@ -46,7 +46,7 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
-participants.save#create 新增未分配的目录人员（最小结果试点对应speakers.create）
+participants.save#create 新增普通目录人员（含档案、角色、语言及自定义值）
 P4
 assets.delete 将资料移入回收站
 assets.link 关联资料

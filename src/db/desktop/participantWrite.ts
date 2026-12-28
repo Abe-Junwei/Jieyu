@@ -86,11 +86,22 @@ export function participantProofIds(db: Db, input: ParticipantSave) {
 // The caller owns the transaction, receipt and transaction-local history book.
 export function saveParticipant(
   db: Db,
-  sessionId: string,
+  sessionId: string | null,
   input: ParticipantSave,
-  scope: AssetScope,
+  scope: AssetScope | null,
 ) {
-  const { folder } = scope;
+  if (sessionId === null || scope === null) {
+    if (
+      sessionId !== null ||
+      scope !== null ||
+      input.id !== null ||
+      input.action !== 'save' ||
+      input.data.evidence.length !== 0 ||
+      Object.keys(input.data.fields).some((k) => k.startsWith('consent') || k === 'accessRights')
+    )
+      stale();
+  }
+  const folder = scope?.folder ?? '';
   const imports: ProofImport[] = [];
   if (!db.inTransaction) stale();
   const id = input.id ?? randomUUID();
@@ -108,7 +119,10 @@ export function saveParticipant(
       db,
       id,
       before,
-      { ...input.data, evidence: resolveProofs(db, scope, input.data.evidence, imports) },
+      {
+        ...input.data,
+        evidence: scope === null ? [] : resolveProofs(db, scope, input.data.evidence, imports),
+      },
       roles,
     );
     if (
@@ -118,7 +132,7 @@ export function saveParticipant(
     )
       throw Error('speaker is missing a required field');
   } else {
-    if (input.action !== 'delete') stale();
+    if (input.action !== 'delete' || sessionId === null) stale();
     if (participantReferenced(db, sessionId, id)) throw Error('participant is referenced');
   }
   if (same(before?.data, data)) return { id };
@@ -130,6 +144,7 @@ export function saveParticipant(
   applyTerms(db, added, true);
   applyConsent(db, consent, true);
   const after = storeState(db, sessionId, id, before, data);
+  if (sessionId === null) return { id };
   const undo: ParticipantUndo = {
     sessionId,
     id,

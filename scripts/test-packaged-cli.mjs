@@ -63,6 +63,8 @@ function discovery() {
     'cli.assetReminders': 'assets',
     'cli.assetTargets': 'assets',
     'cli.assetUses': 'assets',
+    'cli.backups': 'center',
+    'cli.basemapSummary': 'map',
     'cli.bridges': 'bridges',
     'cli.conversionOptions': 'layers',
     'cli.creationCatalog': 'creation',
@@ -94,14 +96,18 @@ function discovery() {
     'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
+    'cli.participantCreate': 'participants',
     'cli.participants': 'participants',
     'cli.points': 'points',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
     'cli.projectOverview': 'project',
+    'cli.providerSummary': 'map',
+    'cli.recentProjects': 'recent',
     'cli.recordingPlan': 'recordings',
     'cli.recordingTargets': 'recordings',
     'cli.recordings': 'recordings',
+    'cli.recycle': 'center',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
     'cli.unitLanguage': 'units',
@@ -127,6 +133,9 @@ function discovery() {
       assert.equal(detail.capability.preview, 'default');
       assert.equal(detail.capability.authorization, 'explicitConfirmation');
       assert.equal(detail.capability.receipt, 'speakerCreate');
+      assert.ok(detail.capability.outputSchema.anyOf.length);
+    } else if (id === 'cli.participantCreate') {
+      assert.equal(detail.capability.receipt, 'participantSave');
       assert.ok(detail.capability.outputSchema.anyOf.length);
     } else assert.equal(detail.capability.outputSchema.type, 'object');
   }

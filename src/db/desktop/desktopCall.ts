@@ -3539,4 +3539,9 @@ async function callDesktopSessionWithVerifiedFiles(
   }
 }
 
-export { callStandaloneSpeaker, SpeakerApprovalError, SpeakerRequestError } from './standaloneSpeaker';
+export {
+  callStandaloneParticipant,
+  callStandaloneSpeaker,
+  SpeakerApprovalError,
+  SpeakerRequestError,
+} from './standaloneSpeaker';

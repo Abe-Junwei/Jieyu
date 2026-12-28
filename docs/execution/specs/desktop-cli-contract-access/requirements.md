@@ -9,11 +9,11 @@ source_of_truth: desktop-cli-contract-access-spec
 
 # 后续接入范围
 
-承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第六批计划生效，后续批次须等各自前置条件，不扩大只读首程。
+承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第六批和存量补齐两批计划生效，后续批次须等各自前置条件，不扩大只读首程。
 
 ## 规则与退出证据
 
-- 权限声明以 `desktopOperations` 每项 spec 的入口元数据为唯一事实来源，区分桌面、CLI 独立写、CLI 转交和 MCP 候选；未显式开放默认拒绝。不维护手写能力暴露清单。
+- 权限声明以 `operationContract.ts` 的入口元数据为准，领域操作在 `desktopOperations` 的 spec 登记，宿主聚合查询单独显式声明，区分桌面、CLI 独立写、CLI 转交和 MCP 候选；未显式开放默认拒绝。不维护手写能力暴露清单。
 - 独立写入口必须强制操作 ID，并有同事务持久回执及核实路径；新增会失败的检查，声明可独立写而缺任一条件时拒绝。仅检查存在名为 operationId 的字段不够，须通过重复请求／提交后回执丢失的真实事务测试。
 - 读与查询能力登记归切片 4，CLI/MCP 从同一登记取得允许的入口与结构化输入输出定义，复用领域读函数，不再维护平行工具清单；1e 先按既有只读规格交付，不被该登记前置阻塞。
 - CLI 独立写按 ADR-0179 默认预演、显式确认后提交，高风险分支还须按 ADR-0208 取得可信桌面独立确认；零确认业务零修改。确认视同用户授权，不声称阻止终端 AI。预演到提交目标／基准变化拒绝旧预览。
