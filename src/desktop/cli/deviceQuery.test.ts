@@ -61,8 +61,11 @@ it('checks each explicit registered path and identity before reading recent, rec
   const store = new RecentProjectsStore(userData);
   const entries = [];
   for (const label of ['alpha', 'beta', 'sentinel']) {
-    const folder = join(userData, label);
-    const f = openConfiguredFixture(folder);
+    const target = join(userData, label);
+    const f = openConfiguredFixture(target);
+    // Exercise distinct opening and canonical paths even outside Windows short TEMP paths.
+    const folder = label === 'alpha' ? join(userData, 'alpha-alias') : target;
+    if (folder !== target) symlinkSync(target, folder, 'junction');
     const projectId = getProjectIdentity(f.db)!.id;
     const m = f.manuscripts.create({ title: { und: 'private' } });
     deleteManuscript(f.db, m.id);
@@ -95,6 +98,8 @@ it('checks each explicit registered path and identity before reading recent, rec
       lastOpenedAt: new Date().toISOString(),
       displayTitle: { und: 'private' },
     };
+    // Mirror rememberCurrentProject: only the registry retains backup paths.
+    await store.registry().remember(entry);
     await store.remember(entry);
     entries.push({ ...entry, id: m.id });
   }
@@ -118,7 +123,9 @@ it('checks each explicit registered path and identity before reading recent, rec
         { id: a.id, kind: 'manuscript' },
         { kind: 'recording', retainUntil: '2026-12-05T00:00:00.000Z' },
       ]);
-    if (id === 'cli.backups') expect(row.backups).toMatchObject([{ backupType: 'daily' }]);
+    if (id === 'cli.backups')
+      for (const item of result.items)
+        expect(item).toMatchObject({ partial: false, backups: [{ backupType: 'daily' }] });
     if (id === 'cli.recentProjects') expect(result.items[0].projectId).toBe(b.projectId);
     const bad = await run(
       2,
