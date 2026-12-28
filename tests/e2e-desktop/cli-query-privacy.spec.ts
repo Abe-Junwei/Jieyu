@@ -26,13 +26,16 @@ test('CLI reads phoneme presets after an Electron restart without consuming a nu
   cpSync(seed, folder, { recursive: true });
   const open = () => launch('cli-phoneme', profile);
   const app = await open();
-  const executable = app.process().spawnfile;
+  const { spawnfile: executable, spawnargs } = app.process();
   const entry = process.env.JIEYU_PACKAGED_APP
     ? []
     : [join(process.cwd(), 'electron/dist/main.js')];
   const command = (name: string, ...options: string[]) => {
     const env: NodeJS.ProcessEnv = { ...process.env, JIEYU_DESKTOP_USER_DATA: profile };
     delete env.ELECTRON_RUN_AS_NODE;
+    // Match Playwright's Linux test process without adding switches to the CLI protocol.
+    if (process.platform === 'linux' && spawnargs.includes('--no-sandbox'))
+      env.ELECTRON_DISABLE_SANDBOX = '1';
     const child = spawnSync(
       executable,
       [

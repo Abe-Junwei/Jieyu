@@ -10,7 +10,7 @@ import {
   mkdirSync,
   rmSync,
 } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -21,13 +21,28 @@ const profile = join(home, 'profile');
 const parent = join(home, 'projects');
 mkdirSync(parent);
 const mac = process.platform === 'darwin';
+const macHome = mac ? { HOME: home, CFFIXED_USER_HOME: home } : {};
+if (mac) {
+  // Without a default keychain in this isolated home, the first safeStorage
+  // write waits for macOS to ask the user to create one.
+  const dir = join(home, 'Library', 'Keychains');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, 'login.keychain-db');
+  const env = { ...process.env, ...macHome };
+  execFileSync('/usr/bin/security', ['create-keychain', '-p', randomUUID(), file], { env });
+  const selected = execFileSync('/usr/bin/security', ['default-keychain', '-d', 'user'], {
+    env,
+    encoding: 'utf8',
+  });
+  assert.equal(selected.trim(), '"' + file + '"');
+}
 const launch = () =>
   _electron.launch({
     executablePath: resolve(process.argv[2]),
     args: [],
     env: {
       ...process.env,
-      ...(mac ? { HOME: home, CFFIXED_USER_HOME: home } : {}),
+      ...macHome,
       JIEYU_DESKTOP_USER_DATA: profile,
       JIEYU_DESKTOP_HIDE_WINDOW: '1',
     },
@@ -44,9 +59,7 @@ function invoke(exitCode, ...args) {
     timeout: 30000,
     env: {
       ...process.env,
-      ...(mac
-        ? { HOME: home, CFFIXED_USER_HOME: home, PATH: join(home, '.local/bin') + ':/usr/bin:/bin' }
-        : {}),
+      ...(mac ? { ...macHome, PATH: join(home, '.local/bin') + ':/usr/bin:/bin' } : {}),
       JIEYU_DESKTOP_USER_DATA: profile,
     },
   });
@@ -180,21 +193,21 @@ async function mapSummaries(app, page) {
   };
   const location = { provider: 'locationiq', token: 'pk.synthetic' };
   const nominatim = { provider: 'nominatim', endpoint: 'https://places.example.test/search' };
-  const temporary = await save(xyz);
-  check(basemap, temporary ? 'osm' : 'xyz');
+  console.log('Saving synthetic map preferences with system storage.');
+  assert.equal(await save(xyz), false, 'The installed app must persist map settings');
+  check(basemap, 'xyz');
   for (const config of [location, nominatim]) {
-    assert.equal(await save(config), temporary);
-    check(places, temporary ? null : config.provider);
+    assert.equal(await save(config), false);
+    check(places, config.provider);
   }
-  if (temporary) console.warn('System storage unavailable. Saved custom provider checks pending.');
-  else console.log('Installed CLI read stored XYZ, LocationIQ and Nominatim provider types.');
+  console.log('Installed CLI read stored XYZ, LocationIQ and Nominatim provider types.');
   // Inject a storage outage in this disposable GUI only, with the last
   // persisted provider still visible to an independent process.
   await app.evaluate(({ safeStorage }) => {
     safeStorage.isAsyncEncryptionAvailable = async () => false;
   });
   assert.equal(await save(location), true);
-  check(places, temporary ? null : 'nominatim');
+  check(places, 'nominatim');
   for (const [stem, command] of [
     ['basemap', basemap],
     ['place-search', places],
@@ -238,6 +251,7 @@ try {
   cpSync(join(parent, 'CLI fixture'), folder, { recursive: true });
   assert.equal(invoke(0, 'inspect', folder).manuscripts, 0);
   const expected = standaloneWrite();
+  console.log('Installed CLI wrote and verified the standalone speaker.');
   app = await launch();
   await readBack(app, expected);
   await app.close();
@@ -255,6 +269,7 @@ try {
       { provider: command === 'map.basemapSummary' ? 'osm' : null },
     ]);
   }
+  console.log('Installed CLI verified project grants and default map settings.');
   const profileRequest = {
     projectId,
     operationId: randomUUID(),
@@ -319,6 +334,7 @@ try {
   assert.deepEqual(person.projectRoles, profileRequest.projectRoles);
   for (const [key, value] of Object.entries(language))
     assert.equal(person.languages[0][key], value);
+  console.log('Restarted GUI read the participant and language fields.');
   await mapSummaries(app, nextPage);
   console.log(
     'Installed CLI verified five authorized device reads and a participant after GUI restart.',

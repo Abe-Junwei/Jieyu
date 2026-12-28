@@ -202,7 +202,7 @@ jieyu speakers.list "$project" --manuscript "$mid" --json
 - 首次从 source.projectId 取 pid，后续可用 --project-id 固定项目。mid 和 lid 分别取自文稿与层的 items[].id。其余 Schema ID 为 cli.layers、cli.units、cli.speakers。人读模式省略 --json。默认每页 50 条，允许 1–100。保留原命令、项目、范围和页大小，附 --cursor 和上页 nextCursor 继续，直到 nextCursor 为 null。total 为精确总量，totalExact 为真，truncated 表示有后页。
 - [正式投影](../../../../src/db/desktop/formalRead.ts)沿用桌面顺序和可见性。只列有效文稿和所属层。关联层的 source.layerId 表示查询层，片段 layerId 表示来源层。保留原文和空时间，排除草稿。项目说话人和文稿成员分别计数，手工成员即使最后使用时间为空串仍保留。只给 ID、编号及允许展示的名称。
 - [分页服务](../../../../src/db/desktop/formalPage.ts)每页重新取项目锁、只读打开、核对身份、授权、范围与字段，然后关闭释放。授权沿用本机显式路径及系统读权限，游标不授予权限。版本绑定规范路径、文件身份与修改时间、项目 ID、范围、顺序、授权、页大小和投影内容。当前每页重新读取范围内的桌面列表，分页限制输出量，大项目成本随范围增长。查询过期返回 staleCursor，退出 2，丢弃旧页重查。拒绝或过期均无业务内容。项目占用退出 3，不绕过锁。未开放 MCP、运行中转交或研究数据外发。
-- 回归命令 `npx vitest run src/db/desktop/formalRead.test.ts src/desktop/cli`。合成项目经桌面写入并关闭，[真实 CLI 分页](../../../../src/desktop/cli/formalQuery.test.ts)与桌面逐 ID 和计数核对，原库字节及目录不变。验证权限撤销、机密姓名、电话和草稿哨兵、错误项目、跨文稿关联、游标失效及锁收尾。macOS 打包命令跨进程翻页，安装命令读取新增人员后重启 GUI 核对。P3 Windows 原生待 CI。
+- 回归命令 `npx vitest run src/db/desktop/formalRead.test.ts src/desktop/cli`。合成项目经桌面写入并关闭，[真实 CLI 分页](../../../../src/desktop/cli/formalQuery.test.ts)与桌面逐 ID 和计数核对，原库字节及目录不变。验证权限撤销、机密姓名、电话和草稿哨兵、错误项目、跨文稿关联、游标失效及锁收尾。macOS 打包命令跨进程翻页，安装命令读取新增人员后重启 GUI 核对。
 - P3 首批核销 manuscripts.list、layers.list、units.list、speakers.list、speakers.list/roster。校准前的历史口径从 6/259 提升到 11/259。P2 最小新增仍不等价于完整人员表单。存量查询与未来模块分别按下文推进。
 
 ### P3 第二批元数据与片段记录
@@ -219,7 +219,7 @@ jieyu units.record.get "$project" --manuscript "$m" --layer "$l" --unit "$u" --j
 
 - 五项合同经能力发现公开输入输出 Schema。成功时沿用首批来源与版本字段，items 恰有一项，nextCursor 为空。拒绝分页参数、重复参数、越界和已删除对象。占锁或拒绝时不返回内容。
 - 项目身份含标题和时间。项目与文稿返回说明、语言角色及版本，项目含语言显示设置，文稿含关系 ID 与允许披露的来源摘要。层返回定义、成员及宿主关系。片段按查询文本层定位，关联层另给出片段所属层，含已提交正文、语法判断、实际与目标形式及待复核区间。排除未保存草稿、人员标签、内部编辑状态、文件路径及任意自定义字段。
-- [桌面对照](../../../../src/db/desktop/formalDetails.test.ts)覆盖写入后重开、跨文稿和受保护来源。[CLI 验收](../../../../src/desktop/cli/detailQuery.test.ts)核对发现、Schema、锁、错误与文件不变。第二批增加 5 项，累计 16/227，桌面 10/221，普通缺口 199 项，受限 12 项。Windows 实包待验。
+- [桌面对照](../../../../src/db/desktop/formalDetails.test.ts)覆盖写入后重开、跨文稿和受保护来源。[CLI 验收](../../../../src/desktop/cli/detailQuery.test.ts)核对发现、Schema、锁、错误与文件不变。第二批增加 5 项，累计 16/227，桌面 10/221，普通缺口 199 项，受限 12 项。
 
 ### P3 第三批人员、资料与田野查询
 
@@ -243,7 +243,7 @@ jieyu customFields.searchReferences "$project" --definition "$definition" --quer
 - 资料目录按类型和名称筛选。敏感原件与同源别名排除。只提供文件状态和公开元数据，不交付原件、路径及使用备注。关联目标限定项目、文稿和片段。回收提醒不标记已读。
 - 田野按 manuscript 或 asset 同类批选，逗号分隔 ID。返回语言、关系、采集期及位置有无，排除精确位置。文稿附已保存数值、布尔、选项和有效引用，不返回任意文本和 URL。定义及引用限定已交付对象。不可见或失效引用不作可用结果。
 - 详情只取单项，列表沿用首批分页。续页须重复原筛选条件，游标绑定条件和授权，响应来源不回显搜索词。覆盖仅针对上述可披露范围。第三批新增 11 项，累计 27/227，其中桌面 21/221，普通缺口 188 项，受限 12 项。
-- [CLI 合同与游标](../../../../src/desktop/cli/filteredQuery.test.ts)、[人员](../../../../src/db/desktop/formalPeople.test.ts)、[资料](../../../../src/db/desktop/formalAssets.test.ts)和[田野](../../../../src/db/desktop/formalFields.test.ts)覆盖重开读回、脱敏、跨页和无写检查。打包脚本对缺失引用定义走拒绝分支，成功搜索另由合成项目验证。Windows 原生待 CI。
+- [CLI 合同与游标](../../../../src/desktop/cli/filteredQuery.test.ts)、[人员](../../../../src/db/desktop/formalPeople.test.ts)、[资料](../../../../src/db/desktop/formalAssets.test.ts)和[田野](../../../../src/db/desktop/formalFields.test.ts)覆盖重开读回、脱敏、跨页和无写检查。打包脚本对缺失引用定义走拒绝分支，成功搜索另由合成项目验证。
 
 ### P3 第四批语言与正字法查询
 
@@ -265,7 +265,7 @@ jieyu units.language.get "$project" --manuscript "$m" --layer "$l" --unit "$u" -
 - 语言按项目目录返回名称、谱系和代码。详情限已登记语言，排除地图、位置、观测记录、私有备注与自定义字段。正字法按语言列出，转换规则只提供生效且必填项齐全的表映射，排除草稿和样例。
 - 两条 metadata 命令接受逗号分隔的语言 ID。languageUses 按 object 或 working 角色检查，省略角色时检查两者。项目范围与桌面一致，计数包括回收站内的引用。指定文稿时检查首个阻塞层。只为活跃对象提供定位 ID。languageRemoval 返回批量移除的影响、阻塞原因和能否替换，排除确认令牌与引用名称。两项均不更改角色或移除语言。
 - 层查询返回宿主关联、语言成员、正字法与可选转换方向，不执行转换。片段按文本层检查文稿与宿主范围，返回默认语言及已保存的 UTF-16 区间，保留待确认状态和语言证据 ID，排除历史原文、未保存草稿与编辑基线。
-- [CLI 端到端测试](../../../../src/desktop/cli/languageQuery.test.ts)核对十条命令的发现、Schema、分页、拒绝路径和数据库字节。[目录](../../../../src/db/desktop/formalCatalog.test.ts)、[移除影响](../../../../src/db/desktop/formalLanguageUses.test.ts)与[层和片段](../../../../src/db/desktop/formalLayerLanguages.test.ts)以重开后的桌面结果为准。第四批增加 10 项，累计 37/227，其中桌面 31/221，普通缺口 178 项，受限 12 项。Windows 原生待验。
+- [CLI 端到端测试](../../../../src/desktop/cli/languageQuery.test.ts)核对十条命令的发现、Schema、分页、拒绝路径和数据库字节。[目录](../../../../src/db/desktop/formalCatalog.test.ts)、[移除影响](../../../../src/db/desktop/formalLanguageUses.test.ts)与[层和片段](../../../../src/db/desktop/formalLayerLanguages.test.ts)以重开后的桌面结果为准。第四批增加 10 项，累计 37/227，其中桌面 31/221，普通缺口 178 项，受限 12 项。
 
 ### P3 第五批笔记、标记点、媒体与口述录音
 
@@ -284,7 +284,7 @@ jieyu recordings.planTranscription "$project" --manuscript "$m" --layer "$audio"
 - 笔记默认按片段查询。body 按指定文本层已保存的文本标识过滤，关联层不会继承宿主层的文本笔记。仅列有效挂接，排除来源记录、已脱离笔记及未交付的标注对象。标记点按桌面时间顺序列出，可用 `--layer` 限定标记层。
 - 媒体只列有公开显示名的有效项目媒体，含时长与创建时间。口述录音按音频层查询，返回录音、片段及宿主层标识。排除受保护的同源文件，不返回本机路径、文件标识、摘要和音频内容。
 - 选择目标列表中的层 ID 后查询单个转写计划。write、create、choose 分别表示可写入已有片段、需要新建片段、需要从多个候选中选择。只报告计划，不调用识别模型、不写入草稿或片段。草稿冲突、无可见录音或跨文稿请求拒绝。其余五条命令按首批协议分页。
-- [CLI 验收](../../../../src/desktop/cli/mediaQuery.test.ts)和[打包脚本](../../../../scripts/test-packaged-cli.mjs)共用[合成数据](../../../../src/test/desktopCliMediaFixture.ts)。桌面写入后关闭重开，对照[笔记与标记点](../../../../src/db/desktop/formalNotes.test.ts)、[活动媒体](../../../../src/db/desktop/formalMedia.test.ts)和[口述录音](../../../../src/db/desktop/formalRecordings.test.ts)，核对项目文件不变。第五批增加 7 项，累计 44/227，其中桌面 38/221，普通缺口 171 项，受限 12 项。Windows 原生待验。
+- [CLI 验收](../../../../src/desktop/cli/mediaQuery.test.ts)和[打包脚本](../../../../scripts/test-packaged-cli.mjs)共用[合成数据](../../../../src/test/desktopCliMediaFixture.ts)。桌面写入后关闭重开，对照[笔记与标记点](../../../../src/db/desktop/formalNotes.test.ts)、[活动媒体](../../../../src/db/desktop/formalMedia.test.ts)和[口述录音](../../../../src/db/desktop/formalRecordings.test.ts)，核对项目文件不变。第五批增加 7 项，累计 44/227，其中桌面 38/221，普通缺口 171 项，受限 12 项。
 
 ### P3 第六批材料术语、命名与项目概览
 
@@ -299,7 +299,7 @@ jieyu project.overview PROJECT --json
 - [材料选项](../../../../src/db/desktop/formalMaterial.test.ts)按 manuscript 或 asset 与 ID 查询术语、时间线角色和来源人员。受保护资产禁止直查，关联文稿隐藏该来源并报告 sourceError。
 - [命名](../../../../src/db/desktop/formalNaming.test.ts)仅预设列表分页。规则试算用单一文件名替代桌面临时候选，共用扩展名、冲突及编号逻辑，不打开文件或占用编号。文稿预览可传 --asset、--name 或两者，拒绝受保护来源。文件导入与临时候选仍独立管理。
 - [完整概览](../../../../src/db/desktop/formalOverview.test.ts)保留项目、文稿、进度、录音统计、内容计数和语言目录，仅显示录音可用性，省略录音标识、原始文件名与桌面快照摘要。inspect 仍只交付汇总计数。
-- [CLI 验收](../../../../src/desktop/cli/presetQuery.test.ts)覆盖桌面会话重开、Schema、项目身份、占锁、重复预览与原库字节不变。[打包脚本](../../../../scripts/test-packaged-cli.mjs)验证同组命令。第六批增加 5 项，P3 共 43 项，累计 49/227，其中桌面 43/221，普通缺口 166 项，受限 12 项。Windows 原生待验。
+- [CLI 验收](../../../../src/desktop/cli/presetQuery.test.ts)覆盖桌面会话重开、Schema、项目身份、占锁、重复预览与原库字节不变。[打包脚本](../../../../scripts/test-packaged-cli.mjs)验证同组命令。第六批增加 5 项，P3 共 43 项，累计 49/227，其中桌面 43/221，普通缺口 166 项，受限 12 项。
 
 ### 高风险路径与延期边界
 
@@ -307,7 +307,7 @@ jieyu project.overview PROJECT --json
 
 ### 交付范围校准
 
-以桌面主线 b9fe34c2a 和本地 P3 提交 e827d5c25 为依据。对照[桌面路由](../../../../src/DesktopApp.tsx)、[默认开关](../../../../src/ai/config/featureFlags.ts)、[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)和用户确定的交付边界。标注、词典和语料有页面或基础处理链，完整业务尚待所属切片。按任务结果而非模块前缀归类，未改变运行权限。以下是本地代码验收基线，P3 Windows 尚待运行。
+以桌面主线 b9fe34c2a 和本地 P3 提交 e827d5c25 为依据。对照[桌面路由](../../../../src/DesktopApp.tsx)、[默认开关](../../../../src/ai/config/featureFlags.ts)、[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)和用户确定的交付边界。标注、词典和语料有页面或基础处理链，完整业务尚待所属切片。按任务结果而非模块前缀归类，未改变运行权限。以下是当时的本地代码验收基线。后续 Windows 原生安装包回归见[验收记录](tasks.md#存量补齐)。
 
 |归属|待随模块交付的现有线索|仍保留的当前任务举例|
 |---|---|---|
