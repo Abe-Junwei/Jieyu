@@ -7,12 +7,13 @@ import {
   mkdirSync,
   renameSync,
   copyFileSync,
+  cpSync,
   writeFileSync,
   utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import * as catalog from './projectCenterBackups';
 import { openConfiguredFixture } from '../test/desktopConfiguredFixture';
 import { getProjectIdentity } from '../db/desktop/projectIdentity';
@@ -37,14 +38,13 @@ afterEach(() => {
   releaseAllProjectLocks();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
-async function setup() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-center-')));
-  roots.push(root);
-  const profile = join(root, 'profile');
-  const recent = new RecentProjectsStore(profile);
-  const entries = [];
+// Generate real backups once, then give each test independent writable projects and archives.
+const templates: { name: string; projectId: string; manuscriptId: string }[] = [];
+let templateRoot: string;
+beforeAll(() => {
+  templateRoot = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-center-templates-')));
   for (const name of ['A', 'B']) {
-    const folder = join(root, name);
+    const folder = join(templateRoot, name);
     const project = openConfiguredFixture(folder);
     const identity = getProjectIdentity(project.db)!;
     const manuscript = project.manuscripts.create({ title: { und: `${name} deleted` } });
@@ -52,19 +52,38 @@ async function setup() {
     saveDailyProjectBackup({
       db: project.db,
       folder,
-      backupDir: projectBackupDir(profile, folder),
+      backupDir: join(templateRoot, 'archives', name),
       now: new Date(2026, 11, 5),
     });
     project.close();
+    templates.push({ name, projectId: identity.id, manuscriptId: manuscript.id });
+  }
+});
+afterAll(() => {
+  if (templateRoot) rmSync(templateRoot, { recursive: true, force: true });
+});
+
+async function setup() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'jieyu-center-')));
+  roots.push(root);
+  const profile = join(root, 'profile');
+  const recent = new RecentProjectsStore(profile);
+  const entries = [];
+  for (const { name, projectId, manuscriptId } of templates) {
+    const folder = join(root, name);
+    cpSync(join(templateRoot, name), folder, { recursive: true });
+    cpSync(join(templateRoot, 'archives', name), projectBackupDir(profile, folder), {
+      recursive: true,
+    });
     const entry = {
-      projectId: identity.id,
+      projectId,
       absolutePath: folder,
       displayTitle: { und: name },
       lastOpenedAt: new Date().toISOString(),
     };
     await recent.remember(entry);
     await recent.registry().remember(entry);
-    entries.push({ ...entry, manuscriptId: manuscript.id });
+    entries.push({ ...entry, manuscriptId });
   }
   let choice: string | null = null;
   const host = new ProjectCenterHost(
@@ -250,6 +269,19 @@ it('does not list or restore a snapshot carrying another registered project iden
   ).rejects.toThrow('backup is missing');
 });
 
+it('refuses an empty restore destination inside another project', async () => {
+  const x = await setup();
+  const projectKey = centerProjectKey(x.entries[1]!);
+  const backupId = (await x.snapshot('backups')).projects.find((p) => p.key === projectKey)!
+    .backups[0]!.id;
+  const request = { action: 'restore-backup', projectKey, backupId };
+  const nested = join(x.entries[0]!.absolutePath, 'empty');
+  mkdirSync(nested);
+  x.choose(nested);
+  await expect(x.host.run(1, request)).rejects.toThrow('overlaps project');
+  expect(readdirSync(nested)).toEqual([]);
+});
+
 it('rejects a nonempty restore target before writing and allows a corrected target', async () => {
   const x = await setup();
   const b = x.entries[1]!;
@@ -272,11 +304,6 @@ it('rejects a nonempty restore target before writing and allows a corrected targ
   });
   expect(readFileSync(join(occupied, 'keep.sqlite')).equals(original)).toBe(true);
   expect((await x.snapshot('backups')).lastRestore).toBeUndefined();
-  const nested = join(x.entries[0]!.absolutePath, 'empty');
-  mkdirSync(nested);
-  x.choose(nested);
-  await expect(x.host.run(1, request)).rejects.toThrow('overlaps project');
-  expect(readdirSync(nested)).toEqual([]);
   const empty = join(x.root, 'corrected');
   mkdirSync(empty);
   x.choose(empty);

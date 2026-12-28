@@ -91,7 +91,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm ci --prefix user-guide
-      # Concurrent SQLite schema creation saturates the Windows runner's disk.
+      # Repeated SQLite project creation and reopen contend for disk on both runners.
       - name: Verify CLI and logging against real project files
         run: >-
           npx vitest run src/desktop/cli electron/techLog.test.ts electron/techLog.cleanup.test.ts
@@ -107,7 +107,7 @@ jobs:
           src/db/desktop/formalFields.test.ts
           src/db/desktop/formalRead.test.ts
           src/db/desktop/speakerReceipts.test.ts src/db/desktop/speakerDirectory.test.ts
-          ${{ runner.os == 'Windows' && '--maxWorkers=1 --testTimeout=60000' || '' }}
+          --maxWorkers=1 --testTimeout=60000
       - name: Probe the Electron GUI binary without a launcher
         id: probe
         continue-on-error: ${{ runner.os == 'Windows' }}

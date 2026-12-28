@@ -53,6 +53,22 @@ it('persists outside the project, reads back after reopening, and removes only t
   expect(await fs.readdir(path.dirname(file()))).toEqual(['recent-projects.json']);
 });
 
+it.each([true, false])(
+  'keeps removal after concurrent center seeding (remove first: %s)',
+  async (removeFirst) => {
+    const [row] = await store.remember(entry(await project('removed')));
+    const registry = store.registry();
+    await registry.seedFromRecent();
+    expect(await registry.list()).toEqual([row]);
+    const remove = () => store.unregister(row!.projectId, row!.absolutePath);
+    const seed = () => registry.seedFromRecent();
+    await Promise.all(removeFirst ? [remove(), seed()] : [seed(), remove()]);
+    const reopened = new RecentProjectsStore(path.join(root, 'profile'));
+    expect(await reopened.list()).toEqual([]);
+    expect(await reopened.registry().list()).toEqual([]);
+  },
+);
+
 it('serializes concurrent writers across store instances and keeps at most twenty entries', async () => {
   const folders = await Promise.all(Array.from({ length: 24 }, (_, i) => project(`p${i}`)));
   const second = new RecentProjectsStore(path.join(root, 'profile'));

@@ -3,7 +3,7 @@ import { openConfiguredFixture } from '../test/desktopConfiguredFixture';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createDesktopClient } from '../db/desktop/client';
 import { callDesktopSession } from '../db/desktop/desktopCall';
 import {
@@ -26,8 +26,31 @@ import {
   tryAcquireProjectLock,
 } from './skeleton/projectLock';
 
+// Reuse only closed synthetic databases. Each test owns its copies and session locks.
+const templates: string[] = [];
+let templateRoot: string;
+let nextTemplate: number;
+beforeAll(async () => {
+  templateRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'jieyu-recent-templates-'));
+  for (const name of ['first', 'second']) {
+    const source = path.join(templateRoot, name);
+    openConfiguredFixture(source).close();
+    templates.push(path.join(source, 'project.sqlite'));
+  }
+});
+afterAll(async () => {
+  if (templateRoot) await fs.rm(templateRoot, { recursive: true, force: true });
+});
+
 function openDesktopSession(...args: Parameters<typeof openProductionSession>) {
-  if (!existsSync(path.join(args[0], 'project.sqlite'))) openConfiguredFixture(args[0]).close();
+  const file = path.join(args[0], 'project.sqlite');
+  if (!existsSync(file)) {
+    const source = templates[nextTemplate++];
+    if (source) {
+      nodeFs.mkdirSync(args[0], { recursive: true });
+      nodeFs.copyFileSync(source, file, nodeFs.constants.COPYFILE_EXCL);
+    } else openConfiguredFixture(args[0]).close();
+  }
   return openProductionSession(...args);
 }
 let root: string;
@@ -37,6 +60,7 @@ const invoke = async (channel: string, ...args: unknown[]) =>
   handlers.get(`desktop:${channel}`)!(...args);
 
 beforeEach(async () => {
+  nextTemplate = 0;
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'jieyu-recent-host-'));
   folder = path.join(root, 'project');
   await fs.mkdir(folder);
@@ -498,6 +522,9 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
     RecentProjectsResult,
     { status: 'ok' }
   >;
+  const profile = path.join(root, 'profile');
+  const registry = new RecentProjectsStore(profile).registry();
+  const [registered] = await registry.list();
   const metadata = await client.getProjectMetadata(sessionId, identity.id);
   await client.updateProjectMetadata(sessionId, {
     id: identity.id,
@@ -517,6 +544,7 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
   expect(refreshed.entries).toEqual([
     { ...original.entries[0]!, displayTitle: { und: 'Renamed' } },
   ]);
+  expect(await registry.list()).toEqual([{ ...registered, displayTitle: { und: 'Renamed' } }]);
   await invoke('remove-recent-project', identity.id, refreshed.entries[0]!.absolutePath);
   expect(await invoke('remember-current-project', sessionId, true)).toEqual({
     status: 'ok',
@@ -525,6 +553,37 @@ it('refreshes a saved title without changing order or resurrecting a removed rec
   await expect(invoke('remember-current-project', sessionId, false)).rejects.toThrow(
     'invalid recent refresh',
   );
+
+  resetDesktopSessions();
+  handlers.clear();
+  registerRecentProjectsHost(
+    (name, run) => handlers.set(name, run),
+    profile,
+    undefined,
+    async () => folder,
+  );
+  expect(await invoke('list-recent-projects')).toEqual({ status: 'ok', entries: [] });
+  expect(await new RecentProjectsStore(profile).registry().list()).toEqual([]);
+
+  const { ProjectCenterHost } = await import('./projectCenterHost');
+  const center = new ProjectCenterHost(
+    profile,
+    async () => null,
+    async () => {
+      throw new Error('unexpected open');
+    },
+  );
+  for (const scope of ['recycle', 'backups']) {
+    expect(await center.run(1, { action: 'list', scope })).toMatchObject({
+      status: 'listed',
+      snapshot: { projects: [] },
+    });
+  }
+
+  await invoke('choose-existing-project', null);
+  expect(await registry.list()).toMatchObject([
+    { projectId: identity.id, displayTitle: { und: 'Renamed' } },
+  ]);
 });
 
 it('reopens a registered project whose recent record is gone without bypassing identity, and explicit removal unregisters it', async () => {
