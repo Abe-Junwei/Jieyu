@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs';
+import { readAssetSensitivity } from '../../db/desktop/projectAssetSensitivity';
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { z } from 'zod';
@@ -110,20 +112,28 @@ export function deviceDetail(spec: DeviceQuery, dict: typeof desktopCliEn) {
 }
 
 class Denied extends Error {}
-function check(entry: RecentProject, recycle = false) {
-  return withReadOnlyProject(entry.absolutePath, (db) => {
-    if (getProjectIdentity(db)?.id !== entry.projectId) throw new Denied();
-    return recycle
-      ? projectCenterSnapshot(db, 'recycle').deleted.map(
-          ({ id, kind, retainUntil, cleanupUnknown, importRetracted }) => {
-            if (kind === 'recording') return { kind, retainUntil };
-            return kind === 'asset'
-              ? { kind, id, retainUntil, cleanupUnknown }
-              : { kind, id, retainUntil, importRetracted };
-          },
-        )
-      : [];
-  });
+function check(entry: RecentProject, requested: string, recycle = false) {
+  function assertScope(folder: string) {
+    if (folder !== entry.absolutePath || realpathSync.native(requested) !== folder)
+      throw new Denied();
+  }
+  return withReadOnlyProject(
+    entry.absolutePath,
+    (db) => {
+      if (getProjectIdentity(db)?.id !== entry.projectId) throw new Denied();
+      if (!recycle) return [];
+      const sensitive = readAssetSensitivity(db);
+      return projectCenterSnapshot(db, 'recycle')
+        .deleted.filter((row) => row.kind !== 'asset' || !sensitive.has(row.id))
+        .map(({ id, kind, retainUntil, cleanupUnknown, importRetracted }) => {
+          if (kind === 'recording') return { kind, retainUntil };
+          return kind === 'asset'
+            ? { kind, id, retainUntil, cleanupUnknown }
+            : { kind, id, retainUntil, importRetracted };
+        });
+    },
+    assertScope,
+  );
 }
 async function projectRows(root: string, command: string, projects: z.infer<typeof grant>[]) {
   const store = new RecentProjectsStore(root);
@@ -133,26 +143,38 @@ async function projectRows(root: string, command: string, projects: z.infer<type
   const entries =
     command === 'recent.list' ? recent : [...(await store.registry().list()), ...recent];
   const allowed = projects.map(({ project, projectId }, index) => {
-    const entry = entries.find(
-      (row) => row.projectId === projectId && resolve(row.absolutePath) === resolve(project),
-    );
-    if (!entry) throw new Denied();
-    return { entry, index };
+    // Saved paths are already canonical. Never follow a redirected registry entry.
+    const direct = entries.find((row) => row.absolutePath === resolve(project));
+    let canonical: string;
+    try {
+      canonical = realpathSync.native(project);
+    } catch {
+      if (!direct || direct.projectId !== projectId) throw new Denied();
+      return { entry: direct, index, project, unavailable: true };
+    }
+    const entry = direct ?? entries.find((row) => row.absolutePath === canonical);
+    if (!entry || entry.absolutePath !== canonical || entry.projectId !== projectId)
+      throw new Denied();
+    return { entry, index, project, unavailable: false };
   });
-  if (new Set(allowed.map((a) => resolve(a.entry.absolutePath))).size !== projects.length)
+  if (new Set(allowed.map((a) => a.entry.absolutePath)).size !== projects.length)
     throw new Denied();
   if (command === 'recent.list')
     allowed.sort((a, b) => entries.indexOf(a.entry) - entries.indexOf(b.entry));
   const items = [];
-  for (const { entry, index } of allowed) {
+  for (const { entry, index, project, unavailable } of allowed) {
+    if (unavailable) {
+      items.push({ index, status: 'unavailable' });
+      continue;
+    }
     try {
-      const rows = check(entry, command === 'center.recycle');
+      const rows = check(entry, project, command === 'center.recycle');
       const common = { index, projectId: entry.projectId, status: 'ready' };
       if (command === 'recent.list') items.push({ ...common, lastOpenedAt: entry.lastOpenedAt });
       else if (command === 'center.recycle') items.push({ ...common, deleted: rows });
       else {
         const result = await centerBackups(root, entry);
-        check(entry);
+        check(entry, project);
         items.push({
           ...common,
           partial: result.failed,

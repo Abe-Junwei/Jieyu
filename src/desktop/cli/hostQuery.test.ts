@@ -101,3 +101,36 @@ it('filters saved segments and active notes in desktop order without exposing dr
   await run(2, ...args, '--notes', 'oops');
   expect(readFileSync(file).equals(before)).toBe(true);
 });
+
+it('counts only public matches across punctuation and keeps phonemes searchable', async () => {
+  const f = fixture(),
+    args = ['workspace.filterSegments', f.folder, '--manuscript', f.a.scope.slice(11)];
+  const texts = [
+    '记录：/Users/hidden-sentinel/x',
+    'see (file:///tmp/hidden-sentinel)',
+    '“C:\\hidden-sentinel\\x”',
+    '位置（\\\\server\\hidden-sentinel）',
+    '"/tmp/hidden-sentinel"',
+    "tag='/tmp/hidden-sentinel'",
+    'X,/home/hidden-sentinel',
+    '（/ŋ/） /ts/ A / B',
+  ];
+  texts.forEach((text, i) =>
+    f.call('units.create', {
+      layerId: f.a.unit.layerId,
+      startMs: 1000 + i * 100,
+      endMs: 1100 + i * 100,
+      text,
+    }),
+  );
+  f.reopen();
+  closeDesktopSession(f.sessionId);
+  expect(await run(0, ...args, '--query', 'hidden-sentinel', '--limit', '1')).toMatchObject({
+    items: [],
+    total: 0,
+    nextCursor: null,
+    truncated: false,
+  });
+  for (const term of ['ŋ', '/ts/', 'A / B'])
+    expect((await run(0, ...args, '--query', term)).total).toBe(1);
+});

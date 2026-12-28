@@ -1,3 +1,4 @@
+import { publicLabel } from './formalText';
 import {
   checkedParticipant,
   saveStandaloneParticipant,
@@ -52,7 +53,10 @@ function checked(request: Request) {
       )
     )
       throw new SpeakerRequestError();
-    if (input.code !== undefined) codeKey(input.code);
+    if (input.code !== undefined) {
+      if (!publicLabel.test(input.code)) throw new SpeakerRequestError();
+      codeKey(input.code);
+    }
     return { input: { ...input, name: input.name }, kind: access.receipt };
   } catch {
     throw new SpeakerRequestError();

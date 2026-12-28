@@ -334,10 +334,11 @@ jieyu project.overview PROJECT --json
 |普通人员新增 `participants.save#create`|`participants.create` · `cli.participantCreate`|明确项目路径，`--input` 指向 JSON 普通文件。请求含 projectId、operationId、fields，可选项目角色、自定义角色、语言履历和自定义字段。只新增，默认预演。确认绑定 5 分钟内的同一请求、目录、库快照和编号。拒绝证据、同意、权限、分配、编辑与删除。|
 |底图与地名摘要|`map.basemapSummary` · `cli.basemapSummary`、`map.providerSummary` · `cli.providerSummary`|必须给 `--device --json`。仅披露设备持久配置的服务类型或默认类型，未取得则为 null。不返回地址、模板、密钥或凭证。不访问网络，不读取其他进程的临时配置。|
 |最近项目|`recent.list` · `cli.recentProjects`|显式指定已登记范围，按设备最近顺序返回项目 ID 和时间。不返回标题和路径。|
-|回收站|`center.recycle` · `cli.recycle`|仅已登记的文稿、录音、资料回收项，文稿和资料保留 ID，录音仅返回种类和保留期限。隐藏标题、文件名与本机路径。|
+|回收站|`center.recycle` · `cli.recycle`|仅已登记的文稿、录音、资料回收项，文稿和资料保留 ID，录音仅返回种类和保留期限。排除身份证明、同意材料、保密协议及同源资料。隐藏标题、文件名与本机路径。|
 |备份|`center.backups` · `cli.backups`|按项目核实每日及来源对齐前备份，只给备份 ID、种类、时间和部分失败状态。不返回备份路径、打开凭证或任何恢复权限。|
 
-- 三项项目清单均要求 `--json` 和 1 至 20 对 `--project <目录> --project-id <身份>`。拒绝缺失、重复、未登记或身份不符的范围。独立只读加锁，忙碌或不可用仅回传请求序号和状态，不能解释为空项目。无迁移、自动登记或项目写入。
+- 三项项目清单均要求 `--json` 和 1 至 20 对 `--project <目录> --project-id <身份>`。以登记时保存的真实目录为准，允许同一目录的别名，按真实目录去重。加锁后再次核实目录和项目身份，拒绝重定向、重复、未登记或身份不符的范围。独立只读加锁，忙碌或不可用仅回传请求序号和状态，不能解释为空项目。无迁移、自动登记或项目写入。
+- 语言履历记录 ID 与所引用语言 ID 使用 Unicode 字母、数字、组合标记、其他符号及点、下划线和连字符，排除单独的点与双点。历史异常标识的履历行不投影，原库不改。公开文本按空白和中英文标点识别本机路径、文件 URI，筛选先排除含路径的正文再计算命中和分页，保留 /ŋ/、/ts/ 和 A / B。
 - 人员写入走桌面校验与保存逻辑，预演不消耗编号，配置目录仅复用或生成确认密钥。显式 `--confirm` 成功后返回人员 ID，不返回联系方式、语言背景和备注。独立写不进入会话撤销。中断后持原请求 `--verify` 核实事务回执，同 ID 异载荷冲突，禁止盲目重写。
 - 回归见 [人员](../../../../src/desktop/cli/participantCreate.test.ts)、[进程中断](../../../../src/desktop/cli/cli.process.test.ts)、[设备与跨项目](../../../../src/desktop/cli/deviceQuery.test.ts) 和 [真实安装命令](../../../../scripts/test-packaged-cli-host.mjs)。
 

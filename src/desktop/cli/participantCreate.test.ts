@@ -149,3 +149,61 @@ it('round-trips language rows in SQLite order for full-width and supplementary i
     data: { languages: [languages[1], languages[0]] },
   });
 });
+
+it('rejects non-identifiers and path-shaped codes in discovery, preview and confirmation', () => {
+  const { f, run, request, schema, bytes } = setup();
+  closeDesktopSession(f.sessionId);
+  const before = bytes(),
+    validate = new Ajv().compile(schema.inputSchema);
+  const { confirmation } = run(0, request);
+  const paths = [
+    '/Users/demo/x',
+    'C:\\demo\\x',
+    '\\\\server\\share',
+    'file:demo',
+    '路径：/Users/demo/x',
+    'see (file:///demo/x)',
+    '“/tmp/demo”',
+  ];
+  for (const id of [...paths, 'a\tb', 'a\u007f', 'a b', 'a\n']) {
+    const input = { ...request, languages: [{ ...request.languages[0], id }] };
+    run(2, input);
+    expect(validate(input)).toBe(false);
+    run(2, input, '--confirm', confirmation);
+  }
+  for (const code of paths) {
+    const input = { ...request, fields: { code } };
+    run(2, input);
+    expect(validate(input)).toBe(false);
+  }
+  expect(bytes().equals(before)).toBe(true);
+});
+
+it('reads Unicode language IDs through the formal detail and omits malformed legacy rows', () => {
+  const { f, run, request, schema } = setup();
+  closeDesktopSession(f.sessionId);
+  const input = {
+    ...request,
+    languages: ['💬', 'Ａ', '古语-1'].map((id, i) => ({
+      ...request.languages[0],
+      id,
+      externalLabel: 'Label' + i,
+    })),
+  };
+  expect(new Ajv().compile(schema.inputSchema)(input)).toBe(true);
+  const { participantId } = run(0, input, '--confirm', run(0, input).confirmation);
+  const detail = () => {
+    const result = runCli(
+      ['participants.detail', f.folder, '--participant', participantId, '--json'],
+      { version: '1', userData: f.folder, logs: '', systemLocale: 'en-US' },
+    );
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain('path-sentinel');
+    return JSON.parse(result.stdout).items[0].profile.languages.map((l: { id: string }) => l.id);
+  };
+  expect(detail()).toEqual(['古语-1', 'Ａ', '💬']);
+  f.reopen();
+  f.db.prepare("UPDATE person_languages SET id=? WHERE id='Ａ'").run('/Users/path-sentinel/x');
+  closeDesktopSession(f.sessionId);
+  expect(detail()).toEqual(['古语-1', '💬']);
+});

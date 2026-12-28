@@ -1,3 +1,4 @@
+import { publicLabel } from '../../db/desktop/formalText';
 import { participantRequest } from '../../db/desktop/standaloneParticipant';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -17,7 +18,11 @@ const contract = desktopOperations['speakers.create'].standaloneWrite!;
 const full = desktopOperations['participants.save'].standaloneWrite!;
 export const participantCommand = 'participants.create';
 const text = z.string().regex(/\S/);
-const payload = z.strictObject({ operationId: text, name: text, code: text.optional() });
+const payload = z.strictObject({
+  operationId: text,
+  name: text,
+  code: text.regex(publicLabel).optional(),
+});
 const common = {
   schemaVersion: z.literal(1),
   command: z.literal('speakers.create'),
@@ -25,7 +30,12 @@ const common = {
   undo: z.literal('none'),
 };
 const output = z.union([
-  z.strictObject({ ...common, status: z.literal('preview'), code: text, confirmation: text }),
+  z.strictObject({
+    ...common,
+    status: z.literal('preview'),
+    code: text.regex(publicLabel),
+    confirmation: text,
+  }),
   z.strictObject({ ...common, status: z.literal('committed'), speakerId: text }),
   z.strictObject({ ...common, status: z.enum(['not-submitted', 'conflict']) }),
 ]);
@@ -48,7 +58,7 @@ const participantOutput = z.union([
   z.strictObject({
     ...participantCommon,
     status: z.literal('preview'),
-    code: text,
+    code: text.regex(publicLabel),
     confirmation: text,
   }),
   z.strictObject({ ...participantCommon, status: z.literal('committed'), participantId: text }),

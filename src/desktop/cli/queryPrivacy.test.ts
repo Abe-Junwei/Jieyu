@@ -179,7 +179,7 @@ it('does not recover a file URI through the source of an otherwise visible manus
   // Simulate a legacy display name outside current file name validation.
   f.db
     .prepare('UPDATE project_assets SET display_name=? WHERE id=?')
-    .run('FiLe:path-sentinel.wav', source!.assetId);
+    .run('记录：（FiLe:path-sentinel.wav）', source!.assetId);
   f.reopen();
   closeDesktopSession(f.sessionId);
   expect(query(f, 'manuscripts.metadata.get', '--manuscript', id).data.items[0].source).toBeNull();
@@ -274,7 +274,7 @@ it('keeps phoneme labels on language, layer, speaker, note, recording and point 
 
 it('does not count targets matched only by a hidden title or a hidden reference label', () => {
   const f = fixture();
-  update(f, 'manuscripts', '/private/path-sentinel/source.wav');
+  update(f, 'manuscripts', '记录：“/private/path-sentinel/source.wav”');
   f.call('units.updateText', { unitId: f.a.unit.id, text: '/ə/' });
   const { id } = f.call<{ id: string }>('customFields.createDefinition', {
     operationId: 'search',

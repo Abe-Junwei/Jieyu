@@ -442,7 +442,12 @@ it('requires CLI file publication evidence and rejects extra writes', async () =
 
 it('requires discovery privacy and schema checks at the reviewed call sites', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const [path, point, assertion] of [
+  for (const [path, point, assertion, count = 1] of [
+    [
+      'src/desktop/cli/deviceQuery.test.ts',
+      'src/desktop/cli/deviceCommand.ts#check.sensitive|domain-call:readAssetSensitivity',
+      "expect(result.items[0].deleted).toMatchObject([{ id: 'ordinary', kind: 'asset' }])",
+    ],
     [
       'src/desktop/cli/queryPrivacy.test.ts',
       'src/db/desktop/formalDetails.ts#metadataDetail.common.title|domain-call:publicTitle',
@@ -557,6 +562,7 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
       'src/desktop/cli/discovery.test.ts',
       'src/desktop/cli/discovery.ts#query.results|domain-call:speakerSummary',
       'expect(emits(committed)).toBe(true)',
+      2,
     ],
     [
       'src/desktop/cli/cli.process.test.ts',
@@ -581,12 +587,16 @@ it('requires discovery privacy and schema checks at the reviewed call sites', as
   ] as const) {
     const f = fixture();
     const source = readFileSync(path, 'utf8');
-    f.points[point] = 1;
-    Object.assign(f.files, { [path]: source.replace(assertion, 'expect(true).toBe(true)') });
+    f.points[point] = count;
+    Object.assign(f.files, { [path]: source.replaceAll(assertion, 'expect(true).toBe(true)') });
     expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
     Object.assign(f.files, { [path]: source });
     expect(checkHistoryCoverage(f)).toEqual([]);
-    f.points[point] = 2;
+    if (count > 1) {
+      f.points[point] = count - 1;
+      expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
+    }
+    f.points[point] = count + 1;
     expect(checkHistoryCoverage(f)).toEqual(['unregistered history writer ' + point]);
   }
 });

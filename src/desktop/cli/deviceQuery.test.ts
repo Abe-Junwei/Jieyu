@@ -1,9 +1,18 @@
+import { closeDesktopSession } from '../../db/desktop/projectSession';
+import { type AssetSnapshot } from '../../db/desktop/projectAssets';
 import { expect, it, vi } from 'vitest';
 import Ajv from 'ajv';
-import { readFileSync, realpathSync } from 'node:fs';
+import {
+  writeFileSync,
+  cpSync,
+  renameSync,
+  symlinkSync,
+  readFileSync,
+  realpathSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
-import { tempFolder } from '../../db/desktop/historyCoverage.fixture';
+import { fixture, tempFolder } from '../../db/desktop/historyCoverage.fixture';
 import { getProjectIdentity } from '../../db/desktop/projectIdentity';
 import { deleteManuscript } from '../../db/desktop/manuscripts';
 import { saveDailyProjectBackup } from '../../db/desktop/dailyBackup';
@@ -131,3 +140,84 @@ it('checks each explicit registered path and identity before reading recent, rec
   }
   expect(raw().equals(before)).toBe(true);
 });
+
+it.each(['recent.list', 'center.recycle', 'center.backups'])(
+  '%s binds the grant to the registered directory and accepts a single canonical alias',
+  async (command) => {
+    const { run, userData } = setup();
+    const folder = join(userData, 'registered'),
+      alias = join(userData, 'alias'),
+      copy = join(userData, 'copy');
+    const f = openConfiguredFixture(folder);
+    const projectId = getProjectIdentity(f.db)!.id;
+    f.close();
+    await new RecentProjectsStore(userData).remember({
+      projectId,
+      absolutePath: folder,
+      lastOpenedAt: new Date().toISOString(),
+      displayTitle: { und: 'synthetic' },
+    });
+    cpSync(folder, copy, { recursive: true });
+    const grant = (path: string) => ['--project', path, '--project-id', projectId];
+    symlinkSync(folder, alias, 'junction');
+    await run(2, command, ...grant(copy));
+    await run(2, command, ...grant(alias), ...grant(folder));
+    expect((await run(0, command, ...grant(alias))).items[0].status).toBe('ready');
+    renameSync(folder, join(userData, 'original'));
+    symlinkSync(copy, folder, 'junction');
+    await run(2, command, ...grant(folder));
+    await run(2, command, ...grant(join(userData, 'original')));
+  },
+);
+it.each(['identity', 'consent', 'confidential-agreement'])(
+  'omits recycled %s originals and aliases but retains ordinary assets',
+  async (category) => {
+    const { run, userData } = setup(),
+      f = fixture();
+    const projectId = getProjectIdentity(f.db)!.id;
+    await new RecentProjectsStore(userData).remember({
+      projectId,
+      absolutePath: f.folder,
+      lastOpenedAt: new Date().toISOString(),
+      displayTitle: { und: 'sample' },
+    });
+    writeFileSync(join(f.folder, 'other.wav'), 'other');
+    const now = new Date().toISOString();
+    for (const id of ['protected', 'alias', 'ordinary']) {
+      const mediaId =
+        id === 'ordinary'
+          ? f.call<{ id: string }>('media.create', {
+              relpath: 'other.wav',
+              duration: 1,
+              sha256: 'b'.repeat(64),
+            }).id
+          : f.media.id;
+      f.db
+        .prepare(
+          'INSERT INTO project_assets(id,media_id,display_name,created_at,updated_at) VALUES(?,?,?,?,?)',
+        )
+        .run(id, mediaId, id, now, now);
+      if (id === 'protected')
+        f.db.prepare('INSERT INTO asset_sensitivity VALUES(?,?)').run(id, category);
+      const { asset } = f.call<AssetSnapshot>('assets.get', { assetId: id });
+      f.call('assets.delete', {
+        assetId: id,
+        assetExpectedRevision: asset.metadata_revision,
+        assetExpectedGeneration: asset.lifecycle_generation,
+        operationId: 'delete-' + id,
+      });
+    }
+    f.reopen();
+    expect(f.call('assets.list', { deleted: true })).toHaveLength(3);
+    closeDesktopSession(f.sessionId);
+    const result = await run(
+      0,
+      'center.recycle',
+      '--project',
+      realpathSync(f.folder),
+      '--project-id',
+      projectId,
+    );
+    expect(result.items[0].deleted).toMatchObject([{ id: 'ordinary', kind: 'asset' }]);
+  },
+);

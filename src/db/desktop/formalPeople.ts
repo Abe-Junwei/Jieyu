@@ -1,3 +1,4 @@
+import { publicIdentifier } from './formalText';
 import type Database from 'better-sqlite3';
 import { InvalidReadScope } from './formalRead';
 import { participantDirectory, participantDetail } from './participantRead';
@@ -56,15 +57,18 @@ function profile(db: Db, row: ParticipantRow) {
   return {
     consentStatus,
     projectRoles: data.projectRoles,
-    languages: data.languages.map(
-      ({ id, languageId, externalLabel, relationship, fromChildhood }) => ({
+    languages: data.languages
+      .filter(
+        ({ id, languageId }) =>
+          publicIdentifier.test(id) && (languageId === null || publicIdentifier.test(languageId)),
+      )
+      .map(({ id, languageId, externalLabel, relationship, fromChildhood }) => ({
         id,
         languageId,
         externalLabel,
         relationship,
         fromChildhood,
-      }),
-    ),
+      })),
     evidence: data.evidence.map(({ startMs, endMs }) => ({ startMs, endMs })),
     durationMs,
     materials: materials

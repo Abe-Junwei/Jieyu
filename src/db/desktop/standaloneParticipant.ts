@@ -9,7 +9,7 @@ import { desktopOperations } from './operationContract';
 import { participantBasis } from './participantRead';
 import { saveParticipant } from './participantWrite';
 import { withEditReceipt } from './editReceipts';
-import { publicLabel } from './formalText';
+import { publicLabel, publicIdentifier } from './formalText';
 
 const text = z
   .string()
@@ -18,8 +18,8 @@ const text = z
 const value = text.nullable();
 const years = z.number().min(0).max(Number.MAX_SAFE_INTEGER).nullable();
 const language = z.strictObject({
-  id: text,
-  languageId: value,
+  id: z.string().regex(publicIdentifier),
+  languageId: z.string().regex(publicIdentifier).nullable(),
   externalLabel: value,
   fromChildhood: z.boolean(),
   acquiredAge: years,
