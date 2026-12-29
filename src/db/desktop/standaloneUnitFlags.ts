@@ -109,31 +109,9 @@ export function unitFlagPreview(db: Db, action: UnitFlagAction) {
   const textLayerId = 'textLayerId' in input ? input.textLayerId : layerId;
   if (textLayerId !== layerId && textLayer(db, textLayerId).manuscriptId !== manuscriptId)
     throw Error();
-  const dirty = db.prepare(
-    'SELECT 1 FROM unit_text_drafts WHERE unit_id=? UNION ALL SELECT 1 FROM unit_time_drafts WHERE unit_id=? LIMIT 1',
-  );
-  const checkedPeople = new Set<string>();
+  const read = checkedReader(db, layerId, textLayerId, manuscriptId);
   const changes = targets(action).map((unitId) => {
-    const context = resolveUnitTextContext(db, unitId, textLayerId);
-    if (
-      context.unitLayerId !== layerId ||
-      context.manuscriptId !== manuscriptId ||
-      dirty.get(unitId, unitId) !== undefined
-    )
-      throw Error();
-    const unit = getUnit(db, unitId, textLayerId);
-    if (!unit) throw Error();
-    for (const personId of [unit.speakerId, ...(unit.recipientIds ?? [])]) {
-      if (personId === null || checkedPeople.has(personId)) continue;
-      const person = readProfile(db, personId);
-      if (
-        !person ||
-        participantRestricted(person) ||
-        (person.consentStatus !== null && person.consentStatus !== 'granted')
-      )
-        throw Error();
-      checkedPeople.add(personId);
-    }
+    const unit = read(unitId);
     const before = 'skip' in input ? unit.skipProcessing : (unit.selfCertainty ?? null);
     const after = 'skip' in input ? input.skip : input.value;
     return {
@@ -187,4 +165,44 @@ export function unitFlagReceiptIds(action: UnitFlagAction, result: unknown): str
     } else if (row.skipProcessing !== input.skip) return;
   }
   return expected;
+}
+
+export function checkedTextUnit(db: Db, unitId: string, textLayerId?: string) {
+  const { unitLayerId: layerId } = resolveUnitTextContext(db, unitId, textLayerId);
+  textLayerId ??= layerId;
+  const manuscriptId = id.parse(textLayer(db, layerId).manuscriptId);
+  rejectPendingLayerEdit(db, layerId);
+  if (textLayerId !== layerId && textLayer(db, textLayerId).manuscriptId !== manuscriptId)
+    throw Error();
+  const unit = checkedReader(db, layerId, textLayerId, manuscriptId)(unitId);
+  return { unit, manuscriptId, layerId: id.parse(layerId) };
+}
+function checkedReader(db: Db, layerId: string, textLayerId: string, manuscriptId: string) {
+  const dirty = db.prepare(
+    'SELECT 1 FROM unit_text_drafts WHERE unit_id=? UNION ALL SELECT 1 FROM unit_time_drafts WHERE unit_id=? LIMIT 1',
+  );
+  const checkedPeople = new Set<string>();
+  return (unitId: string) => {
+    const context = resolveUnitTextContext(db, unitId, textLayerId);
+    if (
+      context.unitLayerId !== layerId ||
+      context.manuscriptId !== manuscriptId ||
+      dirty.get(unitId, unitId) !== undefined
+    )
+      throw Error();
+    const unit = getUnit(db, unitId, textLayerId);
+    if (!unit) throw Error();
+    for (const personId of [unit.speakerId, ...(unit.recipientIds ?? [])]) {
+      if (personId === null || checkedPeople.has(personId)) continue;
+      const person = readProfile(db, personId);
+      if (
+        !person ||
+        participantRestricted(person) ||
+        (person.consentStatus !== null && person.consentStatus !== 'granted')
+      )
+        throw Error();
+      checkedPeople.add(personId);
+    }
+    return unit;
+  };
 }

@@ -66,6 +66,7 @@ function discovery() {
     'cli.backups': 'center',
     'cli.basemapSummary': 'map',
     'cli.bridges': 'bridges',
+    'cli.clearRangeReview': 'units',
     'cli.conversionOptions': 'layers',
     'cli.creationCatalog': 'creation',
     'cli.diagnosePreview': 'diagnostics',
@@ -92,6 +93,7 @@ function discovery() {
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscriptPreview': 'naming',
     'cli.manuscripts': 'manuscripts',
+    'cli.markLanguage': 'units',
     'cli.materialOptions': 'material',
     'cli.media': 'media',
     'cli.namingEdit': 'naming',
@@ -127,6 +129,7 @@ function discovery() {
     'cli.unitLanguage': 'units',
     'cli.unitRecord': 'units',
     'cli.units': 'units',
+    'cli.updateRecord': 'units',
   };
   const marker = 'private-cli-sentinel';
   const list = run(0, 'capabilities');
@@ -158,6 +161,9 @@ function discovery() {
       assert.equal(
         detail.capability.receipt,
         {
+          'cli.markLanguage': 'textLanguage',
+          'cli.updateRecord': 'unitRecord',
+          'cli.clearRangeReview': 'sourceRangeReviewClear',
           'cli.skipUnit': 'skip',
           'cli.skipUnits': 'skipMany',
           'cli.unitCertainty': 'certainty',
@@ -471,6 +477,7 @@ try {
     assert.deepEqual(run(0, ...args, '--verify'), committed);
     return (
       committed.unitIds ??
+      committed.unitId ??
       committed.pointId ??
       committed.noteId ??
       committed.presetId ??
@@ -550,6 +557,60 @@ try {
     assert.equal(check.status, 'preview');
     assert.equal(check.changes[0].before, input.value ?? input.skip);
     assert.equal(check.changes[0].changed, false);
+  }
+  const selected = { unitId, textLayerId: hostLayerId };
+  const record = () => run(0, 'units.record.get', copy, ...note).items[0];
+  const { textId, ungrammatical, actualForm, targetForm } = record();
+  assert.equal(
+    writeEdit('units.record.update', {
+      ...selected,
+      baseline: { textId, ungrammatical, actualForm, targetForm },
+      patch: { ungrammatical: 'suspect' },
+    }),
+    unitId,
+  );
+  assert.equal(record().ungrammatical, 'suspect');
+  const language = () => run(0, 'units.language.get', copy, ...note).items[0];
+  const { revision, defaultId } = language();
+  assert.equal(
+    writeEdit('units.language.mark', {
+      ...selected,
+      textId,
+      revision,
+      start: 0,
+      end: 1,
+      languageId: defaultId,
+    }),
+    unitId,
+  );
+  assert.ok(
+    language().ranges.some((r) => r.start === 0 && r.end === 1 && r.languageId === defaultId),
+  );
+  const dbCopy = new DatabaseSync(syntheticWriteFile(join(copy, 'project.sqlite')));
+  try {
+    dbCopy.prepare('UPDATE units SET source_range_review_required=1 WHERE id=?').run(unitId);
+  } finally {
+    dbCopy.close();
+  }
+  assert.equal(writeEdit('units.clearSourceRangeReview', { unitId }), unitId);
+  writeFileSync(
+    request,
+    JSON.stringify({ projectId: first.source.projectId, operationId: 'review-readback', unitId }),
+  );
+  assert.equal(
+    run(0, 'units.clearSourceRangeReview', copy, '--input', request).reviewRequired,
+    false,
+  );
+  const reader = new DatabaseSync(join(copy, 'project.sqlite'), { readOnly: true });
+  try {
+    assert.equal(
+      reader
+        .prepare('SELECT source_range_review_required AS flag FROM units WHERE id=?')
+        .get(unitId).flag,
+      0,
+    );
+  } finally {
+    reader.close();
   }
   assert.equal(hash(), before);
 } finally {

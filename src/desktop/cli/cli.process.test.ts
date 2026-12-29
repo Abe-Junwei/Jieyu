@@ -132,6 +132,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.backups',
       'cli.basemapSummary',
       'cli.bridges',
+      'cli.clearRangeReview',
       'cli.conversionOptions',
       'cli.creationCatalog',
       'cli.diagnosePreview',
@@ -158,6 +159,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.manuscriptMetadata',
       'cli.manuscriptPreview',
       'cli.manuscripts',
+      'cli.markLanguage',
       'cli.materialOptions',
       'cli.media',
       'cli.namingEdit',
@@ -193,6 +195,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.unitLanguage',
       'cli.unitRecord',
       'cli.units',
+      'cli.updateRecord',
     ]);
     expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(
       list.capabilities.filter(({ domain }: { domain: string }) => domain === 'project'),

@@ -50,6 +50,9 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+units.clearSourceRangeReview 解除来源范围待核标记
+units.language.mark 标记文本语言
+units.record.update 修改片段记录
 units.setCertainty 设置确定性
 units.setManySkipProcessing 批量标记跳过处理
 units.setSkipProcessing 设置跳过处理
@@ -132,7 +135,6 @@ speakers.createAndAssign 新增并分配说话人
 units.assignTime 为片段赋时
 units.autoSegment 自动分段
 units.clearAlignment 清除对齐
-units.clearSourceRangeReview 解除来源范围待核标记
 units.create 创建带时间片段
 units.createUntimed 插入无时间片段
 units.delete#tree 删除片段树
@@ -141,7 +143,6 @@ units.deleteMany#trees 批量删除片段树
 units.deleteMany#spelling 批量删除拼写
 units.discardTextDraft 放弃文本草稿
 units.discardTimeDraft 放弃时间草稿
-units.language.mark 标记文本语言
 units.merge 合并带时间片段
 units.merge/untimed 合并无时间段落
 units.moveEdge 调整单侧边缘
@@ -151,7 +152,6 @@ units.putTextDraft 保存文本草稿
 units.putTimeDraft 保存时间草稿
 units.readTextDraft 恢复文本草稿
 units.readTimeDraft 恢复时间草稿
-units.record.update 修改片段记录
 units.saveAndNext 保存并续建片段
 units.split#direct/untimed 拆分无时间段落
 units.split#direct 直接按时间切分

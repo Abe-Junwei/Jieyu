@@ -46,6 +46,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.backups',
         'cli.basemapSummary',
         'cli.bridges',
+        'cli.clearRangeReview',
         'cli.conversionOptions',
         'cli.creationCatalog',
         'cli.diagnosePreview',
@@ -72,6 +73,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.manuscriptMetadata',
         'cli.manuscriptPreview',
         'cli.manuscripts',
+        'cli.markLanguage',
         'cli.materialOptions',
         'cli.media',
         'cli.namingEdit',
@@ -107,6 +109,7 @@ it('discovers only sorted public results without accessing environment or networ
         'cli.unitLanguage',
         'cli.unitRecord',
         'cli.units',
+        'cli.updateRecord',
       ].map((id) =>
         expect.objectContaining({
           id,

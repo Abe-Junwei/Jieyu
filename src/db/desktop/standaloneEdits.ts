@@ -1,4 +1,25 @@
 import {
+  rangeReviewWrites,
+  checkedRangeReview,
+  rangeReviewPreview,
+  saveRangeReview,
+  rangeReviewReceiptId,
+} from './standaloneRangeReview';
+import {
+  recordWrites,
+  checkedRecord,
+  recordPreview,
+  saveRecord,
+  recordReceiptId,
+} from './standaloneRecord';
+import {
+  languageWrites,
+  checkedLanguage,
+  languagePreview,
+  saveLanguage,
+  languageReceiptId,
+} from './standaloneLanguage';
+import {
   checkedUnitFlag,
   unitFlagWrites,
   unitFlagPreview,
@@ -22,10 +43,19 @@ export const editWrites = [
   ...noteWrites,
   ...namingWrites,
   ...unitFlagWrites,
+  ...rangeReviewWrites,
+  ...recordWrites,
+  ...languageWrites,
 ] as const;
 export type EditWrite = (typeof editWrites)[number];
 export function checkedEdit(method: EditWrite['command'], request: unknown) {
   switch (method) {
+    case 'units.clearSourceRangeReview':
+      return checkedRangeReview(method, request);
+    case 'units.record.update':
+      return checkedRecord(method, request);
+    case 'units.language.mark':
+      return checkedLanguage(method, request);
     case 'units.setSkipProcessing':
     case 'units.setManySkipProcessing':
     case 'units.setCertainty':
@@ -46,6 +76,12 @@ export function editPreview(db: Db, action: EditAction) {
     case 'noteCreate':
     case 'noteUpdate':
       return notePreview(db, action);
+    case 'sourceRangeReviewClear':
+      return rangeReviewPreview(db, action);
+    case 'unitRecord':
+      return recordPreview(db, action);
+    case 'textLanguage':
+      return languagePreview(db, action);
     case 'skip':
     case 'skipMany':
     case 'certainty':
@@ -62,6 +98,12 @@ export function saveEdit(db: Db, action: EditAction) {
     case 'noteCreate':
     case 'noteUpdate':
       return saveNote(db, action);
+    case 'sourceRangeReviewClear':
+      return saveRangeReview(db, action);
+    case 'unitRecord':
+      return saveRecord(db, action);
+    case 'textLanguage':
+      return saveLanguage(db, action);
     case 'skip':
     case 'skipMany':
     case 'certainty':
@@ -74,6 +116,18 @@ export function saveEdit(db: Db, action: EditAction) {
   }
 }
 export function editIdentity(db: Db, action: EditAction, result: unknown) {
+  if (action.kind === 'textLanguage') {
+    const unitId = languageReceiptId(action, result);
+    return unitId === undefined ? undefined : { unitId };
+  }
+  if (action.kind === 'unitRecord') {
+    const unitId = recordReceiptId(action, result);
+    return unitId === undefined ? undefined : { unitId };
+  }
+  if (action.kind === 'sourceRangeReviewClear') {
+    const unitId = rangeReviewReceiptId(action, result);
+    return unitId === undefined ? undefined : { unitId };
+  }
   if ('layerId' in action) {
     const unitIds = unitFlagReceiptIds(action, result);
     return unitIds ? { unitIds } : undefined;

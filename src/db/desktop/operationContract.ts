@@ -315,6 +315,9 @@ type StandaloneWrite = Readonly<
     | { method: 'units.setSkipProcessing'; receipt: 'skip' }
     | { method: 'units.setManySkipProcessing'; receipt: 'skipMany' }
     | { method: 'units.setCertainty'; receipt: 'certainty' }
+    | { method: 'units.clearSourceRangeReview'; receipt: 'sourceRangeReviewClear' }
+    | { method: 'units.language.mark'; receipt: 'textLanguage' }
+    | { method: 'units.record.update'; receipt: 'unitRecord' }
     | { method: 'points.move'; receipt: 'pointMove' }
     | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
@@ -3762,6 +3765,14 @@ export const desktopOperations = {
   'units.record.update': spec<'undoable', UnitRecordUpdate, UnitRecord>(
     'undoable',
     checkUnitRecordUpdate,
+    'unit',
+    undefined,
+    {
+      method: 'units.record.update',
+      receipt: 'unitRecord',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'units.setSkipProcessing': spec<
     'undoable',
@@ -3933,32 +3944,44 @@ export const desktopOperations = {
       operationId: string;
     },
     TextLanguageState
-  >('undoable', (input) => {
-    knownKeys(input, [
-      'unitId',
-      'textLayerId',
-      'basis',
-      'pendingOnly',
-      'start',
-      'end',
-      'languageId',
-      'operationId',
-    ]);
-    if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
-      throw new Error('invalid text language selection');
-    if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
-      throw new Error('invalid pending language repair');
-    return {
-      ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
-      unitId: requiredString(input.unitId, 'unitId'),
-      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
-      basis: checkedTextBasis(input.basis),
-      start: input.start as number,
-      end: input.end as number,
-      languageId: input.languageId === null ? null : requiredString(input.languageId, 'languageId'),
-      operationId: requiredString(input.operationId, 'operationId'),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, [
+        'unitId',
+        'textLayerId',
+        'basis',
+        'pendingOnly',
+        'start',
+        'end',
+        'languageId',
+        'operationId',
+      ]);
+      if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
+        throw new Error('invalid text language selection');
+      if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
+        throw new Error('invalid pending language repair');
+      return {
+        ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
+        unitId: requiredString(input.unitId, 'unitId'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+        basis: checkedTextBasis(input.basis),
+        start: input.start as number,
+        end: input.end as number,
+        languageId:
+          input.languageId === null ? null : requiredString(input.languageId, 'languageId'),
+        operationId: requiredString(input.operationId, 'operationId'),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.language.mark',
+      receipt: 'textLanguage',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.prepareTextEdit': spec<
     'preserve',
     { unitId: string; textLayerId?: string },
@@ -4577,13 +4600,24 @@ export const desktopOperations = {
     'undoable',
     { unitId: string; operationId: string },
     { unitId: string; cleared: boolean }
-  >('undoable', (input) => {
-    knownKeys(input, ['unitId', 'operationId']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      operationId: requiredString(input.operationId, 'operationId'),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitId', 'operationId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        operationId: requiredString(input.operationId, 'operationId'),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.clearSourceRangeReview',
+      receipt: 'sourceRangeReviewClear',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'manuscripts.purge': spec<'history', { id: string }, { id: string }>('history', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
