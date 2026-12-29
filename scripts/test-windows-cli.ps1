@@ -53,6 +53,12 @@ $uninstaller = Join-Path $dest 'Uninstall 解语.exe'
 $stateKey = 'HKCU:\Software\Jieyu\CLI'
 $project = (Get-Content -LiteralPath $seed -Raw).Trim()
 $consoleFailure = $null
+# Preserve the exact order and membership checked by the cross-platform package test.
+$domains = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'packaged-cli-domains.json') -Raw | ConvertFrom-Json -AsHashtable
+$expectedProject = @($domains.Keys | Where-Object { $domains[$_] -ceq 'project' })
+if ($expectedProject -cnotcontains 'cli.inspect' -or $expectedProject -cnotcontains 'cli.projectMetadataUpdate') {
+    throw 'Incomplete project capability expectations'
+}
 foreach ($mode in @('default','silent','interactive','reinstall')) {
     Write-Host "Testing per-user installation ($mode)"
     $options = @('/S','/currentuser')
@@ -106,8 +112,9 @@ foreach ($mode in @('default','silent','interactive','reinstall')) {
         $json = & cmd.exe /d /c "jieyu doctor `"$project`" --json" | ConvertFrom-Json
         if (!$json.report.ok) { throw 'cmd output failed' }
         $catalog = jieyu.exe capabilities --domain project --json | ConvertFrom-Json
-        if ($catalog.command -cne 'capabilities' -or ($catalog.capabilities.id -join ',') -cne 'cli.doctor,cli.inspect,cli.project,cli.projectMetadata,cli.projectOverview') {
-            throw 'PowerShell capability discovery failed'
+        $actualProject = @($catalog.capabilities.id)
+        if ($catalog.command -cne 'capabilities' -or ($actualProject -join ',') -cne ($expectedProject -join ',')) {
+            throw "PowerShell capability discovery failed. Expected $($expectedProject -join ','), received $($actualProject -join ',')"
         }
         $detail = & cmd.exe /d /c 'jieyu schema cli.inspect --json' | ConvertFrom-Json
         if ($detail.command -cne 'schema' -or $detail.capability.id -cne 'cli.inspect') {

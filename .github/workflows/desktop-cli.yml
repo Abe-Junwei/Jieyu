@@ -59,6 +59,7 @@ on:
       - 'src/desktop/skeleton/projectLock.ts'
       - 'src/i18n/dictionaries/desktopCli.ts'
       - 'scripts/*cli*.mjs'
+      - 'scripts/packaged-cli-domains.json'
       - 'scripts/Cli*Test.cs'
       - 'electron/techLog*.test.ts'
       - 'scripts/test-windows-cli.ps1'
@@ -80,7 +81,8 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    # Windows runs the SQLite suite serially before NSIS and per-command process launches.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 50 || 35 }}
     steps:
       - uses: actions/checkout@v7
         with:
