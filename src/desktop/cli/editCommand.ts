@@ -35,21 +35,23 @@ export function editDetail(spec: EditWrite, dict: typeof desktopCliEn) {
   };
   const scope = { ...base, layerId: id, manuscriptId: id };
   const identity =
-    spec.command === 'units.language.mark' ||
-    spec.command === 'units.record.update' ||
-    spec.command === 'units.clearSourceRangeReview'
-      ? { unitId: id }
-      : spec.command === 'units.setSkipProcessing' ||
-          spec.command === 'units.setManySkipProcessing' ||
-          spec.command === 'units.setCertainty'
-        ? { unitIds: z.array(id).min(1) }
-        : spec.command === 'naming.edit'
-          ? { presetId: id }
-          : spec.command === 'layers.rename'
-            ? { layerId: id }
-            : spec.command === 'notes.create' || spec.command === 'notes.update'
-              ? { noteId: id }
-              : { pointId: id };
+    'resultKey' in spec
+      ? { [spec.resultKey]: id }
+      : spec.command === 'units.language.mark' ||
+          spec.command === 'units.record.update' ||
+          spec.command === 'units.clearSourceRangeReview'
+        ? { unitId: id }
+        : spec.command === 'units.setSkipProcessing' ||
+            spec.command === 'units.setManySkipProcessing' ||
+            spec.command === 'units.setCertainty'
+          ? { unitIds: z.array(id).min(1) }
+          : spec.command === 'naming.edit'
+            ? { presetId: id }
+            : spec.command === 'layers.rename'
+              ? { layerId: id }
+              : spec.command === 'notes.create' || spec.command === 'notes.update'
+                ? { noteId: id }
+                : { pointId: id };
   const timeMs = z.int().nonnegative();
   const preview =
     'preview' in spec

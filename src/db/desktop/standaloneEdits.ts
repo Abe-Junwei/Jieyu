@@ -1,4 +1,25 @@
 import {
+  assetWrites,
+  checkedAsset,
+  assetPreview,
+  saveAsset,
+  assetIdentity,
+} from './standaloneAsset';
+import {
+  catalogWrites,
+  checkedCatalog,
+  catalogPreview,
+  saveCatalog,
+  catalogIdentity,
+} from './standaloneCatalog';
+import {
+  metadataWrites,
+  checkedMetadata,
+  metadataPreview,
+  saveMetadata,
+  metadataIdentity,
+} from './standaloneMetadata';
+import {
   rangeReviewWrites,
   checkedRangeReview,
   rangeReviewPreview,
@@ -43,6 +64,9 @@ export const editWrites = [
   ...noteWrites,
   ...namingWrites,
   ...unitFlagWrites,
+  ...assetWrites,
+  ...catalogWrites,
+  ...metadataWrites,
   ...rangeReviewWrites,
   ...recordWrites,
   ...languageWrites,
@@ -50,6 +74,18 @@ export const editWrites = [
 export type EditWrite = (typeof editWrites)[number];
 export function checkedEdit(method: EditWrite['command'], request: unknown) {
   switch (method) {
+    case 'assets.link':
+    case 'assets.patch':
+      return checkedAsset(method, request);
+    case 'orthographies.create':
+    case 'orthographies.update':
+    case 'bridges.create':
+    case 'bridges.update':
+      return checkedCatalog(method, request);
+    case 'project.metadata.update':
+    case 'manuscripts.metadata.update':
+    case 'layers.metadata.update':
+      return checkedMetadata(method, request);
     case 'units.clearSourceRangeReview':
       return checkedRangeReview(method, request);
     case 'units.record.update':
@@ -71,11 +107,23 @@ export function checkedEdit(method: EditWrite['command'], request: unknown) {
   }
 }
 export type EditAction = ReturnType<typeof checkedEdit>;
-export function editPreview(db: Db, action: EditAction) {
+export function editPreview(db: Db, action: EditAction, folder: string) {
   switch (action.kind) {
     case 'noteCreate':
     case 'noteUpdate':
       return notePreview(db, action);
+    case 'assets.link':
+    case 'assets.patch':
+      return assetPreview(db, action, folder);
+    case 'orthographyCreate':
+    case 'orthographyUpdate':
+    case 'bridgeCreate':
+    case 'bridgeUpdate':
+      return catalogPreview(db, action);
+    case 'projectMetadata':
+    case 'manuscriptMetadata':
+    case 'layerMetadata':
+      return metadataPreview(db, action);
     case 'sourceRangeReviewClear':
       return rangeReviewPreview(db, action);
     case 'unitRecord':
@@ -93,11 +141,23 @@ export function editPreview(db: Db, action: EditAction) {
       return pointPreview(db, action);
   }
 }
-export function saveEdit(db: Db, action: EditAction) {
+export function saveEdit(db: Db, action: EditAction, folder: string) {
   switch (action.kind) {
     case 'noteCreate':
     case 'noteUpdate':
       return saveNote(db, action);
+    case 'assets.link':
+    case 'assets.patch':
+      return saveAsset(db, action, folder);
+    case 'orthographyCreate':
+    case 'orthographyUpdate':
+    case 'bridgeCreate':
+    case 'bridgeUpdate':
+      return saveCatalog(db, action);
+    case 'projectMetadata':
+    case 'manuscriptMetadata':
+    case 'layerMetadata':
+      return saveMetadata(db, action);
     case 'sourceRangeReviewClear':
       return saveRangeReview(db, action);
     case 'unitRecord':
@@ -128,6 +188,21 @@ export function editIdentity(db: Db, action: EditAction, result: unknown) {
     const unitId = rangeReviewReceiptId(action, result);
     return unitId === undefined ? undefined : { unitId };
   }
+  if (
+    action.kind === 'projectMetadata' ||
+    action.kind === 'manuscriptMetadata' ||
+    action.kind === 'layerMetadata'
+  )
+    return metadataIdentity(action, result);
+  if (
+    action.kind === 'orthographyCreate' ||
+    action.kind === 'orthographyUpdate' ||
+    action.kind === 'bridgeCreate' ||
+    action.kind === 'bridgeUpdate'
+  )
+    return catalogIdentity(action, result);
+  if (action.kind === 'assets.link' || action.kind === 'assets.patch')
+    return assetIdentity(action, result);
   if ('layerId' in action) {
     const unitIds = unitFlagReceiptIds(action, result);
     return unitIds ? { unitIds } : undefined;

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createSyntheticDir, syntheticWriteFile } from './lib/synthetic-write-target.mjs';
 import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
   copyFileSync,
   readFileSync,
   writeFileSync,
@@ -60,11 +61,15 @@ function discovery() {
     'cli.asset': 'assets',
     'cli.assetAttachments': 'assets',
     'cli.assetCatalog': 'assets',
+    'cli.assetLanguages': 'assets',
+    'cli.assetLink': 'assets',
     'cli.assetReminders': 'assets',
     'cli.assetTargets': 'assets',
     'cli.assetUses': 'assets',
     'cli.backups': 'center',
     'cli.basemapSummary': 'map',
+    'cli.bridgeCreate': 'bridges',
+    'cli.bridgeUpdate': 'bridges',
     'cli.bridges': 'bridges',
     'cli.clearRangeReview': 'units',
     'cli.conversionOptions': 'layers',
@@ -88,9 +93,11 @@ function discovery() {
     'cli.layerLanguages': 'layers',
     'cli.layerLinks': 'layers',
     'cli.layerMetadata': 'layers',
+    'cli.layerMetadataUpdate': 'layers',
     'cli.layerRename': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
+    'cli.manuscriptMetadataUpdate': 'manuscripts',
     'cli.manuscriptPreview': 'naming',
     'cli.manuscripts': 'manuscripts',
     'cli.markLanguage': 'units',
@@ -103,6 +110,8 @@ function discovery() {
     'cli.noteUpdate': 'notes',
     'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
+    'cli.orthographyCreate': 'orthographies',
+    'cli.orthographyUpdate': 'orthographies',
     'cli.participant': 'participants',
     'cli.participantCreate': 'participants',
     'cli.participants': 'participants',
@@ -113,6 +122,7 @@ function discovery() {
     'cli.previewConversion': 'layers',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
+    'cli.projectMetadataUpdate': 'project',
     'cli.projectOverview': 'project',
     'cli.providerSummary': 'map',
     'cli.recentProjects': 'recent',
@@ -161,6 +171,11 @@ function discovery() {
       assert.equal(
         detail.capability.receipt,
         {
+          'cli.projectMetadataUpdate': 'projectMetadata',
+          'cli.manuscriptMetadataUpdate': 'manuscriptMetadata',
+          'cli.layerMetadataUpdate': 'layerMetadata',
+          'cli.assetLink': 'assets.link',
+          'cli.assetLanguages': 'assets.patch',
           'cli.markLanguage': 'textLanguage',
           'cli.updateRecord': 'unitRecord',
           'cli.clearRangeReview': 'sourceRangeReviewClear',
@@ -457,8 +472,7 @@ try {
   assert.equal(hash(), before);
   // Exercise independent writes only on a disposable, closed copy.
   const copy = join(root, 'point-copy');
-  mkdirSync(copy);
-  copyFileSync(join(project, 'project.sqlite'), join(copy, 'project.sqlite'));
+  cpSync(project, copy, { recursive: true, errorOnExist: true, force: false });
   const request = join(root, 'point.json');
   const writeEdit = (command, fields) => {
     const args = [command, copy, '--input', request];
@@ -476,6 +490,10 @@ try {
     assert.equal(committed.status, 'committed');
     assert.deepEqual(run(0, ...args, '--verify'), committed);
     return (
+      committed.metadataId ??
+      committed.orthographyId ??
+      committed.bridgeId ??
+      committed.assetId ??
       committed.unitIds ??
       committed.unitId ??
       committed.pointId ??
@@ -612,6 +630,118 @@ try {
   } finally {
     reader.close();
   }
+  const projectInfo = () => run(0, 'project.metadata.get', copy, ...identity).items[0];
+  const manuscriptInfo = () => run(0, 'manuscripts.metadata.get', copy, ...take).items[0];
+  const layerInfo = () =>
+    run(0, 'layers.metadata.get', copy, ...take, '--layer', hostLayerId).items[0];
+  const info = projectInfo();
+  assert.equal(
+    writeEdit('project.metadata.update', {
+      id: info.id,
+      expectedRevision: info.revision,
+      patch: { description: 'Field notes' },
+    }),
+    info.id,
+  );
+  assert.equal(projectInfo().description, 'Field notes');
+  const doc = manuscriptInfo();
+  assert.equal(
+    writeEdit('manuscripts.metadata.update', {
+      id: doc.id,
+      expectedRevision: doc.revision,
+      expectedGeneration: doc.lifecycleGeneration,
+      patch: { description: 'Audio' },
+    }),
+    doc.id,
+  );
+  assert.equal(manuscriptInfo().description, 'Audio');
+  assert.equal(
+    writeEdit('layers.metadata.update', {
+      id: hostLayerId,
+      editRevision: layerInfo().editRevision,
+      patch: { dataCategory: 'Field' },
+    }),
+    hostLayerId,
+  );
+  assert.equal(layerInfo().metadata.dataCategory, 'Field');
+  const scheme = { languageId: defaultId, scriptTag: 'Latn', sourceType: 'user-custom' };
+  const sourceOrthographyId = writeEdit('orthographies.create', {
+    ...scheme,
+    name: { und: 'Alpha' },
+  });
+  const targetOrthographyId = writeEdit('orthographies.create', {
+    ...scheme,
+    name: { und: 'Beta' },
+    operationId: 'second-scheme',
+  });
+  assert.equal(
+    writeEdit('orthographies.update', {
+      id: targetOrthographyId,
+      expectedRevision: 0,
+      name: { und: 'Gamma' },
+      scriptTag: 'Latn',
+    }),
+    targetOrthographyId,
+  );
+  assert.equal(
+    run(0, 'orthographies.list', copy, ...identity, '--language', defaultId).items.find(
+      (x) => x.id === targetOrthographyId,
+    ).name.und,
+    'Gamma',
+  );
+  const bridge = {
+    sourceOrthographyId,
+    targetOrthographyId,
+    sourceRevision: 0,
+    targetRevision: 1,
+    status: 'active',
+    engine: 'table-map',
+    rules: { mappings: [{ from: 'a', to: 'b' }] },
+  };
+  const bridgeId = writeEdit('bridges.create', bridge);
+  assert.equal(
+    writeEdit('bridges.update', {
+      ...bridge,
+      id: bridgeId,
+      expectedRevision: 0,
+      rules: { mappings: [{ from: 'sh', to: 'ʃ' }] },
+    }),
+    bridgeId,
+  );
+  assert.equal(
+    run(0, 'bridges.list', copy, ...identity).items.find((r) => r.id === bridgeId).revision,
+    1,
+  );
+  const other = run(0, 'assets.catalog', copy, ...identity).items.find(
+    (x) => x.displayName === 'clip.wav',
+  );
+  const readAsset = () => run(0, 'assets.get', copy, ...identity, '--asset', other.id).items[0];
+  const nextLanguages = readAsset().languages.length
+    ? []
+    : [{ languageId: defaultId, orthographyId: null }];
+  assert.equal(
+    writeEdit('assets.patch', {
+      assetId: other.id,
+      assetExpectedRevision: other.revision,
+      assetExpectedGeneration: other.lifecycleGeneration,
+      patch: { languages: nextLanguages },
+    }),
+    other.id,
+  );
+  assert.deepEqual(readAsset().languages, nextLanguages);
+  assert.equal(
+    writeEdit('assets.link', {
+      assetId: other.id,
+      assetExpectedRevision: readAsset().revision,
+      target: { kind: 'manuscript', id: doc.id },
+    }),
+    other.id,
+  );
+  assert.ok(
+    run(0, 'assets.manuscriptAttachments', copy, ...take).items.some(
+      (x) => x.asset.id === other.id,
+    ),
+  );
   assert.equal(hash(), before);
 } finally {
   rmSync(root, { recursive: true, force: true });

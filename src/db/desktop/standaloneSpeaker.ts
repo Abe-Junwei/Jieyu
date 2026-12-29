@@ -205,14 +205,14 @@ function standalone(
         );
         if (mode === 'preview') {
           try {
-            return { status: 'preview', projectId, basis, ...editPreview(db, action) };
+            return { status: 'preview', projectId, basis, ...editPreview(db, action, folder) };
           } catch {
             throw new SpeakerRequestError();
           }
         }
         if (authorize?.(basis) !== true) throw new SpeakerApprovalError();
         lease.check();
-        const identity = editIdentity(db, action, saveEdit(db, action));
+        const identity = editIdentity(db, action, saveEdit(db, action, folder));
         if (!identity) throw new SpeakerRequestError();
         lease.check();
         return { status: 'committed', projectId, ...identity };

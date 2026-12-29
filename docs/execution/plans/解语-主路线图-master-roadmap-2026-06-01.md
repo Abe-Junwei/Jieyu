@@ -55,7 +55,7 @@ last_reviewed: 2026-12-27
 
 **Agent Native 与桌面业务同步交付**。按 [工程规范 §5.6](../../../ENGINEERING.md#56-agent-native-业务能力对等) 和 [ADR-0208](../../adr/0208-agent-native-desktop-parity.md)，新增或改变业务结果时，在所属切片同步实现 CLI、能力发现、Schema、权限和恢复路径，以合成项目验证 GUI、真实命令及 Agent 调用。仅完成 UI 或登记未来缺口不能销账。受限能力保留桌面独立审批。未授权助手或 MCP 不得借道 CLI。
 
-- **当前范围**。按 [P3 后校准](../specs/desktop-cli-contract-access/design.md#交付范围校准) 计 227 项，含 221 项桌面任务和 6 项首程独有结果。前两批补齐后覆盖 57 项。[第三批](../specs/desktop-cli-contract-access/design.md#存量补齐第三批)新增四项查询，[第四批](../specs/desktop-cli-contract-access/design.md#存量补齐第四批)新增八项独立写。[第五批](../specs/desktop-cli-contract-access/design.md#存量补齐第五批)新增三项片段状态写入。[第六批](../specs/desktop-cli-contract-access/design.md#存量补齐第六批)新增片段记录、语言标记和来源范围复核。本地累计 75/227，其中桌面 69/221，普通缺口 140，受限 12。新增四批待 Windows 实包复验。存量查询不等待完整专业检索。
+- **当前范围**。按 [P3 后校准](../specs/desktop-cli-contract-access/design.md#交付范围校准) 计 227 项，含 221 项桌面任务和 6 项首程独有结果。前两批补齐后覆盖 57 项。[第三批](../specs/desktop-cli-contract-access/design.md#存量补齐第三批)新增四项查询，[第四批](../specs/desktop-cli-contract-access/design.md#存量补齐第四批)新增八项独立写。[第五批](../specs/desktop-cli-contract-access/design.md#存量补齐第五批)新增三项片段状态写入。[第六批](../specs/desktop-cli-contract-access/design.md#存量补齐第六批)新增片段记录、语言标记和来源范围复核。[第七批](../specs/desktop-cli-contract-access/design.md#存量补齐第七批)新增基本信息、正字法、转换规则、资料关联与语言共九项。本地累计 84/227，其中桌面 78/221，普通缺口 131，受限 12。新增五批待 Windows 实包复验。存量查询不等待完整专业检索。
 - **后续模块**。切片 2 的标注分析及关联笔记、切片 3 的词典及词条附件、切片 4 的语料检索与定位分别保留 15、15、2 项现有线索，均不作为当前欠项。研究笔记等尚无正式任务的模块不预填分母。开发时复核实际分支，随各片同步交付并更新分母和验收证据。
 - **共用基础**。P4 依赖切片 4 的写者身份、会话及 epoch，先接已交付业务的运行中转交、历史与刷新。P5 处理文件授权、批量、恢复和高风险独立确认。P6 的 Skill 和合成任务评估随各片推进。P7 外部 MCP 等切片 4、5a 和客户端绑定验收，沿用独立授权。
 

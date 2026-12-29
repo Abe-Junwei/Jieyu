@@ -220,8 +220,13 @@ export function speakerCommand(argv: string[], profile: string, edit?: EditWrite
     };
     const result = edit
       ? callStandaloneEdit(folder, edit.command, request, mode, authorize)
-      : 'fields' in request
-        ? callStandaloneParticipant(folder, request, mode, authorize)
+      : participant
+        ? callStandaloneParticipant(
+            folder,
+            participantReceiptRequest.parse(request),
+            mode,
+            authorize,
+          )
         : 'name' in request && typeof request.name === 'string'
           ? callStandaloneSpeaker(
               folder,

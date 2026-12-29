@@ -50,6 +50,15 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+assets.patch#languages 设置资料语言
+assets.link 关联资料
+bridges.update 编辑转换规则
+bridges.create 创建转换规则
+orthographies.update 编辑正字法
+orthographies.create 新建正字法
+layers.metadata.update 编辑层元数据
+manuscripts.metadata.update#title 编辑文稿标题和描述
+project.metadata.update#membership/general 编辑项目基本信息
 units.clearSourceRangeReview 解除来源范围待核标记
 units.language.mark 标记文本语言
 units.record.update 修改片段记录
@@ -67,15 +76,11 @@ points.create 新建标记点
 participants.save#create 新增普通目录人员（含档案、角色、语言及自定义值）
 P4
 assets.delete 将资料移入回收站
-assets.link 关联资料
 assets.linkPatch 修改关联用途
 assets.patch#shared 编辑资料共享信息
-assets.patch#languages 设置资料语言
 assets.patch#roster 修改资料参与人员
 assets.reminder 设置回收提醒
 assets.unlink 解除资料关联
-bridges.create 创建转换规则
-bridges.update 编辑转换规则
 catalog.updateLanguage#bound 修改语言信息
 catalog.updateLanguage#place 设置语言分布地点
 catalog.updateLanguage#observation 保存语言观察
@@ -94,7 +99,6 @@ layers.convert 转换正字法
 layers.create 创建层
 layers.delete#soft 回收层
 layers.delete#migrate 迁移内容并移除层
-layers.metadata.update 编辑层元数据
 layers.place 调整同级层顺序
 layers.replaceLaneLocks 设置轨道锁定
 layers.setHosts 设置层依附
@@ -103,7 +107,6 @@ manuscripts.cancelSourceAlignment 取消原始材料对齐
 manuscripts.createConfigured#roles 新建文本文稿
 manuscripts.createConfigured#named 从音视频建稿（含无音轨）
 manuscripts.delete 回收文稿
-manuscripts.metadata.update#title 编辑文稿标题和描述
 manuscripts.metadata.update#title/membership 设置文稿对象语言与工作语言
 manuscripts.metadata.update#roster 修改文稿参与者
 materialTerms.remove 移除材料术语
@@ -114,15 +117,12 @@ notes.editUnits#batch/body 为层内文本添加笔记
 notes.editUnits#batch/bodies 批量添加层内文本笔记
 notes.editUnits#update 编辑层内文本笔记
 notes.editUnits#delete 删除层内文本笔记
-orthographies.create 新建正字法
-orthographies.update 编辑正字法
 participants.save#edit 编辑人员
 participants.save#clearRoles 清空人员角色
 participants.save#delete 删除人员
 points.delete 删除标记点
 project.metadata.update#membership 编辑项目语言成员
 project.metadata.update#detach 解除项目语言绑定
-project.metadata.update#membership/general 编辑项目基本信息
 recordings.createPair 建立口述层对
 recordings.transcribe#create 口述转写到新片段
 recordings.transcribe#write 口述转写到既有片段

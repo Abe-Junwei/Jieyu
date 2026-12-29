@@ -166,25 +166,30 @@ export function assertBridgeIntegrity(db: Db, target?: string) {
     }
   }
 }
+export function planBridge(db: Db, input: BridgeCreate, update?: BridgeUpdate) {
+  const existing = update ? getBridge(db, update.id) : null;
+  if (
+    update &&
+    (!existing ||
+      existing.revision !== update.expectedRevision ||
+      existing.sourceOrthographyId !== input.sourceOrthographyId ||
+      existing.engine !== 'table-map' ||
+      existing.status === null ||
+      existing.status === 'deprecated')
+  )
+    throw Error('bridge revision conflict');
+  const { rules, sampleCases } = validate(
+    db,
+    { ...input, sampleCases: input.sampleCases ?? [] },
+    input,
+  );
+
+  return { existing, rules, sampleCases };
+}
 function persist(db: Db, input: BridgeCreate, update?: BridgeUpdate, afterWrite?: () => void) {
   return db.transaction(() => {
     const id = update?.id ?? randomUUID();
-    const existing = update ? getBridge(db, id) : null;
-    if (
-      update &&
-      (!existing ||
-        existing.revision !== update.expectedRevision ||
-        existing.sourceOrthographyId !== input.sourceOrthographyId ||
-        existing.engine !== 'table-map' ||
-        existing.status === null ||
-        existing.status === 'deprecated')
-    )
-      throw Error('bridge revision conflict');
-    const { rules, sampleCases } = validate(
-      db,
-      { ...input, sampleCases: input.sampleCases ?? [] },
-      input,
-    );
+    const { existing, rules, sampleCases } = planBridge(db, input, update);
     const encoded = JSON.stringify(rules),
       samples = JSON.stringify(sampleCases),
       now = new Date().toISOString();

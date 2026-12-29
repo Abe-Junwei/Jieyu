@@ -318,6 +318,15 @@ type StandaloneWrite = Readonly<
     | { method: 'units.clearSourceRangeReview'; receipt: 'sourceRangeReviewClear' }
     | { method: 'units.language.mark'; receipt: 'textLanguage' }
     | { method: 'units.record.update'; receipt: 'unitRecord' }
+    | { method: 'project.metadata.update'; receipt: 'projectMetadata' }
+    | { method: 'manuscripts.metadata.update'; receipt: 'manuscriptMetadata' }
+    | { method: 'layers.metadata.update'; receipt: 'layerMetadata' }
+    | { method: 'orthographies.create'; receipt: 'orthographyCreate' }
+    | { method: 'orthographies.update'; receipt: 'orthographyUpdate' }
+    | { method: 'bridges.create'; receipt: 'bridgeCreate' }
+    | { method: 'bridges.update'; receipt: 'bridgeUpdate' }
+    | { method: 'assets.link'; receipt: 'assets.link' }
+    | { method: 'assets.patch'; receipt: 'assets.patch' }
     | { method: 'points.move'; receipt: 'pointMove' }
     | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
@@ -3381,10 +3390,21 @@ export const desktopOperations = {
   'assets.patch': spec<'undoable', AssetPatch, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetPatch,
+    'unit',
+    undefined,
+    {
+      method: 'assets.patch',
+      receipt: 'assets.patch',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'assets.link': spec<'undoable', AssetLinkCreate, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetLink,
+    'unit',
+    undefined,
+    { method: 'assets.link', receipt: 'assets.link', operationId: 'required', preview: 'required' },
   ),
   'assets.linkPatch': spec<'undoable', AssetLinkPatch, AssetSnapshot>(
     'undoable',
@@ -3429,6 +3449,14 @@ export const desktopOperations = {
   'project.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     (input) => checkMetadataUpdate(input, true),
+    'unit',
+    undefined,
+    {
+      method: 'project.metadata.update',
+      receipt: 'projectMetadata',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
     'read',
@@ -3448,6 +3476,14 @@ export const desktopOperations = {
   'manuscripts.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     checkMetadataUpdate,
+    'unit',
+    undefined,
+    {
+      method: 'manuscripts.metadata.update',
+      receipt: 'manuscriptMetadata',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
 
   'history.state': spec<'read', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
@@ -3572,6 +3608,14 @@ export const desktopOperations = {
         baseline: requiredString(input.baseline, 'baseline'),
         patch: checkLayerMetadataPatch(input.patch),
       };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'layers.metadata.update',
+      receipt: 'layerMetadata',
+      operationId: 'required',
+      preview: 'required',
     },
   ),
   'layers.conversionOptions': spec<
@@ -4707,10 +4751,21 @@ export const desktopOperations = {
     'undoable',
     OrthographyCreate & { operationId?: string },
     ProjectOrthography
-  >('undoable', (input) => {
-    const { operationId, ...fields } = input;
-    return { ...orthographyCreate(fields), ...editOperationId({ operationId }) };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      const { operationId, ...fields } = input;
+      return { ...orthographyCreate(fields), ...editOperationId({ operationId }) };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'orthographies.create',
+      receipt: 'orthographyCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'orthographies.list': spec<'read', { languageId: string }, ProjectOrthography[]>(
     'read',
     (input) => {
@@ -4730,38 +4785,57 @@ export const desktopOperations = {
     'undoable',
     { operationId?: string } & import('./orthographyProfile').SchemeUpdate,
     ProjectOrthography
-  >('undoable', (input) => {
-    if ('remove' in input) {
-      knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
-      if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
-        throw Error('invalid scheme removal');
+  >(
+    'undoable',
+    (input) => {
+      if ('remove' in input) {
+        knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
+        if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
+          throw Error('invalid scheme removal');
+        return {
+          ...editOperationId(input),
+          id: requiredString(input.id, 'id'),
+          scriptTag: requiredString(input.scriptTag, 'scriptTag'),
+          expectedRevision: input.expectedRevision as number,
+          remove: true as const,
+        };
+      }
+      knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
+      if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
+        throw Error('invalid revision');
       return {
+        ...('expectedRevision' in input
+          ? { expectedRevision: input.expectedRevision as number }
+          : {}),
+        ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
+        ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
         ...editOperationId(input),
         id: requiredString(input.id, 'id'),
         scriptTag: requiredString(input.scriptTag, 'scriptTag'),
-        expectedRevision: input.expectedRevision as number,
-        remove: true as const,
       };
-    }
-    knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
-    if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
-      throw Error('invalid revision');
-    return {
-      ...('expectedRevision' in input
-        ? { expectedRevision: input.expectedRevision as number }
-        : {}),
-      ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
-      ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
-      ...editOperationId(input),
-      id: requiredString(input.id, 'id'),
-      scriptTag: requiredString(input.scriptTag, 'scriptTag'),
-    };
-  }),
+    },
+    'unit',
+    undefined,
+    {
+      method: 'orthographies.update',
+      receipt: 'orthographyUpdate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'bridges.create': spec<'undoable', BridgeCreate & { operationId?: string }, ProjectBridge>(
     'undoable',
     (input) => {
       const { operationId, ...fields } = input;
       return { ...bridgeCreate(fields), ...editOperationId({ operationId }) };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'bridges.create',
+      receipt: 'bridgeCreate',
+      operationId: 'required',
+      preview: 'required',
     },
   ),
   'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
@@ -4786,6 +4860,14 @@ export const desktopOperations = {
         expectedRevision: revisionOf(expectedRevision, 'expectedRevision'),
         ...editOperationId({ operationId }),
       };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'bridges.update',
+      receipt: 'bridgeUpdate',
+      operationId: 'required',
+      preview: 'required',
     },
   ),
 

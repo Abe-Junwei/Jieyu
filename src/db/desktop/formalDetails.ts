@@ -60,13 +60,14 @@ function metadataDetail(db: Db, kind: 'project' | 'manuscript', id: string) {
 }
 
 function layerDetail(db: Db, layerId: string, active: Set<string>) {
-  const { metadata: m, members, hosts, languageUses } = readLayerMetadata(db, layerId);
+  const { metadata: m, members, hosts, languageUses, baseline } = readLayerMetadata(db, layerId);
   if (
     (m.parentId !== null && !active.has(m.parentId)) ||
     hosts.some((h) => !active.has(h.hostLayerId))
   )
     throw new InvalidReadScope();
   return {
+    editRevision: baseline,
     metadata: {
       id: m.id,
       manuscriptId: m.manuscriptId,
