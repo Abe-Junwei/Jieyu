@@ -1,0 +1,180 @@
+.date-input {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.date-input > input.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-32);
+  padding-inline-end: calc(var(--control-32) * 2);
+  font-variant-numeric: tabular-nums;
+}
+.date-input > input.input:placeholder-shown {
+  padding-inline-end: var(--control-32);
+}
+.date-input > input.input[aria-invalid='true'] {
+  border-color: var(--state-danger-solid);
+}
+.date-input > button,
+.date-input-popup button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-24);
+  min-height: var(--control-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.date-input > button {
+  position: absolute;
+  inset-inline-end: var(--control-4);
+}
+.date-input > button.date-input-clear {
+  inset-inline-end: var(--control-32);
+}
+.date-input > button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.date-input > button:enabled:hover,
+.date-input > button:enabled:focus-visible,
+.date-input-popup button:enabled:hover,
+.date-input-popup button:enabled:focus-visible {
+  background: var(--action-subtle-hover);
+}
+.date-input-popup button:focus-visible,
+.date-input > button:focus-visible {
+  outline: 2px solid var(--focus-color);
+}
+dialog.date-input-popup {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  width: calc(22 * var(--control-16));
+  max-height: calc(100vh - 16px);
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: var(--control-16);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: start;
+}
+.date-input-popup::backdrop {
+  background: transparent;
+}
+.date-input-modes {
+  display: flex;
+  background: var(--action-subtle);
+  padding: 2px;
+  border-radius: var(--radius-md);
+}
+.date-input-modes button {
+  flex: 1;
+  min-height: calc(var(--control-32) - 4px);
+}
+.date-input-modes button[aria-pressed='true'] {
+  background: var(--surface-panel);
+  box-shadow: 0 0 0 1px var(--border-soft);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.date-input-popup .rc-picker-header,
+.date-input-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.date-input-popup .rc-picker-header {
+  min-height: var(--control-44);
+}
+.date-input-popup .rc-picker-header-view {
+  display: flex;
+  gap: var(--control-4);
+  align-items: center;
+  font-weight: 500;
+}
+.date-input-popup
+  .rc-picker-date-panel
+  :is(.rc-picker-header-super-prev-btn, .rc-picker-header-super-next-btn) {
+  display: none;
+}
+.date-input-popup .rc-picker-content {
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  border-spacing: 0;
+}
+.date-input-popup th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.date-input-popup td {
+  height: calc(var(--control-44) + var(--control-12));
+  padding: 0;
+  cursor: pointer;
+}
+.date-input-popup .rc-picker-date-panel td {
+  height: var(--control-40);
+}
+.date-input-popup .rc-picker-cell-inner {
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: 88%;
+  min-height: var(--control-32);
+  border-radius: var(--radius-md);
+}
+.date-input-popup .rc-picker-date-panel .rc-picker-cell-inner {
+  max-width: var(--control-32);
+}
+.date-input-popup .rc-picker-cell:not(.rc-picker-cell-in-view) {
+  color: var(--text-muted);
+}
+.date-input-popup .rc-picker-cell-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* RC Picker puts keyboard focus on the panel and moves the selection within it. */
+.date-input-popup
+  .rc-picker-panel
+  .rc-picker-cell:where(:not(.rc-picker-cell-disabled)):hover
+  .rc-picker-cell-inner {
+  background: var(--action-subtle-hover);
+}
+.date-input-popup
+  .rc-picker-cell.rc-picker-cell-selected.rc-picker-cell-in-view
+  .rc-picker-cell-inner {
+  color: var(--text-on-action);
+  background: var(--action-solid);
+}
+.date-input-popup .rc-picker-panel:focus-visible {
+  outline: 2px solid var(--focus-color);
+}
+.date-input-footer {
+  border-top: 1px solid var(--border-soft);
+  padding-top: var(--control-12);
+  margin-top: var(--control-8);
+}
+.date-input-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

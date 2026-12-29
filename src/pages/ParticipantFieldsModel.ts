@@ -1,5 +1,6 @@
 import { isParticipantYears } from '../desktop/participantYears';
 import { participantBirthAge, validDate } from '../desktop/participantProfileRules';
+import { normalizeDate } from '../components/ui/dateValue';
 import type {
   ParticipantData,
   ParticipantDetail,
@@ -36,6 +37,19 @@ export function participantGender(locale: Locale, fields: Fields) {
   return choiceLabel(locale, genderChoices, fields.gender);
 }
 
+// A save shortcut can submit while the date field still has focus.
+function normalizedDates(input: Fields): Fields {
+  const fields = { ...input };
+  if (input.birthDate) {
+    const value = normalizeDate(input.birthDate);
+    if (input.birthYear == null && /^\d{4}$/.test(value)) {
+      fields.birthYear = Number(value);
+      fields.birthDate = null;
+    } else fields.birthDate = value || null;
+  }
+  if (input.consentDate) fields.consentDate = normalizeDate(input.consentDate) || null;
+  return fields;
+}
 export function participantAge(locale: Locale, fields: Fields, now = new Date()) {
   const age = participantBirthAge(fields, now);
   if (age === null) return '';
@@ -50,7 +64,8 @@ export function validateParticipantFields(
   data: ParticipantData,
   detail: ParticipantDetail,
 ): string | null {
-  const { fields, languages } = data;
+  const { languages } = data;
+  const fields = normalizedDates(data.fields);
   if (
     (detail.id !== null && !fields.code?.trim()) ||
     (fields.code !== undefined && !fields.code.trim())
@@ -102,7 +117,7 @@ export function newLanguage(): ParticipantLanguage {
 
 export function normalizeParticipantFields(data: ParticipantData): ParticipantData {
   const fields: Fields = Object.fromEntries(
-    Object.entries(data.fields).map(([key, value]) => [
+    Object.entries(normalizedDates(data.fields)).map(([key, value]) => [
       key,
       typeof value === 'string' && !value.trim() ? null : value,
     ]),

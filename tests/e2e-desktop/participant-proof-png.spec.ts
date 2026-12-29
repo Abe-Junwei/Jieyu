@@ -1,3 +1,4 @@
+import { capturePanelThemes } from './panel-theme-capture';
 import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
@@ -166,7 +167,12 @@ if (dashboardEnabled) {
         await content
           .getByRole('combobox', { name: /^(同意方式|Method)$/ })
           .selectOption('written');
-        await content.getByLabel(/^(确认日期|Confirmation date)$/).fill('2026-06-15');
+        const birth = content.getByLabel(/^(出生日期|Date of birth)$/);
+        await birth.fill('1987');
+        await capturePanelThemes(birth.locator('..'), 'person-birth');
+        const confirmation = content.getByLabel(/^(确认日期|Confirmation date)$/);
+        await confirmation.fill('2026/6/15');
+        await capturePanelThemes(confirmation.locator('..'), 'person-date');
         await save.click();
         await expect(save).toBeHidden();
         const original = await detail();
@@ -174,6 +180,7 @@ if (dashboardEnabled) {
           consentStatus: 'granted',
           consentMethod: 'written',
           consentDate: '2026-06-15',
+          birthYear: 1987,
         });
         await choose();
         await page.keyboard.press('Escape');
@@ -187,6 +194,8 @@ if (dashboardEnabled) {
         await page.keyboard.press('Escape');
         await cancel.click();
         await roundtrip();
+        await expect(birth).toHaveValue('1987');
+        await expect(confirmation).toHaveValue('2026-06-15');
         await expect(row).toHaveCount(0);
         expect(await detail()).toEqual(original);
         await choose();

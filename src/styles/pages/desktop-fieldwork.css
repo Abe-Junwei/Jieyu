@@ -96,7 +96,7 @@
 }
 .metadata-pair {
   display: grid;
-  grid-template-columns: minmax(0, 264fr) minmax(0, 156fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 12px;
 }
@@ -107,7 +107,19 @@
 .metadata-pair .dialog-field {
   min-width: 0;
 }
-@container (width < 28em) {
+.metadata-dates {
+  position: relative;
+}
+.metadata-dates .metadata-range {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  min-height: 0;
+  margin: 0;
+  font-size: var(--type-meta-tool-size);
+}
+@container (width < 26em) {
   .metadata-pair {
     grid-template-columns: minmax(0, 1fr);
   }

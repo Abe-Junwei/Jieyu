@@ -3366,28 +3366,25 @@
     ]
   },
   {
-    "capturedAt": "2026-12-21T16:34:06.058Z",
+    "scope": "date-field",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-29T04:16:09.729Z",
     "light": {
-      "image": "05ef7110b2e2ef1f",
-      "focused": 14
+      "image": "a35405a9cc8f7bae",
+      "focused": 7
     },
     "dark": {
-      "image": "db21e349f6106add",
-      "focused": 14
+      "image": "b5eb902e36e43288",
+      "focused": 7
     },
-    "scope": "capture-form",
-    "spec": "tests/e2e-desktop/fieldwork-metadata.spec.ts",
     "files": {
-      "src/pages/DesktopCaptureFields.tsx": "69fc9c5630561389"
+      "src/pages/DesktopCaptureFields.tsx": "3ef31511c309cbd8"
     },
-    "keyboard": "空格展开采集组，日期离开后提示，回车折叠。切换语言启动新进程后保留最后手动状态。",
-    "error": "无效闰日收起后保存，自动展开和回焦日期，修正读回。校验不覆盖手动开合。",
+    "keyboard": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
+    "error": "日历选定倒序范围后结束日期立即关联错误提示，保存回焦。更正后重开读回 1985-07 至 1986。",
     "exceptions": {
-      "1ab1c8f9da0ad8a8": "采集位置和来源行是行内辅助操作，沿用公共 ghost 的语义和键盘焦点，维持无框 32px 与相邻摘要对齐。",
-      "2c456dca05b5658e": "仅对采集位置和资料来源行的 compact 按钮使用 28px 目标高度，维持紧凑行对齐。",
-      "1d67f56a0cefa9c4": "白底来源信息的辅助操作使用公共上下文悬停色，焦点另外保留公共轮廓。",
-      "a361d6ab311bd1bc": "暗底来源信息给 ghost 按钮叠加轻量背景反馈，沿用公共焦点边框。",
-      "a5b4b18795dc7037": "按住来源或位置辅助按钮时使用独立的按下背景，避免与悬停无法区分。"
+      "e4b736787689dfb2": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
+      "92331aa01a4321ce": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。"
     },
     "related": [
       {
@@ -5250,22 +5247,23 @@
     }
   },
   {
-    "scope": "info-usage-wide",
-    "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-21T16:32:47.582Z",
+    "scope": "year-field",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-29T01:42:47.058Z",
     "light": {
-      "image": "bc8964727631336d",
-      "focused": 17
+      "image": "d0d2ee0b72544ce6",
+      "focused": 3
     },
     "dark": {
-      "image": "85e14fe74767446a",
-      "focused": 17
+      "image": "fcc581633d844689",
+      "focused": 3
     },
     "files": {
-      "src/pages/ObservationEditor.tsx": "d750324de4c00671"
+      "src/pages/ObservationEditor.tsx": "001f0a16464b9658"
     },
-    "keyboard": "在展开组正文按回车添加。编辑、取消和设为当年首选后按记录 ID 回焦。窄窗键盘滚入操作列，回到原记录。",
-    "error": "负数定位人数输入框。保留零与未知，移除需确认，关闭未决移除后仍可重开读回。",
+    "keyboard": "观察记录只输入年份，键盘填写后可切到来源字段。",
+    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "exceptions": {},
     "related": [
       {
         "scope": "info-workspace-usage",
@@ -5716,9 +5714,7 @@
       "focused": 20
     },
     "files": {
-      "src/pages/ParticipantFields.tsx": "db18cf381b73d15b",
-      "src/pages/ParticipantFieldsBasic.tsx": "7a74057d0e4d2e55",
-      "src/pages/ParticipantFieldsControls.tsx": "0fe4fad124f99536"
+      "src/pages/ParticipantFields.tsx": "db18cf381b73d15b"
     },
     "keyboard": "宽栏更多与窄栏竖向三点共用入口，Enter 打开、Esc 关闭并回焦。姓名、化名和编号输入框同排对齐。140% 字号下返回角色目录，焦点回到选中行。 逐键输入 0.5，提交错误时定位指定年龄。目录分隔栏用 Home 和 End 调整宽度。",
     "error": "受限档案隐藏姓名输入。证明未经敏感资料确认时不能应用。离开有改动的档案时继续编辑保留草稿。 单独的负号不能保存，修正后重启读回小数。授权证明时间超出原件时拦截，重新选择后敏感确认重置。",
@@ -6895,7 +6891,6 @@
       "focused": 7
     },
     "files": {
-      "src/pages/ParticipantFieldsConsent.tsx": "355b513300307478",
       "src/pages/ParticipantFieldsPreview.tsx": "a82004a03f2d1a81"
     },
     "keyboard": "选择项目录音并勾选敏感确认，Esc 关闭片段预览后焦点返回查看按钮。",
@@ -7876,25 +7871,25 @@
     "error": "140% 下检查长按钮文案和相邻操作换行。"
   },
   {
-    "scope": "asset-import-fields",
-    "spec": "tests/e2e-desktop/project-assets-ui.spec.ts",
-    "capturedAt": "2026-12-23T11:13:10.635Z",
+    "scope": "date-field",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-29T04:16:09.729Z",
     "light": {
-      "image": "d605c7f9082af9bc",
-      "focused": 3
+      "image": "a35405a9cc8f7bae",
+      "focused": 7
     },
     "dark": {
-      "image": "c64fa39e5235538c",
-      "focused": 3
+      "image": "b5eb902e36e43288",
+      "focused": 7
     },
     "files": {
-      "src/styles/pages/desktop-fieldwork.css": "c4f30a2e95d53b98"
+      "src/styles/pages/desktop-fieldwork.css": "09619bd9e2636bb8"
     },
-    "keyboard": "检查结果操作在错误提示内可聚焦。导入文件名与类型摘要按正文和次级字号排列。",
-    "error": "保存结果未知时先检查状态，再恢复编辑。",
+    "keyboard": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
+    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
     "exceptions": {
-      "1eb5ba68bf560835": "来源与路径选择同一行，与输入框标准高度对齐。",
-      "f0bb3d848d133dd3": "紧凑路径选择与紧凑输入框共用高度。"
+      "e4b736787689dfb2": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
+      "92331aa01a4321ce": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。"
     },
     "related": [
       {
@@ -9103,20 +9098,23 @@
   {
     "scope": "batch-date-error",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-21T15:46:51.283Z",
+    "capturedAt": "2026-12-29T04:14:39.398Z",
     "light": {
-      "image": "5b84d9b2b7c7de0c",
-      "focused": 11
+      "image": "25527c8fe8635382",
+      "focused": 13
     },
     "dark": {
-      "image": "cbcbfe3afce65ca3",
-      "focused": 11
+      "image": "2d98e9728985a166",
+      "focused": 13
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "01cb6ee566967a0a"
+      "src/pages/FieldworkBatchFields.tsx": "f1989afd2b7ed751"
     },
-    "keyboard": "按 Tab 触发格式、日历与逆序提示。保持不校验，零纬度组内移焦不提前报错。",
-    "error": "修正后立即清除，其他字段的输入不抹除已报错的日期，未补零的合法日期可以直接保存。",
+    "keyboard": "普通文本和坐标透传公共 input 样式和标签，日期使用共用控件，Tab 移出后检查错误。",
+    "error": "日历选定倒序日期后立即标记关联字段并禁用保存，更正后恢复。手输不完整日期时在失焦后提示。",
+    "exceptions": {
+      "2ae7912d8afbc6c5": "普通文本和坐标透传公共 input 样式和标签，日期使用共用控件，Tab 移出后检查错误。"
+    },
     "related": [
       {
         "scope": "batch-manuscripts",
@@ -11886,5 +11884,98 @@
         "appearance": "qing"
       }
     ]
+  },
+  {
+    "scope": "date-popup",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-29T04:16:08.833Z",
+    "light": {
+      "image": "801d84fbc73f2f0d",
+      "focused": 6
+    },
+    "dark": {
+      "image": "0fb745683cc85cd0",
+      "focused": 6
+    },
+    "files": {
+      "src/components/ui/DateInputPopup.tsx": "a2432b063d9e6b35",
+      "src/styles/components/date-input.css": "1136e29b89cf7a3d"
+    },
+    "keyboard": "方向键移到 7 月，切到年份再回年月，7 月仍高亮，Enter 输入 1985-07。Esc 取消并回焦。",
+    "error": "切换到更细精度或仅翻页时，Enter 和空格都不补写未选的月日。",
+    "exceptions": {
+      "e5a7b57c750c09de": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "6a1c2443f0ab92a4": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "f861acba228ca755": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "26fc149543126225": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "a34e08c275f7556b": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "2244cb4ca30f75f9": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "ad25fed3ee280a41": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "48cacf8ac09f0e3d": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "2d86ff70abcd7fb2": "精度分段按钮和日历网格共用焦点样式，日历中用方向键移动，Esc 取消并回焦。",
+      "8438be849f1af605": "精度分段按钮与日历网格共用焦点样式，切换精度保留原精度的选择。",
+      "5f088d6657fdac43": "日期输入的内嵌图标与 RC Picker 面板按钮共用悬停和键盘焦点底色，同时保留焦点轮廓。"
+    }
+  },
+  {
+    "scope": "date-field",
+    "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
+    "capturedAt": "2026-12-29T04:16:09.729Z",
+    "light": {
+      "image": "a35405a9cc8f7bae",
+      "focused": 7
+    },
+    "dark": {
+      "image": "b5eb902e36e43288",
+      "focused": 7
+    },
+    "files": {
+      "src/components/ui/DateInput.tsx": "7be84dbc0a669219"
+    },
+    "keyboard": "短年份按四位显示，Alt+下键、Enter 确认保持原年份。",
+    "error": "日历选定倒序范围后结束日期立即关联错误提示，保存回焦。更正后重开读回 1985-07 至 1986。",
+    "exceptions": {
+      "e4b736787689dfb2": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
+      "92331aa01a4321ce": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。"
+    }
+  },
+  {
+    "scope": "person-birth",
+    "spec": "tests/e2e-desktop/participant-proof-png.spec.ts",
+    "capturedAt": "2026-12-29T01:41:51.575Z",
+    "light": {
+      "image": "46af58fc3c9035f3",
+      "focused": 3
+    },
+    "dark": {
+      "image": "fd2566800e00179d",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/ParticipantFieldsBasic.tsx": "a40803b0ae64308c",
+      "src/pages/ParticipantFieldsControls.tsx": "28b4e02e7a85ecd2"
+    },
+    "keyboard": "出生日期保留仅年份输入，复用公共日期组件，键盘可清空和打开。",
+    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "exceptions": {}
+  },
+  {
+    "scope": "person-date",
+    "spec": "tests/e2e-desktop/participant-proof-png.spec.ts",
+    "capturedAt": "2026-12-29T01:41:51.881Z",
+    "light": {
+      "image": "18b6283e42311d50",
+      "focused": 3
+    },
+    "dark": {
+      "image": "018557df927b66ad",
+      "focused": 3
+    },
+    "files": {
+      "src/pages/ParticipantFieldsConsent.tsx": "988a5c074f086285"
+    },
+    "keyboard": "确认日期键盘填写后规整为完整日期，保留焦点指示。",
+    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "exceptions": {}
   }
 ]

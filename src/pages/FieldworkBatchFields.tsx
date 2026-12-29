@@ -1,5 +1,5 @@
 import '../styles/pages/desktop-fieldwork.css';
-import { formatCaptureDate } from './desktopCaptureDraft';
+import { DateInput } from '../components/ui/DateInput';
 import { useState } from 'react';
 import { t, type Locale, useLocale } from '../i18n';
 import type { BatchRead } from '../app/desktopProjectReadPageAccess';
@@ -105,48 +105,59 @@ export function FieldworkBatchFields(
 ) {
   const { draft, data, change, options } = props;
   const locale = useLocale();
-  const [blurred, touch] = useState<Partial<Record<Field, boolean>>>({});
+  const [blurred, touch] = useState<Partial<Record<Field | 'reversed', boolean>>>({});
   const { preview, targetName } = props;
   const invalid =
-    preview?.issue && preview.field && blurred[preview.field] ? preview.field : undefined;
-  const text = (key: 'latitude' | 'longitude' | 'locationText' | 'startDate' | 'endDate') => (
-    <input
-      className="input"
-      name={key}
-      aria-invalid={invalid === (key === 'latitude' || key === 'longitude' ? 'coordinates' : key)}
-      aria-describedby={
-        invalid === (key === 'latitude' || key === 'longitude' ? 'coordinates' : key)
-          ? 'batch-input-error'
-          : undefined
-      }
-      onBlur={() => {
-        if (key !== 'startDate' && key !== 'endDate') return;
+    preview?.issue &&
+    preview.field &&
+    (blurred[preview.field] || (preview.issue === 'reversed' && blurred.reversed))
+      ? preview.field
+      : undefined;
+  const text = (key: 'latitude' | 'longitude' | 'locationText' | 'startDate' | 'endDate') => {
+    const field = key === 'latitude' || key === 'longitude' ? 'coordinates' : key;
+    const label =
+      key === 'latitude' || key === 'longitude'
+        ? t(locale, `app.metadata.${key}`)
+        : fieldTitle(locale, key);
+    const props = {
+      className: 'input',
+      name: key,
+      'aria-invalid': invalid === field,
+      'aria-describedby': invalid === field ? 'batch-input-error' : undefined,
+      'aria-label': label,
+      value: draft[key],
+    };
+    function update(value: string) {
+      if (
+        invalid !== field ||
+        (field === 'coordinates' && !draft.latitude && !draft.longitude) ||
+        (field !== 'coordinates' && !draft[key])
+      )
         touch((old) => ({
           ...old,
-          [key]: true,
-          ...(preview?.issue === 'reversed' && preview.field ? { [preview.field]: true } : {}),
+          [field]: false,
+          ...(field === 'startDate' || field === 'endDate' ? { reversed: false } : {}),
         }));
-        const value = formatCaptureDate(draft[key]);
-        if (value !== draft[key]) change({ ...draft, [key]: value });
-      }}
-      aria-label={
-        key === 'latitude' || key === 'longitude'
-          ? t(locale, `app.metadata.${key}`)
-          : fieldTitle(locale, key)
-      }
-      value={draft[key]}
-      onChange={(e) => {
-        const field = key === 'latitude' || key === 'longitude' ? 'coordinates' : key;
-        if (
-          invalid !== field ||
-          (field === 'coordinates' && !draft.latitude && !draft.longitude) ||
-          (field !== 'coordinates' && !draft[key])
-        )
-          touch((old) => ({ ...old, [field]: false }));
-        change({ ...draft, [key]: e.target.value });
-      }}
-    />
-  );
+      change({ ...draft, [key]: value });
+    }
+    if (key === 'startDate' || key === 'endDate')
+      return (
+        <DateInput
+          {...props}
+          label={label}
+          onChange={update}
+          onCalendarSelect={() => touch((old) => ({ ...old, reversed: true }))}
+          onBlur={() =>
+            touch((old) => ({
+              ...old,
+              [key]: true,
+              ...(preview?.issue === 'reversed' && preview.field ? { [preview.field]: true } : {}),
+            }))
+          }
+        />
+      );
+    return <input {...props} onChange={(e) => update(e.target.value)} />;
+  };
   return (
     <>
       {fields.slice(0, data.kind === 'asset' ? fields.length : 3).map((key) => {

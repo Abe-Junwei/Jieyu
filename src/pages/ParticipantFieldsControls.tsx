@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { DateInput } from '../components/ui/DateInput';
 import { FormField } from '../components/ui/FormField';
 import { useLocale } from '../i18n';
 import { fieldLabel, type FieldLabel } from './ParticipantFieldsModel';
@@ -9,6 +10,35 @@ interface ControlProps<T> {
   onChange: (value: T | null) => void;
   error?: FieldLabel | undefined;
 }
+export function DraftDate({
+  label,
+  value,
+  onChange,
+  error,
+  precision,
+}: ControlProps<string> & { precision: 'birth' | 'day' }) {
+  const locale = useLocale();
+  const id = useId();
+  return (
+    <FormField
+      htmlFor={id}
+      label={label}
+      error={error && <span id={id + '-error'}>{fieldLabel(locale, error)}</span>}
+    >
+      <DateInput
+        id={id}
+        label={label}
+        precision={precision}
+        placeholder={precision === 'birth' ? fieldLabel(locale, 'yearOrDay') : 'YYYY-MM-DD'}
+        value={value ?? ''}
+        onChange={(next) => onChange(next || null)}
+        aria-invalid={!!error}
+        aria-describedby={error ? id + '-error' : undefined}
+      />
+    </FormField>
+  );
+}
+
 export function DraftText({
   label,
   value,

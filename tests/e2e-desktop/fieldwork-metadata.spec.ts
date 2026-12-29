@@ -456,13 +456,14 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dateError).toHaveCSS('padding-left', '0px');
       await expect(captureDate).toHaveAttribute('aria-describedby', 'capture-startDate-error');
       await captureDate.focus();
-      await capturePanelThemes(
-        asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }),
-        'capture-date-error',
-      );
+      const dates = asset.locator('.metadata-dates');
+      await capturePanelThemes(dates, 'capture-date-error');
       await captureDate.press('Tab');
+      await expect(dates.locator('.date-input-clear')).toBeFocused();
       await page.keyboard.press('Tab');
-      const rangeToggle = asset.locator('.metadata-range input').first();
+      await expect(dates.locator('.date-input-open')).toBeFocused();
+      await captureDate.press('Shift+Tab');
+      const rangeToggle = dates.getByRole('checkbox');
       await expect(rangeToggle).toBeFocused();
       await expectPanelFocus(rangeToggle, false);
       // Under reduced motion the 0.01ms transition still needs a paint before reading outlines.

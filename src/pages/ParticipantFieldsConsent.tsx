@@ -7,7 +7,7 @@ import { PanelButton } from '../components/ui/PanelButton';
 import type { DesktopReadHost } from '../desktop/projectReadHost';
 import { ParticipantFieldsPreview } from './ParticipantFieldsPreview';
 import { useLocale } from '../i18n';
-import { DraftChoice, DraftText } from './ParticipantFieldsControls';
+import { DraftChoice, DraftDate, DraftText } from './ParticipantFieldsControls';
 import {
   choiceLabel,
   consentChoices,
@@ -188,10 +188,10 @@ export function ParticipantConsent(props: ConsentProps) {
           value={fields.consentMethod}
           onChange={(consentMethod) => update({ consentMethod })}
         />
-        <DraftText
+        <DraftDate
+          precision="day"
           label={label('consentDate')}
           value={fields.consentDate}
-          placeholder="YYYY-MM-DD"
           error={error === 'consentDate' ? 'dateError' : undefined}
           onChange={(consentDate) => update({ consentDate })}
         />

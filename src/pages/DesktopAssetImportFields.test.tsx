@@ -149,3 +149,40 @@ it('requires a duplicate choice before import and hides new fields when reusing'
   await waitFor(() => expect(app.closed()).toBe(true));
   expect(f.call<AssetSnapshot['asset'][]>('assets.list')).toHaveLength(1);
 });
+
+it('checks the picked range immediately and reopens the confirmed month without inventing a day', async () => {
+  const f = await fixture();
+  const app = show(f);
+  fireEvent.click(screen.getByText('Capture'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Date range' }));
+  const start = screen.getByRole('textbox', { name: 'Start date' });
+  const end = screen.getByRole('textbox', { name: 'End date' });
+  fireEvent.change(start, { target: { value: '1985/6' } });
+  fireEvent.change(end, { target: { value: '1986' } });
+  const pickEnd = (year: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Select End date' }));
+    fireEvent.click(screen.getByText(year));
+  };
+  pickEnd('1984');
+  expect(end).toHaveAccessibleDescription('The end cannot precede the start.');
+  expect(end).toHaveAttribute('aria-invalid', 'true');
+  pickEnd('1986');
+  expect(end).toHaveAttribute('aria-invalid', 'false');
+  fireEvent.keyDown(start, { key: 'ArrowDown', altKey: true });
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+  fireEvent.click(screen.getByText('Date', { selector: 'button' }));
+  fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+  expect(screen.getByText('Month', { selector: 'button' })).toBeVisible();
+  fireEvent.click(screen.getByText('Month', { selector: 'button' }));
+  fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+  expect(start).toHaveValue('1985-07');
+  fireEvent.click(screen.getByRole('button', { name: 'Save as project asset' }));
+  await waitFor(() => expect(app.closed()).toBe(true));
+  app.unmount();
+  const assetId = f.call<AssetSnapshot['asset'][]>('assets.list')[0]!.id;
+  f.call('reopen');
+  expect(f.call<AssetSnapshot>('assets.get', { assetId }).capture?.capturePeriod).toMatchObject({
+    start: { date: { value: '1985-07', precision: 'month' }, time: null },
+    end: { date: { value: '1986', precision: 'year' }, time: null },
+  });
+});

@@ -11,7 +11,7 @@ import {
   type FieldProps,
   type Fields,
 } from './ParticipantFieldsModel';
-import { DraftChoice, DraftNumber, DraftText } from './ParticipantFieldsControls';
+import { DraftChoice, DraftDate, DraftNumber, DraftText } from './ParticipantFieldsControls';
 
 function Basic({ data, detail, onChange, error }: FieldProps) {
   const locale = useLocale();
@@ -79,7 +79,8 @@ function Basic({ data, detail, onChange, error }: FieldProps) {
             error={error === 'genderOther' ? 'required' : undefined}
           />
         )}
-        <DraftText
+        <DraftDate
+          precision="birth"
           label={label('birth')}
           value={f.birthYear != null ? String(f.birthYear).padStart(4, '0') : f.birthDate}
           onChange={(value) => {
@@ -87,7 +88,6 @@ function Basic({ data, detail, onChange, error }: FieldProps) {
             update({ birthYear: year, birthDate: year === null ? value : null });
           }}
           error={error === 'birth' ? 'birthdayError' : undefined}
-          placeholder={label('yearOrDay')}
         />
         <div className="dialog-field">
           <span className="dialog-field-label">{label('age')}</span>

@@ -5,7 +5,6 @@ it('keeps partial precision and zero coordinates without submitting hidden field
   const draft = {
     ...captureDraft(null),
     startDate: '1985-06',
-    startTime: '09',
     latitude: '0',
     longitude: '0',
   };
@@ -13,10 +12,8 @@ it('keeps partial precision and zero coordinates without submitting hidden field
     patch: {
       capturePeriod: {
         startDate: { value: '1985-06', precision: 'month' },
-        startTime: '09',
         range: false,
         endDate: null,
-        endTime: null,
       },
       locationText: null,
       coordinates: { latitude: 0, longitude: 0 },
@@ -26,9 +23,9 @@ it('keeps partial precision and zero coordinates without submitting hidden field
     field: 'startDate',
     error: 'invalidDate',
   });
-  expect(parseCapture({ ...draft, range: true, endTime: '24:00' })).toEqual({
-    field: 'endTime',
-    error: 'invalidTime',
+  expect(parseCapture({ ...draft, range: true, endDate: '1984' })).toEqual({
+    field: 'endDate',
+    error: 'reversed',
   });
 });
 
@@ -48,6 +45,11 @@ it('keeps tiny coordinates editable when only the place changes after reopening'
 
 it.each([
   ['2024', '2024', 'year'],
+  ['2024年', '2024', 'year'],
+  ['2024年2月', '2024-02', 'month'],
+  ['2024年2月9日', '2024-02-09', 'day'],
+  ['2024/2/9', '2024-02-09', 'day'],
+  ['2024.2.9', '2024-02-09', 'day'],
   ['2024-2', '2024-02', 'month'],
   ['2024-2-9', '2024-02-09', 'day'],
   ['2024-2-29', '2024-02-29', 'day'],
@@ -62,6 +64,8 @@ it.each([
   },
 );
 it.each([
+  ['2024/02-03', 'dateFormat'],
+  ['2024-06-01 12:00', 'dateFormat'],
   ['2-9', 'dateFormat'],
   ['2024-', 'dateFormat'],
   ['0000', 'invalidDate'],
