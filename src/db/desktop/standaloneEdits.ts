@@ -1,54 +1,41 @@
+import type { EditWrite } from './standaloneWriteCatalog';
+export { editWrites, type EditWrite } from './standaloneWriteCatalog';
 import {
-  textNotesWrites,
+  checkedLayerCreate,
+  layerCreatePreview,
+  saveLayerCreate,
+  layerCreateIdentity,
+} from './standaloneLayerCreate';
+import { checkedHosts, hostsPreview, saveHosts, hostsIdentity } from './standaloneHosts';
+import { checkedLane, lanePreview, saveLane, laneIdentity } from './standaloneLane';
+import {
   checkedTextNotes,
   textNotesPreview,
   saveTextNotes,
   textNotesIdentity,
 } from './standaloneTextNotes';
 import {
-  reminderWrites,
   checkedReminder,
   reminderPreview,
   saveReminder,
   reminderIdentity,
 } from './standaloneReminder';
+import { checkedAsset, assetPreview, saveAsset, assetIdentity } from './standaloneAsset';
+import { checkedCatalog, catalogPreview, saveCatalog, catalogIdentity } from './standaloneCatalog';
 import {
-  assetWrites,
-  checkedAsset,
-  assetPreview,
-  saveAsset,
-  assetIdentity,
-} from './standaloneAsset';
-import {
-  catalogWrites,
-  checkedCatalog,
-  catalogPreview,
-  saveCatalog,
-  catalogIdentity,
-} from './standaloneCatalog';
-import {
-  metadataWrites,
   checkedMetadata,
   metadataPreview,
   saveMetadata,
   metadataIdentity,
 } from './standaloneMetadata';
 import {
-  rangeReviewWrites,
   checkedRangeReview,
   rangeReviewPreview,
   saveRangeReview,
   rangeReviewReceiptId,
 } from './standaloneRangeReview';
+import { checkedRecord, recordPreview, saveRecord, recordReceiptId } from './standaloneRecord';
 import {
-  recordWrites,
-  checkedRecord,
-  recordPreview,
-  saveRecord,
-  recordReceiptId,
-} from './standaloneRecord';
-import {
-  languageWrites,
   checkedLanguage,
   languagePreview,
   saveLanguage,
@@ -56,40 +43,27 @@ import {
 } from './standaloneLanguage';
 import {
   checkedUnitFlag,
-  unitFlagWrites,
   unitFlagPreview,
   saveUnitFlag,
   unitFlagReceiptIds,
 } from './standaloneUnitFlags';
 import type Database from 'better-sqlite3';
-import {
-  checkedPoint,
-  pointWrites,
-  pointIdentifier,
-  pointPreview,
-  savePoint,
-} from './standalonePoint';
-import { checkedNote, noteWrites, notePreview, saveNote, noteReceiptId } from './standaloneNote';
-import { checkedNaming, namingWrites, namingPreview, saveNaming } from './standaloneNaming';
+import { checkedPoint, pointIdentifier, pointPreview, savePoint } from './standalonePoint';
+import { checkedNote, notePreview, saveNote, noteReceiptId } from './standaloneNote';
+import { checkedNaming, namingPreview, saveNaming } from './standaloneNaming';
 
 type Db = InstanceType<typeof Database>;
-export const editWrites = [
-  ...pointWrites,
-  ...noteWrites,
-  ...namingWrites,
-  ...unitFlagWrites,
-  ...textNotesWrites,
-  ...reminderWrites,
-  ...assetWrites,
-  ...catalogWrites,
-  ...metadataWrites,
-  ...rangeReviewWrites,
-  ...recordWrites,
-  ...languageWrites,
-] as const;
-export type EditWrite = (typeof editWrites)[number];
 export function checkedEdit(method: EditWrite['command'], request: unknown) {
   switch (method) {
+    case 'layers.create':
+      return checkedLayerCreate(method, request);
+    case 'layers.setHosts':
+    case 'layers.clearHosts':
+    case 'layers.place':
+      return checkedHosts(method, request);
+    case 'layers.replaceLaneLocks':
+    case 'layers.clearLaneLocks':
+      return checkedLane(method, request);
     case 'notes.editUnits':
       return checkedTextNotes(method, request);
     case 'assets.reminder':
@@ -132,6 +106,15 @@ export function editPreview(db: Db, action: EditAction, folder: string) {
     case 'noteCreate':
     case 'noteUpdate':
       return notePreview(db, action);
+    case 'layerCreate':
+      return layerCreatePreview(db, action);
+    case 'layers.setHosts':
+    case 'layers.clearHosts':
+    case 'layers.place':
+      return hostsPreview(db, action);
+    case 'layers.replaceLaneLocks':
+    case 'layers.clearLaneLocks':
+      return lanePreview(db, action);
     case 'notes':
       return textNotesPreview(db, action);
     case 'assets.reminder':
@@ -170,6 +153,15 @@ export function saveEdit(db: Db, action: EditAction, folder: string) {
     case 'noteCreate':
     case 'noteUpdate':
       return saveNote(db, action);
+    case 'layerCreate':
+      return saveLayerCreate(db, action);
+    case 'layers.setHosts':
+    case 'layers.clearHosts':
+    case 'layers.place':
+      return saveHosts(db, action);
+    case 'layers.replaceLaneLocks':
+    case 'layers.clearLaneLocks':
+      return saveLane(db, action);
     case 'notes':
       return saveTextNotes(db, action);
     case 'assets.reminder':
@@ -233,6 +225,15 @@ export function editIdentity(db: Db, action: EditAction, result: unknown) {
     return assetIdentity(db, action, result);
   if (action.kind === 'assets.reminder') return reminderIdentity(db, action, result);
   if (action.kind === 'notes') return textNotesIdentity(db, action, result);
+  if (action.kind === 'layers.replaceLaneLocks' || action.kind === 'layers.clearLaneLocks')
+    return laneIdentity(db, action, result);
+  if (
+    action.kind === 'layers.setHosts' ||
+    action.kind === 'layers.clearHosts' ||
+    action.kind === 'layers.place'
+  )
+    return hostsIdentity(db, action, result);
+  if (action.kind === 'layerCreate') return layerCreateIdentity(db, action, result);
   if ('layerId' in action) {
     const unitIds = unitFlagReceiptIds(action, result);
     return unitIds ? { unitIds } : undefined;

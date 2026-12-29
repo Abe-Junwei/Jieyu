@@ -329,6 +329,12 @@ type StandaloneWrite = Readonly<
     | { method: 'assets.patch'; receipt: 'assets.patch' }
     | { method: 'assets.reminder'; receipt: 'assets.reminder' }
     | { method: 'notes.editUnits'; receipt: 'notes' }
+    | { method: 'layers.replaceLaneLocks'; receipt: 'layers.replaceLaneLocks' }
+    | { method: 'layers.clearLaneLocks'; receipt: 'layers.clearLaneLocks' }
+    | { method: 'layers.setHosts'; receipt: 'layers.setHosts' }
+    | { method: 'layers.clearHosts'; receipt: 'layers.clearHosts' }
+    | { method: 'layers.place'; receipt: 'layers.place' }
+    | { method: 'layers.create'; receipt: 'layerCreate' }
     | { method: 'points.move'; receipt: 'pointMove' }
     | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
@@ -3708,6 +3714,14 @@ export const desktopOperations = {
   'layers.create': spec<'undoable', LayerCreate & { operationId?: string }, Layer>(
     'undoable',
     checkLayerCreate,
+    'unit',
+    undefined,
+    {
+      method: 'layers.create',
+      receipt: 'layerCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.list': spec<'read', { manuscriptId: string }, Layer[]>(
     'read',
@@ -3736,15 +3750,36 @@ export const desktopOperations = {
   'layers.setHosts': spec<'undoable', LayerHostsSet & { operationId?: string }, LayerLink[]>(
     'undoable',
     layerEdit(checkLayerHostsSet),
+    'unit',
+    undefined,
+    {
+      method: 'layers.setHosts',
+      receipt: 'layers.setHosts',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.clearHosts': spec<
     'undoable',
     LayerHostsClear & { operationId?: string },
     { layerId: string }
-  >('undoable', layerEdit(checkLayerHostsClear)),
+  >('undoable', layerEdit(checkLayerHostsClear), 'unit', undefined, {
+    method: 'layers.clearHosts',
+    receipt: 'layers.clearHosts',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'layers.place': spec<'undoable', LayerPlace & { operationId?: string }, { layerId: string }>(
     'undoable',
     layerEdit(checkLayerPlace),
+    'unit',
+    undefined,
+    {
+      method: 'layers.place',
+      receipt: 'layers.place',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.rename': spec<'undoable', LayerRename & { operationId?: string }, Layer>(
     'undoable',
@@ -5930,12 +5965,22 @@ export const desktopOperations = {
     'undoable',
     { operationId?: string; layerId: string; locks: { speakerId: string; laneIndex: number }[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('undoable', layerEdit(laneLockReplace)),
+  >('undoable', layerEdit(laneLockReplace), 'unit', undefined, {
+    method: 'layers.replaceLaneLocks',
+    receipt: 'layers.replaceLaneLocks',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'layers.clearLaneLocks': spec<
     'undoable',
     { operationId?: string; layerId: string; speakerIds: string[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('undoable', layerEdit(laneLockClear)),
+  >('undoable', layerEdit(laneLockClear), 'unit', undefined, {
+    method: 'layers.clearLaneLocks',
+    receipt: 'layers.clearLaneLocks',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'conversations.create': spec<
     'undoable',
     ConversationCreate & { operationId?: string },

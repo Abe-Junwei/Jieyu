@@ -50,6 +50,12 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+layers.clearLaneLocks 解除轨道锁定
+layers.replaceLaneLocks 设置轨道锁定
+layers.place 调整同级层顺序
+layers.clearHosts 清除层依附
+layers.setHosts 设置层依附
+layers.create 创建层
 notes.editUnits#update 编辑层内文本笔记
 notes.editUnits#batch/bodies 批量添加层内文本笔记
 notes.editUnits#batch/body 为层内文本添加笔记
@@ -97,15 +103,9 @@ history.jump 跳到指定历史位置
 history.readSummary#shared 查看操作历史
 history.redo 重做
 history.undo 撤销
-layers.clearHosts 清除层依附
-layers.clearLaneLocks 解除轨道锁定
 layers.convert 转换正字法
-layers.create 创建层
 layers.delete#soft 回收层
 layers.delete#migrate 迁移内容并移除层
-layers.place 调整同级层顺序
-layers.replaceLaneLocks 设置轨道锁定
-layers.setHosts 设置层依附
 manuscripts.beginSourceAlignment 开始原始材料对齐
 manuscripts.cancelSourceAlignment 取消原始材料对齐
 manuscripts.createConfigured#roles 新建文本文稿

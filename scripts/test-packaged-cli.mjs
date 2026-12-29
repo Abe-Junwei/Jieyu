@@ -92,11 +92,17 @@ function discovery() {
     'cli.languageRemoval': 'metadata',
     'cli.languageUses': 'metadata',
     'cli.languages': 'catalog',
+    'cli.layerClearHosts': 'layers',
+    'cli.layerCreate': 'layers',
     'cli.layerLanguages': 'layers',
     'cli.layerLinks': 'layers',
+    'cli.layerLockSpeaker': 'layers',
     'cli.layerMetadata': 'layers',
     'cli.layerMetadataUpdate': 'layers',
+    'cli.layerPlace': 'layers',
     'cli.layerRename': 'layers',
+    'cli.layerSetHosts': 'layers',
+    'cli.layerUnlockSpeaker': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscriptMetadataUpdate': 'manuscripts',
@@ -182,6 +188,11 @@ function discovery() {
           'cli.assetLanguages': 'assets.patch',
           'cli.assetReminder': 'assets.reminder',
           'cli.editUnitNotes': 'notes',
+          'cli.layerLockSpeaker': 'layers.replaceLaneLocks',
+          'cli.layerUnlockSpeaker': 'layers.clearLaneLocks',
+          'cli.layerSetHosts': 'layers.setHosts',
+          'cli.layerClearHosts': 'layers.clearHosts',
+          'cli.layerPlace': 'layers.place',
           'cli.markLanguage': 'textLanguage',
           'cli.updateRecord': 'unitRecord',
           'cli.clearRangeReview': 'sourceRangeReviewClear',
@@ -799,6 +810,64 @@ try {
     material: { people, genres: [], keywords: [], termRevisions: { translator: 0 } },
   });
   assert.deepEqual(readAsset().relations.people, people);
+  const laneTarget = { manuscriptId: doc.id, layerId: hostLayerId, speakerId: personId };
+  const locks = () => run(0, 'layers.listLaneLocks', copy, ...take).items;
+  const previousLocks = locks();
+  assert.equal(writeEdit('layers.replaceLaneLocks', { ...laneTarget, laneIndex: 3 }), hostLayerId);
+  assert.ok(
+    locks().some((l) => l.layerId === hostLayerId && l.speakerId === personId && l.laneIndex === 3),
+  );
+  assert.equal(writeEdit('layers.clearLaneLocks', laneTarget), hostLayerId);
+  assert.deepEqual(locks(), previousLocks);
+  const createTextLayer = (key, extra = {}) =>
+    writeEdit('layers.create', {
+      operationId: key,
+      manuscriptId: doc.id,
+      key,
+      name: { und: key },
+      tierType: 'time-aligned',
+      contentType: 'transcription',
+      languageId: defaultId,
+      ...extra,
+    });
+  const newRoot = createTextLayer('tx-cli-nine');
+  const order = () => run(0, 'layers.list', copy, ...take).items.map((l) => l.id);
+  assert.ok(order().includes(newRoot));
+  assert.equal(writeEdit('layers.place', { layerId: newRoot, beforeId: hostLayerId }), newRoot);
+  const placed = order();
+  assert.ok(placed.indexOf(newRoot) < placed.indexOf(hostLayerId));
+  const child = createTextLayer('orth-cli-nine', {
+    tierType: 'symbolic-association',
+    hosts: [{ hostLayerId: newRoot, preferred: true }],
+  });
+  const linksFor = (layerId) =>
+    run(0, 'layers.listLinks', copy, ...take).items.filter((l) => l.layerId === layerId);
+  assert.equal(linksFor(child)[0].hostLayerId, newRoot);
+  assert.equal(
+    writeEdit('layers.setHosts', {
+      layerId: child,
+      hostLayerIds: [hostLayerId],
+      preferredHostLayerId: hostLayerId,
+      linkType: 'direct',
+    }),
+    child,
+  );
+  assert.equal(linksFor(child)[0].hostLayerId, hostLayerId);
+  // Only legacy time-aligned transcription layers can be detached.
+  const legacy = new DatabaseSync(syntheticWriteFile(join(copy, 'project.sqlite')));
+  try {
+    legacy
+      .prepare(
+        "INSERT INTO layer_links (id,manuscript_id,layer_id,host_layer_id,link_type,is_preferred,sort_order,created_at) VALUES (?,?,?,?,'direct',1,0,?)",
+      )
+      .run('legacy-fixture', doc.id, newRoot, hostLayerId, new Date().toISOString());
+  } finally {
+    legacy.close();
+  }
+  assert.equal(linksFor(newRoot)[0].hostLayerId, hostLayerId);
+  assert.equal(writeEdit('layers.clearHosts', { layerId: newRoot, sortOrder: 0 }), newRoot);
+  assert.deepEqual(linksFor(newRoot), []);
+  assert.equal(order()[0], newRoot);
   // Backdate a recycled row only in the disposable fixture. No system clock changes.
   copy = join(root, 'reminder-copy');
   cpSync(project, copy, { recursive: true, errorOnExist: true, force: false });

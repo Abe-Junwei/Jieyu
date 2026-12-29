@@ -22,6 +22,77 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/layerCreateWrite.test.ts',
+    required: [
+      'expect(state()).toBe(initial)',
+      "expect(call(0, request, '--verify')).toEqual(result)",
+      'expect(interrupted).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview|domain-call:rejectPendingSourceEdit': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview.metadata|domain-call:readMetadata': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview.layers|domain-call:listLayers': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview|domain-call:assertSelectableLanguage': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview.fieldIds|domain-call:requiredDefinitionIds': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview.definition|domain-call:requireDefinition': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreatePreview|domain-call:assertDefinitionValue': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#layerCreateIdentity|domain-call:listLayers': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#saveLayerCreate|domain-call:withEditReceipt': 1,
+      'src/db/desktop/standaloneLayerCreate.ts#saveLayerCreate|domain-call:createLayer': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedLayerCreate': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:layerCreatePreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveLayerCreate': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity|domain-call:layerCreateIdentity': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/hostsWrite.test.ts',
+    required: [
+      'expect(state()).toBe(initial)',
+      "expect(call(0, method, request, '--verify')).toEqual(result)",
+      'expect(interrupted).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/standaloneHosts.ts#hostsPreview|domain-call:rejectPendingLayerEdit': 1,
+      'src/db/desktop/standaloneHosts.ts#hostsPreview.layer|domain-call:getLayer': 1,
+      'src/db/desktop/standaloneHosts.ts#hostsPreview.layers|domain-call:listLayers': 1,
+      'src/db/desktop/standaloneHosts.ts#hostsPreview.links|domain-call:listLayerLinks': 1,
+      'src/db/desktop/standaloneHosts.ts#hostsPreview|domain-call:previewLayerHosts': 1,
+      'src/db/desktop/standaloneHosts.ts#hostsPreview|domain-call:previewClearLayerHosts': 1,
+      'src/db/desktop/standaloneHosts.ts#saveHosts|domain-call:withEditReceipt': 1,
+      'src/db/desktop/standaloneHosts.ts#saveHosts|domain-call:setLayerHosts': 1,
+      'src/db/desktop/standaloneHosts.ts#saveHosts|domain-call:clearLayerHosts': 1,
+      'src/db/desktop/standaloneHosts.ts#saveHosts|domain-call:placeLayer': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedHosts': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:hostsPreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveHosts': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity|domain-call:hostsIdentity': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/laneWrite.test.ts',
+    required: [
+      'expect(state()).toBe(initial)',
+      "expect(call(0, method, input, '--verify')).toEqual(result)",
+      'expect(interrupted).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/standaloneLane.ts#permitted.person|domain-call:readProfile': 1,
+      'src/db/desktop/standaloneLane.ts#permitted|domain-call:participantRestricted': 1,
+      'src/db/desktop/standaloneLane.ts#plan|domain-call:rejectPendingLayerEdit': 1,
+      'src/db/desktop/standaloneLane.ts#plan|domain-call:listLayers': 1,
+      'src/db/desktop/standaloneLane.ts#plan.rows|domain-call:listLaneLocks': 1,
+      'src/db/desktop/standaloneLane.ts#plan.write|domain-call:clearLaneLocks': 1,
+      'src/db/desktop/standaloneLane.ts#plan.write|domain-call:replaceLaneLocks': 1,
+      'src/db/desktop/standaloneLane.ts#saveLane|domain-call:withEditReceipt': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedLane': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:lanePreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveLane': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity|domain-call:laneIdentity': 1,
+    },
+  },
+
+  {
     test: 'src/desktop/cli/reminderWrite.test.ts',
     required: [
       "expect(receiptOf(f.db, 'ack')?.kind).toBe('assets.reminder')",

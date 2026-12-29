@@ -24,15 +24,15 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
     total: 227,
-    covered: 91,
-    gap: 124,
+    covered: 97,
+    gap: 118,
     restricted: 12,
     excluded: 148,
     planned: 32,
-    rate: '40.09%',
+    rate: '42.73%',
   });
   assert.equal(summarize(gui).total, 221);
-  assert.equal(summarize(gui).covered, 85);
+  assert.equal(summarize(gui).covered, 91);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
   for (const task of [
@@ -62,6 +62,12 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
     'notes.editUnits#batch/body',
     'notes.editUnits#batch/bodies',
     'notes.editUnits#update',
+    'layers.create',
+    'layers.setHosts',
+    'layers.clearHosts',
+    'layers.place',
+    'layers.replaceLaneLocks',
+    'layers.clearLaneLocks',
     'points.create',
     'points.move',
     'points.updateLabel',
@@ -244,7 +250,7 @@ test('defer only the reviewed module results, including shared notes and host ac
   assert.equal(summarize(planned).total, 0);
   assert.equal(summarize(planned).rate, '—');
   assert.equal(rows.length, 407);
-  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '38.46%');
+  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '41.18%');
   const md = report(rows);
   assert.ok(!md.split('#### 普通缺口')[1].split('####')[0].includes('|lexicon.'));
   assert.match(md, /待随模块交付/);
@@ -294,8 +300,8 @@ test('a delivered result enters the denominator even if its CLI is missing', () 
   f.host.find((row) => row[0] === 'workspace.locateHit')[2] = 'gap';
   const result = summarize(baseline(f));
   assert.equal(result.total, 228);
-  assert.equal(result.covered, 91);
-  assert.equal(result.gap, 125);
+  assert.equal(result.covered, 97);
+  assert.equal(result.gap, 119);
   assert.equal(result.planned, 31);
   assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
 });
