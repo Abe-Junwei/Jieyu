@@ -53,25 +53,7 @@ export function retargetNamingHistory(sessionId: string, preset: NamingPreset) {
   retarget(sessionId, preset.id, preset.revision, preset.usedHigh);
 }
 
-function write(
-  db: Db,
-  sessionId: string,
-  before: NamingPreset | null,
-  after: NamingPreset | null,
-  revision: number,
-) {
-  if (after === null) {
-    if (!before || before.usedHigh > 0) throw Error('naming preset has been used');
-    if (
-      db
-        .prepare('DELETE FROM naming_presets WHERE id=? AND revision=? AND used_high=0')
-        .run(before.id, before.revision).changes !== 1
-    )
-      throw Error('naming preset is stale');
-    retarget(sessionId, before.id, revision, 0);
-    return null;
-  }
-  const { id, name, prefix, nextNumber, active } = after;
+function checkAvailability(db: Db, { id, name, prefix }: NamingPreset) {
   const key = namingKey(name);
   if (
     db.prepare('SELECT 1 FROM naming_presets WHERE name_key=? AND id<>?').get(key, id) !== undefined
@@ -88,6 +70,30 @@ function write(
       .get(prefix, id, prefix, id) !== undefined
   )
     throw Error('naming preset prefix conflict');
+  return key;
+}
+
+function write(
+  db: Db,
+  sessionId: string | null,
+  before: NamingPreset | null,
+  after: NamingPreset | null,
+  revision: number,
+) {
+  if (after === null) {
+    if (sessionId === null || !before || before.usedHigh > 0)
+      throw Error('naming preset has been used');
+    if (
+      db
+        .prepare('DELETE FROM naming_presets WHERE id=? AND revision=? AND used_high=0')
+        .run(before.id, before.revision).changes !== 1
+    )
+      throw Error('naming preset is stale');
+    retarget(sessionId, before.id, revision, 0);
+    return null;
+  }
+  const { id, name, prefix, nextNumber, active } = after;
+  const key = checkAvailability(db, after);
   if (before) {
     if (
       db
@@ -112,7 +118,7 @@ function write(
     saved.usedHigh !== (before?.usedHigh ?? 0)
   )
     throw Error('naming preset readback failed');
-  retargetNamingHistory(sessionId, saved);
+  if (sessionId !== null) retargetNamingHistory(sessionId, saved);
   return saved;
 }
 
@@ -122,10 +128,14 @@ function checkedNumber(n: number, minimum: number) {
   return n;
 }
 
-function target(before: NamingPreset | null, input: PresetEdit): NamingPreset | null {
+function target(
+  before: NamingPreset | null,
+  input: PresetEdit,
+  createId: string,
+): NamingPreset | null {
   if (input.action === 'create') {
     return {
-      id: randomUUID(),
+      id: createId,
       name: normalizePresetName(input.name),
       prefix: normalizePrefix(input.prefix),
       active: true,
@@ -150,6 +160,34 @@ function target(before: NamingPreset | null, input: PresetEdit): NamingPreset | 
   };
 }
 
+function preparePreset(db: Db, input: PresetEdit, preview = false) {
+  const before = input.action === 'create' ? null : getNamingPreset(db, input.id);
+  const desired = target(before, input, !before && !preview ? randomUUID() : '');
+  const unchanged = !!(before && desired && same(before, desired));
+  const revision = (before?.revision ?? 0) + (unchanged ? 0 : 1);
+  if (!Number.isSafeInteger(revision)) throw Error('naming preset revision invalid');
+  return { before, desired, revision, unchanged };
+}
+
+type StandalonePreset = Extract<PresetEdit, { action: 'create' | 'update' }>;
+export function previewPresetEdit(db: Db, input: StandalonePreset) {
+  // Empty IDs cannot exist in naming_presets. Preview never allocates a UUID.
+  const { desired, revision } = preparePreset(db, input, true);
+  if (!desired) throw Error('naming preset edit invalid');
+  checkAvailability(db, desired);
+  const { id, name, prefix, nextNumber, active, usedHigh } = desired;
+  return { ...(id !== '' ? { id } : {}), name, prefix, nextNumber, active, usedHigh, revision };
+}
+
+export function saveStandalonePreset(db: Db, input: StandalonePreset) {
+  const { before, desired, revision, unchanged } = preparePreset(db, input);
+  if (!desired) throw Error('naming preset edit invalid');
+  if (unchanged && before) return before;
+  const saved = write(db, null, before, desired, revision);
+  if (!saved) throw Error('naming preset readback failed');
+  return saved;
+}
+
 export function editNamingPreset(
   db: Db,
   sessionId: string,
@@ -167,10 +205,8 @@ export function editNamingPreset(
       () => {
         const project = getProjectIdentity(db);
         if (!project) throw Error('project is missing');
-        const before = input.action === 'create' ? null : getNamingPreset(db, input.id);
-        const desired = target(before, input);
-        if (before && desired && same(before, desired)) return before;
-        const revision = (before?.revision ?? 0) + 1;
+        const { before, desired, revision, unchanged } = preparePreset(db, input);
+        if (unchanged) return before;
         const after = write(db, sessionId, before, desired, revision);
         const undo: NamingPresetUndo = {
           id: (after ?? before)!.id,

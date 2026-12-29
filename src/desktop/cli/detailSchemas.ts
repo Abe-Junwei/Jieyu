@@ -58,6 +58,7 @@ const layer = z.strictObject({
   updatedAt: z.string(),
 });
 const layerView = z.strictObject({
+  editRevision: z.string().regex(/^[a-f0-9]{64}$/),
   metadata: layer,
   languageUses: z.array(id),
   members: z.array(language),

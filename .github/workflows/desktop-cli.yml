@@ -19,6 +19,8 @@ on:
       - 'src/db/desktop/languageProfile.ts'
       - 'src/db/desktop/conversion.ts'
       - 'src/db/desktop/layers.ts'
+      - 'src/db/desktop/layerHosts*.ts'
+      - 'src/db/desktop/layerLaneLocks*.ts'
       - 'src/db/desktop/unitTextLayers.ts'
       - 'src/db/desktop/textLanguage*.ts'
       - 'src/db/desktop/orthography*.ts'
@@ -41,7 +43,7 @@ on:
       - 'src/db/desktop/projectAsset*.ts'
       - 'src/db/desktop/fieldworkBatch*.ts'
       - 'src/db/desktop/customField*.ts'
-      - 'src/db/desktop/standaloneSpeaker*.ts'
+      - 'src/db/desktop/standalone*.ts'
       - 'src/db/desktop/speakerHistory.ts'
       - 'src/db/desktop/personSerials.ts'
       - 'src/db/desktop/editReceipts.ts'
@@ -57,6 +59,7 @@ on:
       - 'src/desktop/skeleton/projectLock.ts'
       - 'src/i18n/dictionaries/desktopCli.ts'
       - 'scripts/*cli*.mjs'
+      - 'scripts/packaged-cli-domains.json'
       - 'scripts/Cli*Test.cs'
       - 'electron/techLog*.test.ts'
       - 'scripts/test-windows-cli.ps1'
@@ -78,7 +81,8 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    # Windows runs the SQLite suite serially before NSIS and per-command process launches.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 50 || 35 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -98,7 +102,7 @@ jobs:
           src/db/desktop/readOnlyProject.test.ts src/db/desktop/projectDoctor.test.ts
           src/db/desktop/operationContract.test.ts src/db/desktop/standaloneSpeaker.test.ts
           src/db/desktop/formalCatalog.test.ts src/db/desktop/formalLayerLanguages.test.ts
-          src/db/desktop/formalLanguageUses.test.ts
+          src/db/desktop/formalLanguageUses.test.ts src/db/desktop/layerHosts.test.ts
           src/db/desktop/formalMedia.test.ts src/db/desktop/formalNotes.test.ts
           src/db/desktop/formalRecordings.test.ts
           src/db/desktop/formalMaterial.test.ts src/db/desktop/formalNaming.test.ts src/db/desktop/formalOverview.test.ts

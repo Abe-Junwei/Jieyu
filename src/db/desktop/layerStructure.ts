@@ -69,18 +69,28 @@ function deleteStamp(now: string): string {
   return `${now.slice(0, -1)}${String(deleteStampSeq).padStart(6, '0')}Z`;
 }
 
-export function renameLayer(db: SqliteDatabase, input: LayerRename): Layer {
+export function checkLayerRenameTarget(db: SqliteDatabase, input: LayerRename): Layer {
   rejectPendingLayerEdit(db, input.id);
   assertName(input.name);
+  return activeLayer(db, input.id);
+}
+
+export function renameLayer(db: SqliteDatabase, input: LayerRename): Layer {
   const write = db.transaction(() => {
-    const current = activeLayer(db, input.id);
+    const current = checkLayerRenameTarget(db, input);
     const now = new Date().toISOString();
     db.prepare('UPDATE layers SET name_json = ?, updated_at = ? WHERE id = ?').run(
       JSON.stringify(input.name),
       now,
       current.id,
     );
-    return readBack(db, current.id);
+    const saved = readBack(db, current.id);
+    if (
+      Object.keys(saved.name).length !== Object.keys(input.name).length ||
+      Object.entries(input.name).some(([key, value]) => saved.name[key] !== value)
+    )
+      throw Error('layer name readback failed');
+    return saved;
   });
   return write();
 }

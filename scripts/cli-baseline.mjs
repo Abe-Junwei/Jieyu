@@ -61,6 +61,11 @@ const presetTasks = [
 ];
 const queryProofs = new Map();
 for (const [tasks, proof] of [
+  [
+    ['layers.listLaneLocks', 'units.previewFrameEdges', 'manuscripts.readSourceAlignment'],
+    'src/desktop/cli/workspaceQuery.test.ts',
+  ],
+  [['layers.previewConversion'], 'src/desktop/cli/conversionCommand.test.ts'],
   [queryTasks, queryProof],
   [detailTasks, 'src/desktop/cli/detailQuery.test.ts'],
   [filteredTasks, 'src/desktop/cli/filteredQuery.test.ts'],
@@ -83,9 +88,53 @@ const hostProofs = new Map([
   ['creation.catalog', 'src/desktop/cli/hostQuery.test.ts'],
   ['workspace.filterSegments', 'src/desktop/cli/hostQuery.test.ts'],
 ]);
+const writeProofs = new Map([
+  ['layers.create', 'src/desktop/cli/layerCreateWrite.test.ts'],
+  ['layers.setHosts', 'src/desktop/cli/hostsWrite.test.ts'],
+  ['layers.clearHosts', 'src/desktop/cli/hostsWrite.test.ts'],
+  ['layers.place', 'src/desktop/cli/hostsWrite.test.ts'],
+  ['layers.replaceLaneLocks', 'src/desktop/cli/laneWrite.test.ts'],
+  ['layers.clearLaneLocks', 'src/desktop/cli/laneWrite.test.ts'],
+
+  ['assets.reminder', 'src/desktop/cli/reminderWrite.test.ts'],
+  ['assets.patch#shared', 'src/desktop/cli/assetWrite.test.ts'],
+  ['assets.patch#roster', 'src/desktop/cli/assetWrite.test.ts'],
+  ['notes.editUnits#batch', 'src/desktop/cli/textNotesWrite.test.ts'],
+  ['notes.editUnits#batch/body', 'src/desktop/cli/textNotesWrite.test.ts'],
+  ['notes.editUnits#batch/bodies', 'src/desktop/cli/textNotesWrite.test.ts'],
+  ['notes.editUnits#update', 'src/desktop/cli/textNotesWrite.test.ts'],
+
+  ['project.metadata.update#membership/general', 'src/desktop/cli/metadataWrite.test.ts'],
+  ['manuscripts.metadata.update#title', 'src/desktop/cli/metadataWrite.test.ts'],
+  ['layers.metadata.update', 'src/desktop/cli/metadataWrite.test.ts'],
+  ['orthographies.create', 'src/desktop/cli/catalogWrite.test.ts'],
+  ['orthographies.update', 'src/desktop/cli/catalogWrite.test.ts'],
+  ['bridges.create', 'src/desktop/cli/catalogWrite.test.ts'],
+  ['bridges.update', 'src/desktop/cli/catalogWrite.test.ts'],
+  ['assets.link', 'src/desktop/cli/assetWrite.test.ts'],
+  ['assets.patch#languages', 'src/desktop/cli/assetWrite.test.ts'],
+
+  ['units.record.update', 'src/desktop/cli/recordWrite.test.ts'],
+  ['units.language.mark', 'src/desktop/cli/languageWrite.test.ts'],
+  ['units.clearSourceRangeReview', 'src/desktop/cli/rangeReviewWrite.test.ts'],
+
+  ['units.setSkipProcessing', 'src/desktop/cli/unitFlagsWrite.test.ts'],
+  ['units.setManySkipProcessing', 'src/desktop/cli/unitFlagsWrite.test.ts'],
+  ['units.setCertainty', 'src/desktop/cli/unitFlagsWrite.test.ts'],
+
+  ['points.create', 'src/desktop/cli/pointWrite.test.ts'],
+  ['points.move', 'src/desktop/cli/pointWrite.test.ts'],
+  ['points.updateLabel', 'src/desktop/cli/pointWrite.test.ts'],
+  ['notes.create', 'src/desktop/cli/noteWrite.test.ts'],
+  ['notes.update', 'src/desktop/cli/noteWrite.test.ts'],
+  ['naming.edit#create', 'src/desktop/cli/namingWrite.test.ts'],
+  ['naming.edit#update', 'src/desktop/cli/namingWrite.test.ts'],
+  ['layers.rename', 'src/desktop/cli/namingWrite.test.ts'],
+  ['participants.save#create', 'src/desktop/cli/participantCreate.test.ts'],
+]);
 const verified = [
   ...hostProofs.keys(),
-  'participants.save#create',
+  ...writeProofs.keys(),
   ...queryProofs.keys(),
   'cli.inspect',
   'cli.doctor',
@@ -182,9 +231,9 @@ export function baseline({
     const [id, ...words] = line.split(' ');
     const label = words.join(' ');
     assert(phase && label, 'unclassified ' + line);
-    if (id === 'participants.save#create') {
-      const proof = 'src/desktop/cli/participantCreate.test.ts';
-      assert(phase === 'P2' && existsSync(proof), 'missing participant evidence');
+    if (writeProofs.has(id)) {
+      const proof = writeProofs.get(id);
+      assert(phase === 'P2' && existsSync(proof), 'missing P2 evidence ' + id);
       add(id, label, 'covered', 'P2 · ' + proof + ' · ' + reference(id, true));
       continue;
     }
@@ -290,7 +339,7 @@ export function report(rows) {
       );
     }),
     '',
-    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 允许单个说话人和完整普通人员独立新增，P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，第四批开放语言、正字法、转换方案和层关联查询，第五批开放片段与文本笔记、时间标记点、媒体和口述录音查询，第六批开放材料术语、命名预设与预览、项目完整概览。补齐安装目录候选和文稿片段筛选。另验收设备连接摘要、最近项目、回收站与备份查询。同意和证明分支另计。',
+    '任务 ID 的 # 表示历史场景，/ 表示同一合同下额外核对的界面结果。渲染进程位置仅为入口线索，按方法回查下方合同、处理链与测试。P2 允许单个说话人和完整普通人员独立新增，以及标记点新增、移动和改标签，片段笔记及命名预设创建与更新、层重命名，以及单条和批量跳过处理、片段文本确定性、片段记录、文本语言标记和解除来源范围待核标记。另支持项目和文稿基本信息、层元数据、自建正字法与生效表映射的创建和更新、资料关联、语言、共享信息、人员和回收提醒已阅确认，以及批量片段和层内文本笔记、单条文本笔记更新。层支持创建、同级排序、设置和解除依附、按说话人设置和解除轨道锁。P3 首批开放文稿、层、片段、说话人目录与成员，第二批开放项目身份、项目／文稿／层元数据和片段记录，第三批开放人员、资料、田野记录和自定义字段查询，第四批开放语言、正字法、转换方案和层关联查询，第五批开放片段与文本笔记、时间标记点、媒体和口述录音查询，第六批开放材料术语、命名预设与预览、项目完整概览。第七批开放轨道锁、帧边界、来源对齐与转换预览。补齐安装目录候选和文稿片段筛选。另验收设备连接摘要、最近项目、回收站与备份查询。同意和证明分支另计。',
     '',
     ...Object.entries(sections).flatMap(([status, title]) => [
       '#### ' + title,

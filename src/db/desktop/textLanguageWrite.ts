@@ -127,50 +127,55 @@ export function advanceTextRevision(db: Db, textId: string): void {
     'UPDATE unit_texts SET form_revision=(SELECT form_revision FROM project) WHERE id=?',
   ).run(textId);
 }
+type LanguageEdit = {
+  unitId: string;
+  textLayerId: string;
+  basis: UnitTextBasis;
+  start: number;
+  end: number;
+  languageId: string | null;
+  pendingOnly?: boolean;
+};
+export function planTextLanguage(db: Db, input: LanguageEdit) {
+  const scope = resolveUnitTextContext(db, input.unitId, input.textLayerId);
+  const layer = db
+    .prepare('SELECT modality,content_type FROM layers WHERE id=?')
+    .get(input.textLayerId) as { modality: string; content_type: string };
+  if (layer.modality === 'audio' || layer.content_type === 'point')
+    throw new Error('layer does not accept text languages');
+  const current = readTextLanguageState(db, input.unitId, input.textLayerId);
+  if (!sameTextBasis(input.basis, current.basis))
+    throw new Error('text language selection changed');
+  const bounds = graphemeBoundaries(current.basis.baseBody);
+  if (input.start >= input.end || !bounds.has(input.start) || !bounds.has(input.end))
+    throw new Error('invalid text language selection');
+  if (
+    input.pendingOnly === true &&
+    !isPendingLanguageSelection(current.ranges, input.start, input.end)
+  )
+    throw new Error('selection is outside pending language');
+  const members = languageMembers(db, input.textLayerId);
+  if (input.languageId !== null && !members.has(input.languageId))
+    throw new Error('text language is not a layer member');
+  const after = markTextLanguage(
+    current.ranges,
+    input.start,
+    input.end,
+    input.languageId,
+    randomUUID,
+  );
+  validateLanguageRanges(current.basis.baseBody, after, members);
+  const same =
+    JSON.stringify(current.ranges.map(({ id: _id, ...r }) => r)) ===
+    JSON.stringify(after.map(({ id: _id, ...r }) => r));
+  return { scope, current, after, same };
+}
 export function editTextLanguage(
   db: Db,
-  input: {
-    unitId: string;
-    textLayerId: string;
-    basis: UnitTextBasis;
-    start: number;
-    end: number;
-    languageId: string | null;
-    pendingOnly?: boolean;
-  },
+  input: LanguageEdit,
 ): { state: TextLanguageState; undo: TextLanguageUndo | null } {
   return db.transaction(() => {
-    const scope = resolveUnitTextContext(db, input.unitId, input.textLayerId);
-    const layer = db
-      .prepare('SELECT modality,content_type FROM layers WHERE id=?')
-      .get(input.textLayerId) as { modality: string; content_type: string };
-    if (layer.modality === 'audio' || layer.content_type === 'point')
-      throw new Error('layer does not accept text languages');
-    const current = readTextLanguageState(db, input.unitId, input.textLayerId);
-    if (!sameTextBasis(input.basis, current.basis))
-      throw new Error('text language selection changed');
-    const bounds = graphemeBoundaries(current.basis.baseBody);
-    if (input.start >= input.end || !bounds.has(input.start) || !bounds.has(input.end))
-      throw new Error('invalid text language selection');
-    if (
-      input.pendingOnly === true &&
-      !isPendingLanguageSelection(current.ranges, input.start, input.end)
-    )
-      throw new Error('selection is outside pending language');
-    const members = languageMembers(db, input.textLayerId);
-    if (input.languageId !== null && !members.has(input.languageId))
-      throw new Error('text language is not a layer member');
-    const after = markTextLanguage(
-      current.ranges,
-      input.start,
-      input.end,
-      input.languageId,
-      randomUUID,
-    );
-    validateLanguageRanges(current.basis.baseBody, after, members);
-    const same =
-      JSON.stringify(current.ranges.map(({ id: _id, ...r }) => r)) ===
-      JSON.stringify(after.map(({ id: _id, ...r }) => r));
+    const { scope, current, after, same } = planTextLanguage(db, input);
     if (same) return { state: current, undo: null };
     writeTextLanguageRanges(db, current.basis.baseTextId, input.textLayerId, after);
     advanceTextRevision(db, current.basis.baseTextId);

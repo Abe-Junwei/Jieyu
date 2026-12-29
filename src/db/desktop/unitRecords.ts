@@ -127,7 +127,7 @@ function write(
   return read(db, scope);
 }
 
-export function updateUnitRecord(db: Db, input: UnitRecordUpdate) {
+export function checkUnitRecordBase(db: Db, input: UnitRecordUpdate) {
   const scope = context(db, input);
   const before = read(db, scope);
   if (
@@ -136,6 +136,11 @@ export function updateUnitRecord(db: Db, input: UnitRecordUpdate) {
   )
     throw new Error('grammar marks only apply to transcription');
   if (!matches(before, input.baseline)) throw new Error('unit record base changed');
+  return { scope, before };
+}
+
+export function updateUnitRecord(db: Db, input: UnitRecordUpdate) {
+  const { scope, before } = checkUnitRecordBase(db, input);
   const forms = input.formEdit ? editUnitForms(db, scope, input.formEdit) : [];
   const after = write(db, scope, before, { ...before, ...input.patch });
   return {

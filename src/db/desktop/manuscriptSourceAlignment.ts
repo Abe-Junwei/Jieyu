@@ -123,7 +123,7 @@ function viewOf(row: AlignmentRow, targetAssetId: string): SourceAlignment {
 }
 
 /** The durable pending row, including after a process restart. Null when this manuscript is not aligning. */
-export function readSourceAlignment(db: Db, manuscriptId: string) {
+export function readSourceAlignment(db: Db, manuscriptId: string, activeOnly = false) {
   const row = rowOf(db, manuscriptId);
   const manuscript = getManuscript(db, manuscriptId);
   if (
@@ -133,8 +133,11 @@ export function readSourceAlignment(db: Db, manuscriptId: string) {
     manuscript.assetId === ''
   )
     return null;
-  const units = alignmentUnits(db, manuscriptId);
-  const points = timedPoints(db, manuscriptId).map(({ id, timeMs }) => ({ id, timeMs }));
+  const units = alignmentUnits(db, manuscriptId, activeOnly);
+  const points = timedPoints(db, manuscriptId, activeOnly).map(({ id, timeMs }) => ({
+    id,
+    timeMs,
+  }));
   return {
     ...viewOf(row, manuscript.assetId),
     units,
@@ -173,13 +176,13 @@ export function requirePending(
   return { current, row, alignment: viewOf(row, current.assetId) };
 }
 
-function alignmentUnits(db: Db, manuscriptId: string) {
+function alignmentUnits(db: Db, manuscriptId: string, activeOnly = false) {
   return db
     .prepare(
       `SELECT units.id AS id, units.parent_unit_id AS parentId,
               units.start_ms AS startMs, units.end_ms AS endMs
        FROM units JOIN layers ON layers.id = units.layer_id
-       WHERE layers.manuscript_id = ?
+       WHERE layers.manuscript_id = ? ${activeOnly ? 'AND layers.deleted_at IS NULL' : ''}
        ORDER BY units.id`,
     )
     .all(manuscriptId) as Array<{
@@ -201,13 +204,13 @@ function timedUnits(db: Db, manuscriptId: string) {
     .all(manuscriptId) as Array<{ id: string; startMs: number; endMs: number }>;
 }
 
-export function timedPoints(db: Db, manuscriptId: string) {
+export function timedPoints(db: Db, manuscriptId: string, activeOnly = false) {
   return db
     .prepare(
       `SELECT points.id AS id, points.layer_id AS layerId, points.time_ms AS timeMs,
               points.label AS label, points.created_at AS createdAt, points.updated_at AS updatedAt
        FROM points JOIN layers ON layers.id = points.layer_id
-       WHERE layers.manuscript_id = ?
+       WHERE layers.manuscript_id = ? ${activeOnly ? 'AND layers.deleted_at IS NULL' : ''}
        ORDER BY points.id`,
     )
     .all(manuscriptId) as Array<{

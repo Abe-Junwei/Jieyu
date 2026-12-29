@@ -47,7 +47,7 @@ export function readAssetLanguages(db: Sqlite, id: string) {
     )
     .all(id) as AssetLanguage[];
 }
-export function writeAssetLanguages(
+export function planAssetLanguages(
   db: Sqlite,
   id: string,
   rows: AssetLanguage[],
@@ -72,6 +72,15 @@ export function writeAssetLanguages(
     )
       throw Error('asset language is missing');
   }
+  return true;
+}
+export function writeAssetLanguages(
+  db: Sqlite,
+  id: string,
+  rows: AssetLanguage[],
+  retained: ReadonlySet<string> = new Set(),
+) {
+  if (!planAssetLanguages(db, id, rows, retained)) return false;
   db.prepare('DELETE FROM fieldwork_asset_languages WHERE asset_id=?').run(id);
   const add = db.prepare(
     'INSERT INTO fieldwork_asset_languages(asset_id,language_id,orthography_id) VALUES(?,?,?)',

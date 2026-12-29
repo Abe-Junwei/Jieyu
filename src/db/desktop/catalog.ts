@@ -449,7 +449,7 @@ function findLanguage(
   return null;
 }
 
-function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
+export function readOrthography(db: SqliteDatabase, id: string): ProjectOrthography {
   const row = db
     .prepare(
       `SELECT id, revision, language_id, name_json, script_tag, catalog_metadata_json

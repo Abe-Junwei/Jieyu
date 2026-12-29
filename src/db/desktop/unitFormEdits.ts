@@ -49,7 +49,7 @@ export function readUnitFormState(db: Db, scope: UnitTextContext): UnitFormState
       };
 }
 
-export function editUnitForms(
+export function planUnitForms(
   db: Db,
   scope: UnitTextContext,
   input: UnitFormEdit,
@@ -110,7 +110,15 @@ export function editUnitForms(
       });
     }
   }
-  const changed = history.filter((item) => item.before !== item.after);
+  return history.filter((item) => item.before !== item.after);
+}
+
+export function editUnitForms(
+  db: Db,
+  scope: UnitTextContext,
+  input: UnitFormEdit,
+): UnitFormHistory[] {
+  const changed = planUnitForms(db, scope, input);
   replayUnitForms(db, changed, true);
   return changed;
 }

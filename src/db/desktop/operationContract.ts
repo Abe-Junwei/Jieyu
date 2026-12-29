@@ -232,6 +232,14 @@ type DetailQuery = Readonly<
 >;
 type FilteredQuery = Readonly<
   { entry: 'cli'; filtered: true } & (
+    | { command: 'layers.listLaneLocks'; id: 'cli.laneLocks'; domain: 'layers' }
+    | {
+        command: 'manuscripts.readSourceAlignment';
+        id: 'cli.sourceAlignment';
+        domain: 'manuscripts';
+      }
+    | { command: 'units.previewFrameEdges'; id: 'cli.frameEdges'; domain: 'units'; detail: true }
+    | { command: 'layers.previewConversion'; id: 'cli.previewConversion'; domain: 'layers' }
     | { command: 'workspace.filterSegments'; id: 'cli.filterSegments'; domain: 'workspace' }
     | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
     | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
@@ -299,6 +307,36 @@ export type ReadQuery = ListQuery | DetailQuery | FilteredQuery;
 type StandaloneWrite = Readonly<
   (
     | { method: 'speakers.create'; receipt: 'speakerCreate' }
+    | { method: 'points.updateLabel'; receipt: 'pointLabel' }
+    | { method: 'notes.create'; receipt: 'noteCreate' }
+    | { method: 'notes.update'; receipt: 'noteUpdate' }
+    | { method: 'layers.rename'; receipt: 'layers.rename' }
+    | { method: 'naming.edit'; receipt: 'naming.edit' }
+    | { method: 'units.setSkipProcessing'; receipt: 'skip' }
+    | { method: 'units.setManySkipProcessing'; receipt: 'skipMany' }
+    | { method: 'units.setCertainty'; receipt: 'certainty' }
+    | { method: 'units.clearSourceRangeReview'; receipt: 'sourceRangeReviewClear' }
+    | { method: 'units.language.mark'; receipt: 'textLanguage' }
+    | { method: 'units.record.update'; receipt: 'unitRecord' }
+    | { method: 'project.metadata.update'; receipt: 'projectMetadata' }
+    | { method: 'manuscripts.metadata.update'; receipt: 'manuscriptMetadata' }
+    | { method: 'layers.metadata.update'; receipt: 'layerMetadata' }
+    | { method: 'orthographies.create'; receipt: 'orthographyCreate' }
+    | { method: 'orthographies.update'; receipt: 'orthographyUpdate' }
+    | { method: 'bridges.create'; receipt: 'bridgeCreate' }
+    | { method: 'bridges.update'; receipt: 'bridgeUpdate' }
+    | { method: 'assets.link'; receipt: 'assets.link' }
+    | { method: 'assets.patch'; receipt: 'assets.patch' }
+    | { method: 'assets.reminder'; receipt: 'assets.reminder' }
+    | { method: 'notes.editUnits'; receipt: 'notes' }
+    | { method: 'layers.replaceLaneLocks'; receipt: 'layers.replaceLaneLocks' }
+    | { method: 'layers.clearLaneLocks'; receipt: 'layers.clearLaneLocks' }
+    | { method: 'layers.setHosts'; receipt: 'layers.setHosts' }
+    | { method: 'layers.clearHosts'; receipt: 'layers.clearHosts' }
+    | { method: 'layers.place'; receipt: 'layers.place' }
+    | { method: 'layers.create'; receipt: 'layerCreate' }
+    | { method: 'points.move'; receipt: 'pointMove' }
+    | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
   ) & {
     operationId: 'required';
@@ -361,7 +399,11 @@ function spec<U extends UndoPolicy, I, O>(
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
   projection?: U extends 'read' ? ReadProjection : never,
-  standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
+  standaloneWrite?: U extends 'undoable'
+    ? Exclude<StandaloneWrite, { method: 'assets.reminder' }>
+    : U extends 'preserve'
+      ? Extract<StandaloneWrite, { method: 'assets.reminder' }>
+      : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
@@ -3199,6 +3241,14 @@ export const desktopOperations = {
   'assets.reminder': spec<'preserve', AssetLifecycleEdit, AssetSnapshot>(
     'preserve',
     inputChecks.checkAssetLifecycle,
+    'unit',
+    undefined,
+    {
+      method: 'assets.reminder',
+      receipt: 'assets.reminder',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
     'read',
@@ -3278,6 +3328,8 @@ export const desktopOperations = {
     'undoable',
     inputChecks.checkPresetEdit,
     'none',
+    undefined,
+    { method: 'naming.edit', receipt: 'naming.edit', operationId: 'required', preview: 'required' },
   ),
   'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
     'undoable',
@@ -3358,10 +3410,21 @@ export const desktopOperations = {
   'assets.patch': spec<'undoable', AssetPatch, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetPatch,
+    'unit',
+    undefined,
+    {
+      method: 'assets.patch',
+      receipt: 'assets.patch',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'assets.link': spec<'undoable', AssetLinkCreate, AssetSnapshot>(
     'undoable',
     inputChecks.checkAssetLink,
+    'unit',
+    undefined,
+    { method: 'assets.link', receipt: 'assets.link', operationId: 'required', preview: 'required' },
   ),
   'assets.linkPatch': spec<'undoable', AssetLinkPatch, AssetSnapshot>(
     'undoable',
@@ -3406,6 +3469,14 @@ export const desktopOperations = {
   'project.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     (input) => checkMetadataUpdate(input, true),
+    'unit',
+    undefined,
+    {
+      method: 'project.metadata.update',
+      receipt: 'projectMetadata',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'manuscripts.metadata.get': spec<'read', { id: string }, MetadataSnapshot>(
     'read',
@@ -3425,6 +3496,14 @@ export const desktopOperations = {
   'manuscripts.metadata.update': spec<'undoable', MetadataUpdate, MetadataSnapshot>(
     'undoable',
     checkMetadataUpdate,
+    'unit',
+    undefined,
+    {
+      method: 'manuscripts.metadata.update',
+      receipt: 'manuscriptMetadata',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
 
   'history.state': spec<'read', { scopeId: HistoryScope }, ReturnType<typeof historyState>>(
@@ -3550,6 +3629,14 @@ export const desktopOperations = {
         patch: checkLayerMetadataPatch(input.patch),
       };
     },
+    'unit',
+    undefined,
+    {
+      method: 'layers.metadata.update',
+      receipt: 'layerMetadata',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.conversionOptions': spec<
     'read',
@@ -3578,21 +3665,32 @@ export const desktopOperations = {
       locateBlocked: boolean;
     },
     import('../../types/orthographyConversion').ConversionPreview
-  >('read', (input) => {
-    knownKeys(input, [
-      'inputLayerId',
-      'manuscriptId',
-      'name',
-      'targets',
-      'fieldValues',
-      'page',
-      'locateBlocked',
-    ]);
-    const page = input.page;
-    if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
-      throw Error('invalid page');
-    return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, [
+        'inputLayerId',
+        'manuscriptId',
+        'name',
+        'targets',
+        'fieldValues',
+        'page',
+        'locateBlocked',
+      ]);
+      const page = input.page;
+      if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
+        throw Error('invalid page');
+      return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.previewConversion',
+      id: 'cli.previewConversion',
+      domain: 'layers',
+    },
+  ),
   'layers.convert': spec<
     'undoable',
     import('../../types/orthographyConversion').ConversionCommit & { operationId: string },
@@ -3616,6 +3714,14 @@ export const desktopOperations = {
   'layers.create': spec<'undoable', LayerCreate & { operationId?: string }, Layer>(
     'undoable',
     checkLayerCreate,
+    'unit',
+    undefined,
+    {
+      method: 'layers.create',
+      receipt: 'layerCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.list': spec<'read', { manuscriptId: string }, Layer[]>(
     'read',
@@ -3644,19 +3750,48 @@ export const desktopOperations = {
   'layers.setHosts': spec<'undoable', LayerHostsSet & { operationId?: string }, LayerLink[]>(
     'undoable',
     layerEdit(checkLayerHostsSet),
+    'unit',
+    undefined,
+    {
+      method: 'layers.setHosts',
+      receipt: 'layers.setHosts',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.clearHosts': spec<
     'undoable',
     LayerHostsClear & { operationId?: string },
     { layerId: string }
-  >('undoable', layerEdit(checkLayerHostsClear)),
+  >('undoable', layerEdit(checkLayerHostsClear), 'unit', undefined, {
+    method: 'layers.clearHosts',
+    receipt: 'layers.clearHosts',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'layers.place': spec<'undoable', LayerPlace & { operationId?: string }, { layerId: string }>(
     'undoable',
     layerEdit(checkLayerPlace),
+    'unit',
+    undefined,
+    {
+      method: 'layers.place',
+      receipt: 'layers.place',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.rename': spec<'undoable', LayerRename & { operationId?: string }, Layer>(
     'undoable',
     layerEdit(checkLayerRename),
+    'unit',
+    undefined,
+    {
+      method: 'layers.rename',
+      receipt: 'layers.rename',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.setHeight': spec<'undoable', LayerHeight & { operationId?: string }, Layer>(
     'undoable',
@@ -3723,22 +3858,41 @@ export const desktopOperations = {
   'units.record.update': spec<'undoable', UnitRecordUpdate, UnitRecord>(
     'undoable',
     checkUnitRecordUpdate,
+    'unit',
+    undefined,
+    {
+      method: 'units.record.update',
+      receipt: 'unitRecord',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'units.setSkipProcessing': spec<
     'undoable',
     { unitId: string; skip: boolean; operationId?: string },
     Unit
-  >('undoable', (input) => {
-    knownKeys(input, ['unitId', 'skip', 'operationId']);
-    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      skip: input.skip,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitId', 'skip', 'operationId']);
+      if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        skip: input.skip,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setSkipProcessing',
+      receipt: 'skip',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.setCertainty': spec<
     'undoable',
     {
@@ -3748,41 +3902,63 @@ export const desktopOperations = {
       operationId?: string;
     },
     Unit[]
-  >('undoable', (input) => {
-    knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
-    if (
-      input.value !== null &&
-      input.value !== 'not_understood' &&
-      input.value !== 'uncertain' &&
-      input.value !== 'certain'
-    )
-      throw new Error('invalid certainty');
-    return {
-      unitIds: stringIds(input.unitIds, 'unitIds'),
-      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
-      value: input.value,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
+      if (
+        input.value !== null &&
+        input.value !== 'not_understood' &&
+        input.value !== 'uncertain' &&
+        input.value !== 'certain'
+      )
+        throw new Error('invalid certainty');
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+        value: input.value,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setCertainty',
+      receipt: 'certainty',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.setManySkipProcessing': spec<
     'undoable',
     { unitIds: string[]; skip: boolean; operationId?: string },
     Unit[]
-  >('undoable', (input) => {
-    knownKeys(input, ['unitIds', 'skip', 'operationId']);
-    if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
-      throw new Error('processing targets are empty');
-    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
-    return {
-      unitIds: input.unitIds.map((id) => requiredString(id, 'unitId')),
-      skip: input.skip,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitIds', 'skip', 'operationId']);
+      if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
+        throw new Error('processing targets are empty');
+      if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+      return {
+        unitIds: input.unitIds.map((id) => requiredString(id, 'unitId')),
+        skip: input.skip,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setManySkipProcessing',
+      receipt: 'skipMany',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.updateText': spec<
     'replace-on-success',
     {
@@ -3861,32 +4037,44 @@ export const desktopOperations = {
       operationId: string;
     },
     TextLanguageState
-  >('undoable', (input) => {
-    knownKeys(input, [
-      'unitId',
-      'textLayerId',
-      'basis',
-      'pendingOnly',
-      'start',
-      'end',
-      'languageId',
-      'operationId',
-    ]);
-    if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
-      throw new Error('invalid text language selection');
-    if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
-      throw new Error('invalid pending language repair');
-    return {
-      ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
-      unitId: requiredString(input.unitId, 'unitId'),
-      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
-      basis: checkedTextBasis(input.basis),
-      start: input.start as number,
-      end: input.end as number,
-      languageId: input.languageId === null ? null : requiredString(input.languageId, 'languageId'),
-      operationId: requiredString(input.operationId, 'operationId'),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, [
+        'unitId',
+        'textLayerId',
+        'basis',
+        'pendingOnly',
+        'start',
+        'end',
+        'languageId',
+        'operationId',
+      ]);
+      if (!Number.isSafeInteger(input.start) || !Number.isSafeInteger(input.end))
+        throw new Error('invalid text language selection');
+      if (input.pendingOnly !== undefined && typeof input.pendingOnly !== 'boolean')
+        throw new Error('invalid pending language repair');
+      return {
+        ...(input.pendingOnly !== undefined ? { pendingOnly: input.pendingOnly } : {}),
+        unitId: requiredString(input.unitId, 'unitId'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+        basis: checkedTextBasis(input.basis),
+        start: input.start as number,
+        end: input.end as number,
+        languageId:
+          input.languageId === null ? null : requiredString(input.languageId, 'languageId'),
+        operationId: requiredString(input.operationId, 'operationId'),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.language.mark',
+      receipt: 'textLanguage',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.prepareTextEdit': spec<
     'preserve',
     { unitId: string; textLayerId?: string },
@@ -4351,10 +4539,21 @@ export const desktopOperations = {
     'read',
     { manuscriptId: string },
     ReturnType<typeof readSourceAlignment>
-  >('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'manuscripts.readSourceAlignment',
+      id: 'cli.sourceAlignment',
+      domain: 'manuscripts',
+    },
+  ),
   'manuscripts.beginSourceAlignment': spec<
     'undoable',
     { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
@@ -4494,13 +4693,24 @@ export const desktopOperations = {
     'undoable',
     { unitId: string; operationId: string },
     { unitId: string; cleared: boolean }
-  >('undoable', (input) => {
-    knownKeys(input, ['unitId', 'operationId']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      operationId: requiredString(input.operationId, 'operationId'),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitId', 'operationId']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        operationId: requiredString(input.operationId, 'operationId'),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.clearSourceRangeReview',
+      receipt: 'sourceRangeReviewClear',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'manuscripts.purge': spec<'history', { id: string }, { id: string }>('history', (input) => {
     knownKeys(input, ['id']);
     return { id: requiredString(input.id, 'id') };
@@ -4590,10 +4800,21 @@ export const desktopOperations = {
     'undoable',
     OrthographyCreate & { operationId?: string },
     ProjectOrthography
-  >('undoable', (input) => {
-    const { operationId, ...fields } = input;
-    return { ...orthographyCreate(fields), ...editOperationId({ operationId }) };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      const { operationId, ...fields } = input;
+      return { ...orthographyCreate(fields), ...editOperationId({ operationId }) };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'orthographies.create',
+      receipt: 'orthographyCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'orthographies.list': spec<'read', { languageId: string }, ProjectOrthography[]>(
     'read',
     (input) => {
@@ -4613,38 +4834,57 @@ export const desktopOperations = {
     'undoable',
     { operationId?: string } & import('./orthographyProfile').SchemeUpdate,
     ProjectOrthography
-  >('undoable', (input) => {
-    if ('remove' in input) {
-      knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
-      if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
-        throw Error('invalid scheme removal');
+  >(
+    'undoable',
+    (input) => {
+      if ('remove' in input) {
+        knownKeys(input, ['operationId', 'id', 'scriptTag', 'expectedRevision', 'remove']);
+        if (input.remove !== true || !Number.isSafeInteger(input.expectedRevision))
+          throw Error('invalid scheme removal');
+        return {
+          ...editOperationId(input),
+          id: requiredString(input.id, 'id'),
+          scriptTag: requiredString(input.scriptTag, 'scriptTag'),
+          expectedRevision: input.expectedRevision as number,
+          remove: true as const,
+        };
+      }
+      knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
+      if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
+        throw Error('invalid revision');
       return {
+        ...('expectedRevision' in input
+          ? { expectedRevision: input.expectedRevision as number }
+          : {}),
+        ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
+        ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
         ...editOperationId(input),
         id: requiredString(input.id, 'id'),
         scriptTag: requiredString(input.scriptTag, 'scriptTag'),
-        expectedRevision: input.expectedRevision as number,
-        remove: true as const,
       };
-    }
-    knownKeys(input, ['operationId', 'id', 'scriptTag', 'name', 'fields', 'expectedRevision']);
-    if ('expectedRevision' in input && !Number.isSafeInteger(input.expectedRevision))
-      throw Error('invalid revision');
-    return {
-      ...('expectedRevision' in input
-        ? { expectedRevision: input.expectedRevision as number }
-        : {}),
-      ...('name' in input ? { name: stringMap(input.name, 'name') } : {}),
-      ...('fields' in input ? { fields: objectArg(input.fields) } : {}),
-      ...editOperationId(input),
-      id: requiredString(input.id, 'id'),
-      scriptTag: requiredString(input.scriptTag, 'scriptTag'),
-    };
-  }),
+    },
+    'unit',
+    undefined,
+    {
+      method: 'orthographies.update',
+      receipt: 'orthographyUpdate',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'bridges.create': spec<'undoable', BridgeCreate & { operationId?: string }, ProjectBridge>(
     'undoable',
     (input) => {
       const { operationId, ...fields } = input;
       return { ...bridgeCreate(fields), ...editOperationId({ operationId }) };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'bridges.create',
+      receipt: 'bridgeCreate',
+      operationId: 'required',
+      preview: 'required',
     },
   ),
   'bridges.get': spec<'read', { id: string }, ProjectBridge | null>('read', (input) => ({
@@ -4669,6 +4909,14 @@ export const desktopOperations = {
         expectedRevision: revisionOf(expectedRevision, 'expectedRevision'),
         ...editOperationId({ operationId }),
       };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'bridges.update',
+      receipt: 'bridgeUpdate',
+      operationId: 'required',
+      preview: 'required',
     },
   ),
 
@@ -4742,41 +4990,47 @@ export const desktopOperations = {
       translation: requiredString(input.translation, 'translation'),
     };
   }),
-  'notes.editUnits': spec<'undoable', UnitNotesInput, ContentNote[]>('undoable', (input) => {
-    knownKeys(input, [
-      'unitIds',
-      'textLayerId',
-      'action',
-      'noteId',
-      'content',
-      'category',
-      'operationId',
-    ]);
-    if (input.action !== 'add' && input.action !== 'update' && input.action !== 'delete')
-      throw new Error('invalid note action');
-    const category = input.category;
-    if (
-      category !== undefined &&
-      category !== null &&
-      !['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'].includes(
-        String(category),
+  'notes.editUnits': spec<'undoable', UnitNotesInput, ContentNote[]>(
+    'undoable',
+    (input) => {
+      knownKeys(input, [
+        'unitIds',
+        'textLayerId',
+        'action',
+        'noteId',
+        'content',
+        'category',
+        'operationId',
+      ]);
+      if (input.action !== 'add' && input.action !== 'update' && input.action !== 'delete')
+        throw new Error('invalid note action');
+      const category = input.category;
+      if (
+        category !== undefined &&
+        category !== null &&
+        !['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'].includes(
+          String(category),
+        )
       )
-    )
-      throw new Error('invalid note category');
-    return {
-      unitIds: stringIds(input.unitIds, 'unitIds'),
-      action: input.action,
-      ...(input.textLayerId === undefined
-        ? {}
-        : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
-      ...(input.noteId === undefined ? {} : { noteId: requiredString(input.noteId, 'noteId') }),
-      ...(input.content === undefined ? {} : { content: stringMap(input.content, 'content') }),
-      ...(category === undefined ? {} : { category: category as ContentNoteCategory | null }),
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+        throw new Error('invalid note category');
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        action: input.action,
+        ...(input.textLayerId === undefined
+          ? {}
+          : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
+        ...(input.noteId === undefined ? {} : { noteId: requiredString(input.noteId, 'noteId') }),
+        ...(input.content === undefined ? {} : { content: stringMap(input.content, 'content') }),
+        ...(category === undefined ? {} : { category: category as ContentNoteCategory | null }),
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    { method: 'notes.editUnits', receipt: 'notes', operationId: 'required', preview: 'required' },
+  ),
   'notes.create': spec<'undoable', ContentNoteWrite & { operationId?: string }, ContentNote>(
     'undoable',
     (input) => {
@@ -4788,10 +5042,16 @@ export const desktopOperations = {
           : { operationId: requiredString(operationId, 'operationId') }),
       };
     },
+    'unit',
+    undefined,
+    { method: 'notes.create', receipt: 'noteCreate', operationId: 'required', preview: 'required' },
   ),
   'notes.update': spec<'undoable', ContentNoteRevision & { operationId?: string }, ContentNote>(
     'undoable',
     checkedEdit(noteRevise),
+    'unit',
+    undefined,
+    { method: 'notes.update', receipt: 'noteUpdate', operationId: 'required', preview: 'required' },
   ),
   'notes.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
     'undoable',
@@ -4810,14 +5070,33 @@ export const desktopOperations = {
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
     pointCreate,
+    'unit',
+    undefined,
+    {
+      method: 'points.create',
+      receipt: 'pointCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'points.updateLabel': spec<'undoable', PointLabelUpdate & { operationId?: string }, Point>(
     'undoable',
     pointLabel,
+    'unit',
+    undefined,
+    {
+      method: 'points.updateLabel',
+      receipt: 'pointLabel',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'points.move': spec<'undoable', PointMove & { operationId?: string }, Point>(
     'undoable',
     pointMove,
+    'unit',
+    undefined,
+    { method: 'points.move', receipt: 'pointMove', operationId: 'required', preview: 'required' },
   ),
   'points.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
     'undoable',
@@ -5080,13 +5359,25 @@ export const desktopOperations = {
     'read',
     { unitId: string; time: number },
     { start: boolean; end: boolean }
-  >('read', (input) => {
-    knownKeys(input, ['unitId', 'time']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      time: requiredNumber(input.time, 'time'),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'time']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        time: requiredNumber(input.time, 'time'),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'units.previewFrameEdges',
+      id: 'cli.frameEdges',
+      domain: 'units',
+      detail: true,
+    },
+  ),
   'units.moveEdge': spec<
     'undoable',
     { unitId: string; edge: 'start' | 'end'; time: number; operationId?: string },
@@ -5663,17 +5954,33 @@ export const desktopOperations = {
     'read',
     { manuscriptId: string },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('read', laneLockList),
+  >('read', laneLockList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'layers.listLaneLocks',
+    id: 'cli.laneLocks',
+    domain: 'layers',
+  }),
   'layers.replaceLaneLocks': spec<
     'undoable',
     { operationId?: string; layerId: string; locks: { speakerId: string; laneIndex: number }[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('undoable', layerEdit(laneLockReplace)),
+  >('undoable', layerEdit(laneLockReplace), 'unit', undefined, {
+    method: 'layers.replaceLaneLocks',
+    receipt: 'layers.replaceLaneLocks',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'layers.clearLaneLocks': spec<
     'undoable',
     { operationId?: string; layerId: string; speakerIds: string[] },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('undoable', layerEdit(laneLockClear)),
+  >('undoable', layerEdit(laneLockClear), 'unit', undefined, {
+    method: 'layers.clearLaneLocks',
+    receipt: 'layers.clearLaneLocks',
+    operationId: 'required',
+    preview: 'required',
+  }),
   'conversations.create': spec<
     'undoable',
     ConversationCreate & { operationId?: string },

@@ -34,14 +34,48 @@ function approve(folder: string) {
   expect(preview.code).toBe('P001');
   return (basis: string) => basis === preview.basis;
 }
-it('requires an explicit single creation contract, an id and matching approval', () => {
+it('requires explicit independent write contracts, an id and matching approval', () => {
   const folder = setup(),
     before = files(folder);
   expect(
     Object.entries(desktopOperations)
       .filter(([, s]) => s.standaloneWrite)
-      .map(([k]) => k),
-  ).toEqual(['participants.save', 'speakers.create']);
+      .map(([k]) => k)
+      .sort(),
+  ).toEqual([
+    'assets.link',
+    'assets.patch',
+    'assets.reminder',
+    'bridges.create',
+    'bridges.update',
+    'layers.clearHosts',
+    'layers.clearLaneLocks',
+    'layers.create',
+    'layers.metadata.update',
+    'layers.place',
+    'layers.rename',
+    'layers.replaceLaneLocks',
+    'layers.setHosts',
+    'manuscripts.metadata.update',
+    'naming.edit',
+    'notes.create',
+    'notes.editUnits',
+    'notes.update',
+    'orthographies.create',
+    'orthographies.update',
+    'participants.save',
+    'points.create',
+    'points.move',
+    'points.updateLabel',
+    'project.metadata.update',
+    'speakers.create',
+    'units.clearSourceRangeReview',
+    'units.language.mark',
+    'units.record.update',
+    'units.setCertainty',
+    'units.setManySkipProcessing',
+    'units.setSkipProcessing',
+  ]);
   for (const invalid of [
     { operationId: 'A\ud800' },
     { name: '\udfff' },

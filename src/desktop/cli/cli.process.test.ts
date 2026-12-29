@@ -122,64 +122,12 @@ it('discovers only public commands without a project, localized text stays off t
     const json = (code: number, ...args: string[]) => JSON.parse(run(code, ...args, '--json'));
     const list = json(0, 'capabilities');
     expect(list).toMatchObject({ schemaVersion: 1, command: 'capabilities' });
-    expect(list.capabilities.map(({ id }: { id: string }) => id)).toEqual([
-      'cli.asset',
-      'cli.assetAttachments',
-      'cli.assetCatalog',
-      'cli.assetReminders',
-      'cli.assetTargets',
-      'cli.assetUses',
-      'cli.backups',
-      'cli.basemapSummary',
-      'cli.bridges',
-      'cli.conversionOptions',
-      'cli.creationCatalog',
-      'cli.diagnosePreview',
-      'cli.diagnoseWrite',
-      'cli.doctor',
-      'cli.exportJym',
-      'cli.exportJyt',
-      'cli.fieldDefinitions',
-      'cli.fieldReferences',
-      'cli.fieldwork',
-      'cli.filterSegments',
-      'cli.inspect',
-      'cli.language',
-      'cli.languageRemoval',
-      'cli.languageUses',
-      'cli.languages',
-      'cli.layerLanguages',
-      'cli.layerLinks',
-      'cli.layerMetadata',
-      'cli.layers',
-      'cli.manuscriptMetadata',
-      'cli.manuscriptPreview',
-      'cli.manuscripts',
-      'cli.materialOptions',
-      'cli.media',
-      'cli.namingPresets',
-      'cli.namingPreview',
-      'cli.notes',
-      'cli.orthographies',
-      'cli.participant',
-      'cli.participantCreate',
-      'cli.participants',
-      'cli.points',
-      'cli.project',
-      'cli.projectMetadata',
-      'cli.projectOverview',
-      'cli.providerSummary',
-      'cli.recentProjects',
-      'cli.recordingPlan',
-      'cli.recordingTargets',
-      'cli.recordings',
-      'cli.recycle',
-      'cli.speakerCreate',
-      'cli.speakers',
-      'cli.unitLanguage',
-      'cli.unitRecord',
-      'cli.units',
-    ]);
+    const packagedDomains = JSON.parse(
+      readFileSync(join(process.cwd(), 'scripts/packaged-cli-domains.json'), 'utf8'),
+    );
+    expect(
+      list.capabilities.map(({ id, domain }: { id: string; domain: string }) => [id, domain]),
+    ).toEqual(Object.entries(packagedDomains));
     expect(json(0, 'capabilities', '--domain', 'project').capabilities).toEqual(
       list.capabilities.filter(({ domain }: { domain: string }) => domain === 'project'),
     );
@@ -323,6 +271,57 @@ it('verifies a lost full participant response from another process without discl
           .prepare('SELECT role FROM project_roles WHERE person_id=?')
           .all(receipt.participantId),
       ).toEqual([{ role: 'researcher' }]);
+    } finally {
+      reopened.close();
+    }
+  });
+}, 60000);
+
+it('reopens a committed point after losing stdout and never inserts the marker twice', async () => {
+  await withCli((root, invoke) => {
+    const dir = join(root, 'events');
+    const project = openConfiguredFixture(dir);
+    const { id: projectId } = project.db.prepare('SELECT id FROM project').get() as { id: string };
+    writeFileSync(join(dir, 'a.wav'), '');
+    const { id: mediaId } = project.media.create({ relpath: 'a.wav', sha256: 'aa', duration: 3 });
+    const { id: manuscriptId } = project.manuscripts.create({ title: { und: 'Timing' }, mediaId });
+    const { id: layerId } = project.layers.create({
+      manuscriptId,
+      key: 'pt',
+      name: { und: 'Event' },
+      tierType: 'time-aligned',
+      contentType: 'point',
+    });
+    project.close();
+    const input = join(root, 'point.json');
+    const operationId = crypto.randomUUID();
+    writeFileSync(
+      input,
+      JSON.stringify({ operationId, projectId, layerId, timeMs: 350, label: 'clap' }),
+    );
+    const args = ['points.create', dir, '--input', input, '--json'];
+    const run = (...extra: string[]) => {
+      const child = invoke([...args, ...extra]);
+      expect(child.status, child.stdout).toBe(0);
+      return JSON.parse(child.stdout);
+    };
+    const commit = ['--confirm', run().confirmation];
+    const killed = invoke(['test-crash', ...args, ...commit]);
+    expect(killed.stdout).toBe('');
+    expect(killed.status).not.toBe(0);
+    const receipt = run('--verify');
+    expect(receipt.status).toBe('committed');
+    expect(run(...commit)).toEqual(receipt);
+    const reopened = openConfiguredFixture(dir);
+    try {
+      expect(reopened.db.prepare('SELECT id,layer_id,time_ms,label FROM points').all()).toEqual([
+        { id: receipt.pointId, layer_id: layerId, time_ms: 350, label: 'clap' },
+      ]);
+      expect(
+        reopened.db
+          .prepare('SELECT kind,manuscript_id FROM edit_receipts WHERE operation_id=?')
+          .all(operationId),
+      ).toEqual([{ kind: 'pointCreate', manuscript_id: manuscriptId }]);
     } finally {
       reopened.close();
     }

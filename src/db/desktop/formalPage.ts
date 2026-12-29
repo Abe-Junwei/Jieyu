@@ -1,3 +1,5 @@
+import { formalWorkspace } from './formalWorkspace';
+import { formalConversion } from './formalConversion';
 import { formalNaming } from './formalNaming';
 import { formalOverview } from './formalOverview';
 import { formalMaterial } from './formalMaterial';
@@ -74,11 +76,22 @@ export function formalPage(path: string, input: Request, authority: Authority) {
         ]),
       );
       let rows;
-      let counts: ReturnType<typeof formalSegments>['counts'] | undefined;
+      let counts:
+        | ReturnType<typeof formalConversion>['counts']
+        | ReturnType<typeof formalSegments>['counts']
+        | undefined;
       try {
         if ('filtered' in query) {
           if (!filters) throw new InvalidReadScope();
           if (query.domain === 'workspace') ({ rows, counts } = formalSegments(db, filters));
+          else if (command === 'layers.previewConversion')
+            ({ rows, counts } = formalConversion(db, filters));
+          else if (
+            command === 'units.previewFrameEdges' ||
+            command === 'manuscripts.readSourceAlignment' ||
+            command === 'layers.listLaneLocks'
+          )
+            rows = formalWorkspace(db, command, filters);
           else if (query.domain === 'assets') rows = formalAssets(db, command, filters, folder);
           else if (query.domain === 'participants') rows = formalPeople(db, command, filters);
           else if (query.domain === 'customFields' || query.domain === 'fieldwork')

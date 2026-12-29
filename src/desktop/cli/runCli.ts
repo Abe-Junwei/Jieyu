@@ -1,3 +1,4 @@
+import { editWrites } from '../../db/desktop/standaloneEdits';
 import { deviceCommand } from './deviceCommand';
 import { catalogCommand } from './creationCommand';
 import { deviceQueries, catalogQuery, readQueries } from '../../db/desktop/operationContract';
@@ -26,8 +27,9 @@ export async function runDesktopCli(argv: string[], env: CliEnvironment) {
 export function runCli(argv: string[], env: CliEnvironment) {
   const query = readQueries.find((q) => q.command === argv[0]);
   if (query) return queryCommand(query, argv, env);
-  if (argv[0] === 'speakers.create' || argv[0] === participantCommand)
-    return speakerCommand(argv, env.userData);
+  const edit = editWrites.find((s) => s.command === argv[0]);
+  if (edit || argv[0] === 'speakers.create' || argv[0] === participantCommand)
+    return speakerCommand(argv, env.userData, edit);
   if (argv[0] === 'capabilities' || argv[0] === 'schema') return discover(argv, env);
   const locale = cliLocale(env.userData, env.systemLocale);
   try {

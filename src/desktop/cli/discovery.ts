@@ -1,3 +1,5 @@
+import { editWrites } from '../../db/desktop/standaloneEdits';
+import { editDetail, editSummary } from './editCommand';
 import { deviceDetail, deviceSummary } from './deviceCommand';
 import { deviceQueries } from '../../db/desktop/operationContract';
 import { catalogQuery } from '../../db/desktop/operationContract';
@@ -88,6 +90,7 @@ function query(argv: string[], dict: Dictionary) {
   const [command, id] = positionals;
   if (command === 'capabilities' && positionals.length === 1) {
     const results = [
+      ...editWrites.map((q) => editSummary(q, dict)),
       ...deviceQueries.map((q) => deviceSummary(q, dict)),
       catalogSummary(dict),
       ...readQueries.map((q) => querySummary(q, dict)),
@@ -110,6 +113,8 @@ function query(argv: string[], dict: Dictionary) {
     id?.trim() &&
     values.domain === undefined
   ) {
+    const edit = editWrites.find((q) => q.id === id);
+    if (edit) return { schemaVersion: 1, command, capability: editDetail(edit, dict) } as const;
     const device = deviceQueries.find((q) => q.id === id);
     if (device)
       return { schemaVersion: 1, command, capability: deviceDetail(device, dict) } as const;

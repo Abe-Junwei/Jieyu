@@ -31,7 +31,7 @@ import {
 type Sqlite = InstanceType<typeof Database>;
 function edit(
   db: Sqlite,
-  sessionId: string,
+  sessionId: string | null,
   kind: string,
   input: AssetEdit,
   apply: (before: AssetSnapshot) => boolean | DirectTextChange,
@@ -72,15 +72,16 @@ function edit(
           before.asset.metadata_revision + 1 + Number(changedCapture)
         )
           throw new Error('asset revision readback failed');
-        rememberAssetChange(
-          db,
-          sessionId,
-          before,
-          input.assetId,
-          undefined,
-          typeof applied === 'boolean' ? undefined : applied,
-          material,
-        );
+        if (sessionId !== null)
+          rememberAssetChange(
+            db,
+            sessionId,
+            before,
+            input.assetId,
+            undefined,
+            typeof applied === 'boolean' ? undefined : applied,
+            material,
+          );
       }
       const result = getProjectAsset(db, input.assetId);
       return material ? { ...result, materialReceipt: materialReceipt(material) } : result;
@@ -89,7 +90,7 @@ function edit(
 }
 export function patchProjectAsset(
   db: Sqlite,
-  sessionId: string,
+  sessionId: string | null,
   folder: string,
   input: AssetPatch,
 ): AssetSnapshot {
@@ -138,7 +139,7 @@ export function patchProjectAsset(
 }
 export function linkProjectAsset(
   db: Sqlite,
-  sessionId: string,
+  sessionId: string | null,
   folder: string,
   input: AssetLinkCreate,
 ): AssetSnapshot {

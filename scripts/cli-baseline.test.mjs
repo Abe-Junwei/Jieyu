@@ -24,19 +24,60 @@ test('P0 distinguishes product results from GUI parity and includes restricted t
   const gui = rows.filter((r) => r.domain !== 'cli');
   assert.deepEqual(summarize(rows), {
     total: 227,
-    covered: 57,
-    gap: 158,
+    covered: 97,
+    gap: 118,
     restricted: 12,
     excluded: 148,
     planned: 32,
-    rate: '25.11%',
+    rate: '42.73%',
   });
   assert.equal(summarize(gui).total, 221);
-  assert.equal(summarize(gui).covered, 51);
+  assert.equal(summarize(gui).covered, 91);
   assert.equal(summarize([]).rate, '—');
   const status = (id) => rows.find((r) => r.id === id)?.status;
   for (const task of [
+    'layers.listLaneLocks',
+    'units.previewFrameEdges',
+    'manuscripts.readSourceAlignment',
+    'layers.previewConversion',
+    'units.setSkipProcessing',
+    'units.setManySkipProcessing',
+    'units.setCertainty',
+    'units.record.update',
+    'units.language.mark',
+    'units.clearSourceRangeReview',
+    'project.metadata.update#membership/general',
+    'manuscripts.metadata.update#title',
+    'layers.metadata.update',
+    'orthographies.create',
+    'orthographies.update',
+    'bridges.create',
+    'bridges.update',
+    'assets.link',
+    'assets.patch#languages',
+    'assets.reminder',
+    'assets.patch#shared',
+    'assets.patch#roster',
+    'notes.editUnits#batch',
+    'notes.editUnits#batch/body',
+    'notes.editUnits#batch/bodies',
+    'notes.editUnits#update',
+    'layers.create',
+    'layers.setHosts',
+    'layers.clearHosts',
+    'layers.place',
+    'layers.replaceLaneLocks',
+    'layers.clearLaneLocks',
+    'points.create',
+    'points.move',
+    'points.updateLabel',
+    'notes.create',
+    'notes.update',
+    'naming.edit#create',
+    'naming.edit#update',
+    'layers.rename',
     'participants.save#create',
+
     'center.recycle',
     'center.backups',
     'recent.list',
@@ -144,7 +185,7 @@ test('defer only the reviewed module results, including shared notes and host ac
     'workspace.locateHit',
   ])
     assert.equal(status(id), 'planned', id);
-  for (const id of ['notes.create', 'recordings.attach', 'media.frameStep'])
+  for (const id of ['notes.delete', 'recordings.attach', 'media.frameStep'])
     assert.equal(status(id), 'gap', id);
   for (const id of [
     'assets.catalog',
@@ -209,7 +250,7 @@ test('defer only the reviewed module results, including shared notes and host ac
   assert.equal(summarize(planned).total, 0);
   assert.equal(summarize(planned).rate, '—');
   assert.equal(rows.length, 407);
-  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '23.08%');
+  assert.equal(summarize(rows.filter((row) => row.domain !== 'cli')).rate, '41.18%');
   const md = report(rows);
   assert.ok(!md.split('#### 普通缺口')[1].split('####')[0].includes('|lexicon.'));
   assert.match(md, /待随模块交付/);
@@ -259,8 +300,8 @@ test('a delivered result enters the denominator even if its CLI is missing', () 
   f.host.find((row) => row[0] === 'workspace.locateHit')[2] = 'gap';
   const result = summarize(baseline(f));
   assert.equal(result.total, 228);
-  assert.equal(result.covered, 57);
-  assert.equal(result.gap, 159);
+  assert.equal(result.covered, 97);
+  assert.equal(result.gap, 119);
   assert.equal(result.planned, 31);
   assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
 });
