@@ -52,6 +52,9 @@ it('requires explicit independent write contracts, an id and matching approval',
     'points.move',
     'points.updateLabel',
     'speakers.create',
+    'units.setCertainty',
+    'units.setManySkipProcessing',
+    'units.setSkipProcessing',
   ]);
   for (const invalid of [
     { operationId: 'A\ud800' },

@@ -9,7 +9,10 @@ export function editSummary(spec: EditWrite, dict: typeof desktopCliEn) {
     id: spec.id,
     domain: spec.command.split('.')[0],
     command: spec.command,
-    branch: 'single',
+    branch:
+      spec.command === 'units.setManySkipProcessing' || spec.command === 'units.setCertainty'
+        ? 'batch'
+        : 'single',
     revision: 1,
     purpose: dict[`cli.purpose.${spec.id}`],
     effect: 'projectWrite',
@@ -28,18 +31,21 @@ export function editDetail(spec: EditWrite, dict: typeof desktopCliEn) {
   const base = {
     ...common,
     status: z.literal('preview'),
-
     confirmation: z.string().min(1),
   };
   const scope = { ...base, layerId: id, manuscriptId: id };
   const identity =
-    spec.command === 'naming.edit'
-      ? { presetId: id }
-      : spec.command === 'layers.rename'
-        ? { layerId: id }
-        : spec.command === 'notes.create' || spec.command === 'notes.update'
-          ? { noteId: id }
-          : { pointId: id };
+    spec.command === 'units.setSkipProcessing' ||
+    spec.command === 'units.setManySkipProcessing' ||
+    spec.command === 'units.setCertainty'
+      ? { unitIds: z.array(id).min(1) }
+      : spec.command === 'naming.edit'
+        ? { presetId: id }
+        : spec.command === 'layers.rename'
+          ? { layerId: id }
+          : spec.command === 'notes.create' || spec.command === 'notes.update'
+            ? { noteId: id }
+            : { pointId: id };
   const timeMs = z.int().nonnegative();
   const preview =
     'preview' in spec

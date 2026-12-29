@@ -118,9 +118,12 @@ function discovery() {
     'cli.recordingTargets': 'recordings',
     'cli.recordings': 'recordings',
     'cli.recycle': 'center',
+    'cli.skipUnit': 'units',
+    'cli.skipUnits': 'units',
     'cli.sourceAlignment': 'manuscripts',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
+    'cli.unitCertainty': 'units',
     'cli.unitLanguage': 'units',
     'cli.unitRecord': 'units',
     'cli.units': 'units',
@@ -154,7 +157,13 @@ function discovery() {
       assert.equal(detail.capability.preview, 'default');
       assert.equal(
         detail.capability.receipt,
-        { 'cli.namingEdit': 'naming.edit', 'cli.layerRename': 'layers.rename' }[id] ?? id.slice(4),
+        {
+          'cli.skipUnit': 'skip',
+          'cli.skipUnits': 'skipMany',
+          'cli.unitCertainty': 'certainty',
+          'cli.namingEdit': 'naming.edit',
+          'cli.layerRename': 'layers.rename',
+        }[id] ?? id.slice(4),
       );
       assert.ok(detail.capability.outputSchema.anyOf.length);
     } else if (id === 'cli.participantCreate') {
@@ -460,7 +469,13 @@ try {
     const committed = run(0, ...args, '--confirm', preview.confirmation);
     assert.equal(committed.status, 'committed');
     assert.deepEqual(run(0, ...args, '--verify'), committed);
-    return committed.pointId ?? committed.noteId ?? committed.presetId ?? committed.layerId;
+    return (
+      committed.unitIds ??
+      committed.pointId ??
+      committed.noteId ??
+      committed.presetId ??
+      committed.layerId
+    );
   };
   const id = writeEdit('points.create', {
     layerId: markers.items[0].layerId,
@@ -509,6 +524,33 @@ try {
     run(0, 'layers.list', copy, ...take).items.find((l) => l.id === hostLayerId).name.und,
     'New name',
   );
+  const single = { unitId, layerId: hostLayerId, skip: true };
+  const many = { unitIds: [unitId], layerId: hostLayerId, skip: false };
+  const certainty = {
+    unitIds: [unitId],
+    layerId: hostLayerId,
+    textLayerId: hostLayerId,
+    value: 'certain',
+  };
+  for (const [method, input] of [
+    ['units.setSkipProcessing', single],
+    ['units.setManySkipProcessing', many],
+    ['units.setCertainty', certainty],
+  ]) {
+    assert.deepEqual(writeEdit(method, input), [unitId]);
+    writeFileSync(
+      request,
+      JSON.stringify({
+        ...input,
+        projectId: first.source.projectId,
+        operationId: method.replace('.', '-') + '-readback',
+      }),
+    );
+    const check = run(0, method, copy, '--input', request);
+    assert.equal(check.status, 'preview');
+    assert.equal(check.changes[0].before, input.value ?? input.skip);
+    assert.equal(check.changes[0].changed, false);
+  }
   assert.equal(hash(), before);
 } finally {
   rmSync(root, { recursive: true, force: true });

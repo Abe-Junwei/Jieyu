@@ -1,3 +1,10 @@
+import {
+  checkedUnitFlag,
+  unitFlagWrites,
+  unitFlagPreview,
+  saveUnitFlag,
+  unitFlagReceiptIds,
+} from './standaloneUnitFlags';
 import type Database from 'better-sqlite3';
 import {
   checkedPoint,
@@ -10,10 +17,19 @@ import { checkedNote, noteWrites, notePreview, saveNote, noteReceiptId } from '.
 import { checkedNaming, namingWrites, namingPreview, saveNaming } from './standaloneNaming';
 
 type Db = InstanceType<typeof Database>;
-export const editWrites = [...pointWrites, ...noteWrites, ...namingWrites] as const;
+export const editWrites = [
+  ...pointWrites,
+  ...noteWrites,
+  ...namingWrites,
+  ...unitFlagWrites,
+] as const;
 export type EditWrite = (typeof editWrites)[number];
 export function checkedEdit(method: EditWrite['command'], request: unknown) {
   switch (method) {
+    case 'units.setSkipProcessing':
+    case 'units.setManySkipProcessing':
+    case 'units.setCertainty':
+      return checkedUnitFlag(method, request);
     case 'notes.create':
     case 'notes.update':
       return checkedNote(method, request);
@@ -30,6 +46,10 @@ export function editPreview(db: Db, action: EditAction) {
     case 'noteCreate':
     case 'noteUpdate':
       return notePreview(db, action);
+    case 'skip':
+    case 'skipMany':
+    case 'certainty':
+      return unitFlagPreview(db, action);
     case 'layers.rename':
     case 'naming.edit':
       return namingPreview(db, action);
@@ -42,6 +62,10 @@ export function saveEdit(db: Db, action: EditAction) {
     case 'noteCreate':
     case 'noteUpdate':
       return saveNote(db, action);
+    case 'skip':
+    case 'skipMany':
+    case 'certainty':
+      return saveUnitFlag(db, action);
     case 'layers.rename':
     case 'naming.edit':
       return saveNaming(db, action);
@@ -50,6 +74,10 @@ export function saveEdit(db: Db, action: EditAction) {
   }
 }
 export function editIdentity(db: Db, action: EditAction, result: unknown) {
+  if ('layerId' in action) {
+    const unitIds = unitFlagReceiptIds(action, result);
+    return unitIds ? { unitIds } : undefined;
+  }
   const isNote = action.kind === 'noteCreate' || action.kind === 'noteUpdate';
   const id = pointIdentifier.safeParse(
     isNote ? noteReceiptId(db, result) : (result as { id?: unknown } | null)?.id,

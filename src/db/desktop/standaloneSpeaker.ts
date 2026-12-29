@@ -195,7 +195,14 @@ function standalone(
       if (kind !== 'participantSave' && kind !== 'speakerCreate') {
         if (!('method' in action)) throw new SpeakerRequestError();
         fd = openSync(file, 'r');
-        const basis = basisFor(fd, folder, projectId, input, '', method);
+        const basis = basisFor(
+          fd,
+          folder,
+          projectId,
+          'layerId' in action ? { ...input, layerId: action.layerId } : input,
+          '',
+          method,
+        );
         if (mode === 'preview') {
           try {
             return { status: 'preview', projectId, basis, ...editPreview(db, action) };

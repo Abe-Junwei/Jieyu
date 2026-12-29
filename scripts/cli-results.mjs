@@ -50,6 +50,9 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+units.setCertainty 设置确定性
+units.setManySkipProcessing 批量标记跳过处理
+units.setSkipProcessing 设置跳过处理
 layers.rename 重命名层
 naming.edit#update 编辑命名预设
 naming.edit#create 创建命名预设
@@ -150,9 +153,6 @@ units.readTextDraft 恢复文本草稿
 units.readTimeDraft 恢复时间草稿
 units.record.update 修改片段记录
 units.saveAndNext 保存并续建片段
-units.setCertainty 设置确定性
-units.setManySkipProcessing 批量标记跳过处理
-units.setSkipProcessing 设置跳过处理
 units.split#direct/untimed 拆分无时间段落
 units.split#direct 直接按时间切分
 units.updateText 更新片段文本

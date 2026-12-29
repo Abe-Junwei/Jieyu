@@ -312,6 +312,9 @@ type StandaloneWrite = Readonly<
     | { method: 'notes.update'; receipt: 'noteUpdate' }
     | { method: 'layers.rename'; receipt: 'layers.rename' }
     | { method: 'naming.edit'; receipt: 'naming.edit' }
+    | { method: 'units.setSkipProcessing'; receipt: 'skip' }
+    | { method: 'units.setManySkipProcessing'; receipt: 'skipMany' }
+    | { method: 'units.setCertainty'; receipt: 'certainty' }
     | { method: 'points.move'; receipt: 'pointMove' }
     | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
@@ -3764,17 +3767,28 @@ export const desktopOperations = {
     'undoable',
     { unitId: string; skip: boolean; operationId?: string },
     Unit
-  >('undoable', (input) => {
-    knownKeys(input, ['unitId', 'skip', 'operationId']);
-    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      skip: input.skip,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitId', 'skip', 'operationId']);
+      if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        skip: input.skip,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setSkipProcessing',
+      receipt: 'skip',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.setCertainty': spec<
     'undoable',
     {
@@ -3784,41 +3798,63 @@ export const desktopOperations = {
       operationId?: string;
     },
     Unit[]
-  >('undoable', (input) => {
-    knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
-    if (
-      input.value !== null &&
-      input.value !== 'not_understood' &&
-      input.value !== 'uncertain' &&
-      input.value !== 'certain'
-    )
-      throw new Error('invalid certainty');
-    return {
-      unitIds: stringIds(input.unitIds, 'unitIds'),
-      textLayerId: requiredString(input.textLayerId, 'textLayerId'),
-      value: input.value,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
+      if (
+        input.value !== null &&
+        input.value !== 'not_understood' &&
+        input.value !== 'uncertain' &&
+        input.value !== 'certain'
+      )
+        throw new Error('invalid certainty');
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        textLayerId: requiredString(input.textLayerId, 'textLayerId'),
+        value: input.value,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setCertainty',
+      receipt: 'certainty',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.setManySkipProcessing': spec<
     'undoable',
     { unitIds: string[]; skip: boolean; operationId?: string },
     Unit[]
-  >('undoable', (input) => {
-    knownKeys(input, ['unitIds', 'skip', 'operationId']);
-    if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
-      throw new Error('processing targets are empty');
-    if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
-    return {
-      unitIds: input.unitIds.map((id) => requiredString(id, 'unitId')),
-      skip: input.skip,
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+  >(
+    'undoable',
+    (input) => {
+      knownKeys(input, ['unitIds', 'skip', 'operationId']);
+      if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
+        throw new Error('processing targets are empty');
+      if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
+      return {
+        unitIds: input.unitIds.map((id) => requiredString(id, 'unitId')),
+        skip: input.skip,
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    {
+      method: 'units.setManySkipProcessing',
+      receipt: 'skipMany',
+      operationId: 'required',
+      preview: 'required',
+    },
+  ),
   'units.updateText': spec<
     'replace-on-success',
     {

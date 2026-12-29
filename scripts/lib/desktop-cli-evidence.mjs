@@ -22,6 +22,30 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/unitFlagsWrite.test.ts',
+    required: [
+      'expect(preview.changes).toEqual(changes)',
+      "expect(call(0, method, request, '--verify')).toEqual(result)",
+      'expect(state()).toBe(committed)',
+    ],
+    points: {
+      'src/db/desktop/standaloneUnitFlags.ts#textLayer.layer|domain-call:getLayer': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#unitFlagPreview|domain-call:rejectPendingLayerEdit': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#unitFlagPreview.changes.context|domain-call:resolveUnitTextContext': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#unitFlagPreview.changes.unit|domain-call:getUnit': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#unitFlagPreview.changes.person|domain-call:readProfile': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#unitFlagPreview.changes|domain-call:participantRestricted': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#saveUnitFlag|domain-call:withEditReceipt': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#saveUnitFlag.{ units }|domain-call:setUnitsProcessing': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#saveUnitFlag|domain-call:setUnitCertainty': 1,
+      'src/db/desktop/standaloneUnitFlags.ts#saveUnitFlag.unit|domain-call:getUnit': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedUnitFlag': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:unitFlagPreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveUnitFlag': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity.unitIds|domain-call:unitFlagReceiptIds': 1,
+    },
+  },
+  {
     test: 'src/desktop/cli/workspaceQuery.test.ts',
     required: [
       'expect(locks.items).toEqual(expected)',

@@ -55,4 +55,5 @@ source_of_truth: desktop-cli-contract-access-spec
 - [x] 前两批补齐、七项修复与持久化复审见 [24c948e49 的验收记录](https://github.com/Abe-Junwei/Jieyu/blob/24c948e49/docs/execution/specs/desktop-cli-contract-access/tasks.md#存量补齐)。[Windows 原生安装](https://github.com/Abe-Junwei/Jieyu/actions/runs/52288385294/job/161705683970)通过。
 - [x] [第三批](design.md#存量补齐第三批) 核对四项查询的范围、分页、拒绝路径、桌面结果与只读性。
 - [x] [第四批](design.md#存量补齐第四批) 核对八项独立写的预演、确认、回执、故障回滚与桌面会话重开。独立审查通过。macOS ARM64 应用包完成八项写入的跨进程核实与查询读回，转换预览的正例由实库测试覆盖。
-- [ ] 第三、四批 Windows 原生安装包复验。前两批安装结果单列。
+- [x] [第五批](design.md#存量补齐第五批) 单条和批量跳过处理、确定性。核对逐项预演、确认、回执与重开读回。见[三批验收与后续边界](design.md#第三至五批验收与后续边界)。
+- [ ] 第三至五批 Windows 原生安装包复验。前两批安装结果单列。
