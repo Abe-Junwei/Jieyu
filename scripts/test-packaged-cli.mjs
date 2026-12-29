@@ -63,6 +63,7 @@ function discovery() {
     'cli.assetCatalog': 'assets',
     'cli.assetLanguages': 'assets',
     'cli.assetLink': 'assets',
+    'cli.assetReminder': 'assets',
     'cli.assetReminders': 'assets',
     'cli.assetTargets': 'assets',
     'cli.assetUses': 'assets',
@@ -77,6 +78,7 @@ function discovery() {
     'cli.diagnosePreview': 'diagnostics',
     'cli.diagnoseWrite': 'diagnostics',
     'cli.doctor': 'project',
+    'cli.editUnitNotes': 'notes',
     'cli.exportJym': 'exchange',
     'cli.exportJyt': 'exchange',
     'cli.fieldDefinitions': 'customFields',
@@ -158,6 +160,8 @@ function discovery() {
         detail.capability.inputSchema.oneOf?.length ?? detail.capability.inputSchema.anyOf?.length,
         2,
       );
+    else if (id === 'cli.editUnitNotes')
+      assert.equal(detail.capability.inputSchema.anyOf.length, 3);
     else assert.equal(detail.capability.inputSchema.type, 'object');
     if (id === 'cli.speakerCreate') {
       assert.equal(detail.capability.command, 'speakers.create');
@@ -176,6 +180,8 @@ function discovery() {
           'cli.layerMetadataUpdate': 'layerMetadata',
           'cli.assetLink': 'assets.link',
           'cli.assetLanguages': 'assets.patch',
+          'cli.assetReminder': 'assets.reminder',
+          'cli.editUnitNotes': 'notes',
           'cli.markLanguage': 'textLanguage',
           'cli.updateRecord': 'unitRecord',
           'cli.clearRangeReview': 'sourceRangeReviewClear',
@@ -471,7 +477,7 @@ try {
   }
   assert.equal(hash(), before);
   // Exercise independent writes only on a disposable, closed copy.
-  const copy = join(root, 'point-copy');
+  let copy = join(root, 'point-copy');
   cpSync(project, copy, { recursive: true, errorOnExist: true, force: false });
   const request = join(root, 'point.json');
   const writeEdit = (command, fields) => {
@@ -490,6 +496,8 @@ try {
     assert.equal(committed.status, 'committed');
     assert.deepEqual(run(0, ...args, '--verify'), committed);
     return (
+      committed.noteIds ??
+      committed.participantId ??
       committed.metadataId ??
       committed.orthographyId ??
       committed.bridgeId ??
@@ -520,6 +528,36 @@ try {
   assert.equal(
     run(0, 'notes.list', copy, ...note).items.find((n) => n.id === noteId).content.und,
     'updated',
+  );
+  const bodyScope = { unitIds: [unitId], textLayerId: hostLayerId };
+  const [bodyNote] = writeEdit('notes.editUnits', {
+    ...bodyScope,
+    action: 'add',
+    content: { und: 'Review body' },
+  });
+  assert.deepEqual(
+    writeEdit('notes.editUnits', {
+      ...bodyScope,
+      action: 'update',
+      noteId: bodyNote,
+      content: { und: 'Edited body' },
+    }),
+    [bodyNote],
+  );
+  assert.equal(
+    run(0, 'notes.list', copy, ...note, '--kind', 'body').items.find((x) => x.id === bodyNote)
+      .content.und,
+    'Edited body',
+  );
+  const [segmentNote] = writeEdit('notes.editUnits', {
+    operationId: 'segment-note',
+    unitIds: [unitId],
+    action: 'add',
+    content: { und: 'Check segment' },
+  });
+  assert.equal(
+    run(0, 'notes.list', copy, ...note).items.find((x) => x.id === segmentNote).content.und,
+    'Check segment',
   );
   const presetId = writeEdit('naming.edit', {
     action: 'create',
@@ -742,6 +780,53 @@ try {
       (x) => x.asset.id === other.id,
     ),
   );
+  const patchAsset = (operationId, patch) =>
+    assert.equal(
+      writeEdit('assets.patch', {
+        operationId,
+        assetId: other.id,
+        assetExpectedRevision: readAsset().revision,
+        assetExpectedGeneration: other.lifecycleGeneration,
+        patch,
+      }),
+      other.id,
+    );
+  patchAsset('shared-info', { displayName: 'Renamed.wav', capturePeriod: { startTime: '09:30' } });
+  assert.equal(readAsset().displayName, 'Renamed.wav');
+  const personId = writeEdit('participants.create', { fields: { name: 'Synthetic contributor' } });
+  const people = [{ personId, roles: ['translator'] }];
+  patchAsset('roster', {
+    material: { people, genres: [], keywords: [], termRevisions: { translator: 0 } },
+  });
+  assert.deepEqual(readAsset().relations.people, people);
+  // Backdate a recycled row only in the disposable fixture. No system clock changes.
+  copy = join(root, 'reminder-copy');
+  cpSync(project, copy, { recursive: true, errorOnExist: true, force: false });
+  const trashCopy = new DatabaseSync(syntheticWriteFile(join(copy, 'project.sqlite')));
+  try {
+    trashCopy
+      .prepare(
+        "UPDATE project_assets SET deleted_at='2025-01-01T00:00:00.000Z',retain_until='2025-01-31T00:00:00.000Z',metadata_revision=metadata_revision+1,lifecycle_generation=lifecycle_generation+1 WHERE id=?",
+      )
+      .run(other.id);
+  } finally {
+    trashCopy.close();
+  }
+  const reminder = () =>
+    run(0, 'assets.reminders', copy, ...identity).items.find((x) => x.id === other.id);
+  const due = reminder();
+  assert.equal(due.reminderShownAt, null);
+  assert.equal(
+    writeEdit('assets.reminder', {
+      assetId: other.id,
+      assetExpectedGeneration: due.generation,
+      assetExpectedRevision: due.revision,
+      acknowledged: true,
+    }),
+    other.id,
+  );
+  assert.ok(reminder().reminderShownAt);
+  assert.equal(reminder().retainUntil, due.retainUntil);
   assert.equal(hash(), before);
 } finally {
   rmSync(root, { recursive: true, force: true });

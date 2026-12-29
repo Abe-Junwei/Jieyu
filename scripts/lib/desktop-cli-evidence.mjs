@@ -22,6 +22,70 @@ const logs = {
 };
 const groups = [
   {
+    test: 'src/desktop/cli/reminderWrite.test.ts',
+    required: [
+      "expect(receiptOf(f.db, 'ack')?.kind).toBe('assets.reminder')",
+      'expect(state()).toBe(initial)',
+      "expect(call(0, request, '--verify')).toEqual(result)",
+      'expect(interrupted).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/standaloneReminder.ts#reminderPreview|domain-call:plusUtcDays': 1,
+      'src/db/desktop/standaloneReminder.ts#reminderPreview.{ asset }|domain-call:getProjectAsset': 1,
+      'src/db/desktop/standaloneReminder.ts#reminderPreview|domain-call:readAssetSensitivity': 1,
+      'src/db/desktop/standaloneReminder.ts#saveReminder|domain-call:showAssetReminder': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedReminder': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:reminderPreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveReminder': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity|domain-call:reminderIdentity': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/textNotesWrite.test.ts',
+    required: [
+      'expect(state()).toBe(initial)',
+      "expect(call(0, request, '--verify')).toEqual(result)",
+      'expect(interrupted).toBe(true)',
+    ],
+    points: {
+      'src/db/desktop/standaloneTextNotes.ts#textNotesPreview|domain-call:requiredDefinitionIds': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesPreview.first|domain-call:checkedTextUnit': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesPreview.changes.target|domain-call:checkedTextUnit': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesPreview.note|domain-call:readContentNote': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesPreview|domain-call:noteReceiptId': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesIdentity.noteId|domain-call:noteReceiptId': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesIdentity.context|domain-call:resolveUnitTextContext': 1,
+      'src/db/desktop/standaloneTextNotes.ts#textNotesIdentity|domain-call:readUnitTextBody': 1,
+      'src/db/desktop/standaloneTextNotes.ts#saveTextNotes|domain-call:withEditReceipt': 1,
+      'src/db/desktop/standaloneTextNotes.ts#saveTextNotes.{ notes }|domain-call:editUnitNotes': 1,
+      'src/db/desktop/standaloneEdits.ts#checkedEdit|domain-call:checkedTextNotes': 1,
+      'src/db/desktop/standaloneEdits.ts#editPreview|domain-call:textNotesPreview': 1,
+      'src/db/desktop/standaloneEdits.ts#saveEdit|domain-call:saveTextNotes': 1,
+      'src/db/desktop/standaloneEdits.ts#editIdentity|domain-call:textNotesIdentity': 1,
+    },
+  },
+  {
+    test: 'src/desktop/cli/assetWrite.test.ts',
+    required: [
+      'expect(second.relations?.people).toEqual(material.people)',
+      'expect(first.asset.description).toBe(shared.description)',
+      "expect(call(0, patch, request, '--verify')).toEqual(result)",
+    ],
+    points: {
+      'src/db/desktop/standaloneAssetMetadata.ts#visiblePeople.person|domain-call:readProfile': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#visiblePeople|domain-call:participantRestricted': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#rosterPlan|domain-call:termResolver': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#rosterPlan|domain-call:provisionRoles': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#rosterPlan|domain-call:termBasis': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#sharedPlan.after.displayName|domain-call:projectFileName': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#sharedPlan.after.capturePeriod|domain-call:planAssetCapture': 1,
+      'src/db/desktop/standaloneAssetMetadata.ts#assetMetadataPlan|domain-call:assertAssetRename': 1,
+      'src/db/desktop/standaloneAsset.ts#assetPreview|domain-call:assetMetadataPlan': 1,
+      'src/db/desktop/standaloneAsset.ts#assetIdentity|domain-call:assetMetadataMatches': 1,
+    },
+  },
+
+  {
     test: 'src/desktop/cli/metadataWrite.test.ts',
     required: [
       'expect(layerRead().editRevision).toBe(l.baseline)',

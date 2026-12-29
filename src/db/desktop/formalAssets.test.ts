@@ -105,7 +105,13 @@ it('lists due reminder IDs without exposing recycled content or acknowledging th
   const desktop = f.call<ProjectAssetRow[]>('assets.reminders');
   const reminders = formalAssets(f.db, 'assets.reminders', {}, f.folder);
   expect(reminders).toEqual([
-    { id: assetId, retainUntil: '2020-01-08T00:00:00.000Z', reminderShownAt: null },
+    {
+      id: assetId,
+      retainUntil: '2020-01-08T00:00:00.000Z',
+      reminderShownAt: null,
+      revision: desktop[0]!.metadata_revision,
+      generation: desktop[0]!.lifecycle_generation,
+    },
   ]);
   expect(f.call('assets.reminders')).toEqual(desktop);
   expect(() => formalAssets(f.db, 'assets.get', { assetId }, f.folder)).toThrow(InvalidReadScope);

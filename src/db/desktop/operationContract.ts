@@ -327,6 +327,8 @@ type StandaloneWrite = Readonly<
     | { method: 'bridges.update'; receipt: 'bridgeUpdate' }
     | { method: 'assets.link'; receipt: 'assets.link' }
     | { method: 'assets.patch'; receipt: 'assets.patch' }
+    | { method: 'assets.reminder'; receipt: 'assets.reminder' }
+    | { method: 'notes.editUnits'; receipt: 'notes' }
     | { method: 'points.move'; receipt: 'pointMove' }
     | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
@@ -391,7 +393,11 @@ function spec<U extends UndoPolicy, I, O>(
   check: (input: Record<string, unknown>) => I,
   scope: 'unit' | 'none' = 'unit',
   projection?: U extends 'read' ? ReadProjection : never,
-  standaloneWrite?: U extends 'undoable' ? StandaloneWrite : never,
+  standaloneWrite?: U extends 'undoable'
+    ? Exclude<StandaloneWrite, { method: 'assets.reminder' }>
+    : U extends 'preserve'
+      ? Extract<StandaloneWrite, { method: 'assets.reminder' }>
+      : never,
 ): OperationSpec<U, I & UnitViewGuard, O> {
   return {
     undo,
@@ -3229,6 +3235,14 @@ export const desktopOperations = {
   'assets.reminder': spec<'preserve', AssetLifecycleEdit, AssetSnapshot>(
     'preserve',
     inputChecks.checkAssetLifecycle,
+    'unit',
+    undefined,
+    {
+      method: 'assets.reminder',
+      receipt: 'assets.reminder',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'assets.reminders': spec<'read', Record<string, never>, ProjectAssetRow[]>(
     'read',
@@ -4941,41 +4955,47 @@ export const desktopOperations = {
       translation: requiredString(input.translation, 'translation'),
     };
   }),
-  'notes.editUnits': spec<'undoable', UnitNotesInput, ContentNote[]>('undoable', (input) => {
-    knownKeys(input, [
-      'unitIds',
-      'textLayerId',
-      'action',
-      'noteId',
-      'content',
-      'category',
-      'operationId',
-    ]);
-    if (input.action !== 'add' && input.action !== 'update' && input.action !== 'delete')
-      throw new Error('invalid note action');
-    const category = input.category;
-    if (
-      category !== undefined &&
-      category !== null &&
-      !['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'].includes(
-        String(category),
+  'notes.editUnits': spec<'undoable', UnitNotesInput, ContentNote[]>(
+    'undoable',
+    (input) => {
+      knownKeys(input, [
+        'unitIds',
+        'textLayerId',
+        'action',
+        'noteId',
+        'content',
+        'category',
+        'operationId',
+      ]);
+      if (input.action !== 'add' && input.action !== 'update' && input.action !== 'delete')
+        throw new Error('invalid note action');
+      const category = input.category;
+      if (
+        category !== undefined &&
+        category !== null &&
+        !['comment', 'question', 'todo', 'linguistic', 'fieldwork', 'correction', 'topic'].includes(
+          String(category),
+        )
       )
-    )
-      throw new Error('invalid note category');
-    return {
-      unitIds: stringIds(input.unitIds, 'unitIds'),
-      action: input.action,
-      ...(input.textLayerId === undefined
-        ? {}
-        : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
-      ...(input.noteId === undefined ? {} : { noteId: requiredString(input.noteId, 'noteId') }),
-      ...(input.content === undefined ? {} : { content: stringMap(input.content, 'content') }),
-      ...(category === undefined ? {} : { category: category as ContentNoteCategory | null }),
-      ...(input.operationId === undefined
-        ? {}
-        : { operationId: requiredString(input.operationId, 'operationId') }),
-    };
-  }),
+        throw new Error('invalid note category');
+      return {
+        unitIds: stringIds(input.unitIds, 'unitIds'),
+        action: input.action,
+        ...(input.textLayerId === undefined
+          ? {}
+          : { textLayerId: requiredString(input.textLayerId, 'textLayerId') }),
+        ...(input.noteId === undefined ? {} : { noteId: requiredString(input.noteId, 'noteId') }),
+        ...(input.content === undefined ? {} : { content: stringMap(input.content, 'content') }),
+        ...(category === undefined ? {} : { category: category as ContentNoteCategory | null }),
+        ...(input.operationId === undefined
+          ? {}
+          : { operationId: requiredString(input.operationId, 'operationId') }),
+      };
+    },
+    'unit',
+    undefined,
+    { method: 'notes.editUnits', receipt: 'notes', operationId: 'required', preview: 'required' },
+  ),
   'notes.create': spec<'undoable', ContentNoteWrite & { operationId?: string }, ContentNote>(
     'undoable',
     (input) => {

@@ -108,6 +108,8 @@ export function formalAssets(
         id: asset.id,
         retainUntil: asset.retain_until,
         reminderShownAt: asset.reminder_shown_at,
+        revision: asset.metadata_revision,
+        generation: asset.lifecycle_generation,
       }));
   if (command === 'assets.catalog') {
     if (kind !== undefined && !['audio', 'video', 'document', 'image', 'other'].includes(kind))

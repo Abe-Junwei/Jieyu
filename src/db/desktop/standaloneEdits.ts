@@ -1,4 +1,18 @@
 import {
+  textNotesWrites,
+  checkedTextNotes,
+  textNotesPreview,
+  saveTextNotes,
+  textNotesIdentity,
+} from './standaloneTextNotes';
+import {
+  reminderWrites,
+  checkedReminder,
+  reminderPreview,
+  saveReminder,
+  reminderIdentity,
+} from './standaloneReminder';
+import {
   assetWrites,
   checkedAsset,
   assetPreview,
@@ -64,6 +78,8 @@ export const editWrites = [
   ...noteWrites,
   ...namingWrites,
   ...unitFlagWrites,
+  ...textNotesWrites,
+  ...reminderWrites,
   ...assetWrites,
   ...catalogWrites,
   ...metadataWrites,
@@ -74,6 +90,10 @@ export const editWrites = [
 export type EditWrite = (typeof editWrites)[number];
 export function checkedEdit(method: EditWrite['command'], request: unknown) {
   switch (method) {
+    case 'notes.editUnits':
+      return checkedTextNotes(method, request);
+    case 'assets.reminder':
+      return checkedReminder(method, request);
     case 'assets.link':
     case 'assets.patch':
       return checkedAsset(method, request);
@@ -112,6 +132,10 @@ export function editPreview(db: Db, action: EditAction, folder: string) {
     case 'noteCreate':
     case 'noteUpdate':
       return notePreview(db, action);
+    case 'notes':
+      return textNotesPreview(db, action);
+    case 'assets.reminder':
+      return reminderPreview(db, action);
     case 'assets.link':
     case 'assets.patch':
       return assetPreview(db, action, folder);
@@ -146,6 +170,10 @@ export function saveEdit(db: Db, action: EditAction, folder: string) {
     case 'noteCreate':
     case 'noteUpdate':
       return saveNote(db, action);
+    case 'notes':
+      return saveTextNotes(db, action);
+    case 'assets.reminder':
+      return saveReminder(db, action);
     case 'assets.link':
     case 'assets.patch':
       return saveAsset(db, action, folder);
@@ -202,7 +230,9 @@ export function editIdentity(db: Db, action: EditAction, result: unknown) {
   )
     return catalogIdentity(action, result);
   if (action.kind === 'assets.link' || action.kind === 'assets.patch')
-    return assetIdentity(action, result);
+    return assetIdentity(db, action, result);
+  if (action.kind === 'assets.reminder') return reminderIdentity(db, action, result);
+  if (action.kind === 'notes') return textNotesIdentity(db, action, result);
   if ('layerId' in action) {
     const unitIds = unitFlagReceiptIds(action, result);
     return unitIds ? { unitIds } : undefined;

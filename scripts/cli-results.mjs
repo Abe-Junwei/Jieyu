@@ -50,6 +50,13 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+notes.editUnits#update 编辑层内文本笔记
+notes.editUnits#batch/bodies 批量添加层内文本笔记
+notes.editUnits#batch/body 为层内文本添加笔记
+notes.editUnits#batch 批量写片段笔记
+assets.patch#roster 修改资料参与人员
+assets.patch#shared 编辑资料共享信息
+assets.reminder 设置回收提醒
 assets.patch#languages 设置资料语言
 assets.link 关联资料
 bridges.update 编辑转换规则
@@ -77,9 +84,6 @@ participants.save#create 新增普通目录人员（含档案、角色、语言�
 P4
 assets.delete 将资料移入回收站
 assets.linkPatch 修改关联用途
-assets.patch#shared 编辑资料共享信息
-assets.patch#roster 修改资料参与人员
-assets.reminder 设置回收提醒
 assets.unlink 解除资料关联
 catalog.updateLanguage#bound 修改语言信息
 catalog.updateLanguage#place 设置语言分布地点
@@ -112,10 +116,6 @@ manuscripts.metadata.update#roster 修改文稿参与者
 materialTerms.remove 移除材料术语
 naming.edit#delete 删除命名预设
 notes.delete 删除片段笔记
-notes.editUnits#batch 批量写片段笔记
-notes.editUnits#batch/body 为层内文本添加笔记
-notes.editUnits#batch/bodies 批量添加层内文本笔记
-notes.editUnits#update 编辑层内文本笔记
 notes.editUnits#delete 删除层内文本笔记
 participants.save#edit 编辑人员
 participants.save#clearRoles 清空人员角色

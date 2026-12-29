@@ -134,12 +134,15 @@ it('rejects unsupported targets, language sets and sensitive assets without chan
   call(2, patch, edit);
   expect(state()).toBe(sensitive);
 });
-it('rolls back both edits and revision if the asset receipt fails', async () => {
+it('rolls back all edits and revisions if the asset receipt fails', async () => {
   const { f, assetId, base, edit, call, state } = await setup();
+  const material = roster(f);
   closeDesktopSession(f.sessionId);
   for (const [method, input] of [
     [link, base],
     [patch, edit],
+    [patch, { ...edit, patch: { displayName: 'Renamed', capturePeriod: { startTime: '09:30' } } }],
+    [patch, { ...edit, patch: { material } }],
   ] as const) {
     const initial = state();
     const { confirmation } = call(0, method, input);
@@ -148,7 +151,7 @@ it('rolls back both edits and revision if the asset receipt fails', async () => 
     const fault = vi.spyOn(JSON, 'stringify').mockImplementation((value) => {
       if (
         value?.asset?.id === assetId &&
-        value.asset.metadata_revision === base.assetExpectedRevision + 1
+        value.asset.metadata_revision > base.assetExpectedRevision
       ) {
         interrupted = true;
         throw Error('synthetic receipt fault');
@@ -205,4 +208,134 @@ it('rejects a changed file after preview without recording an attachment', async
   });
   expect(state()).toBe(initial);
   expect(call(0, link, base, '--verify').status).toBe('not-submitted');
+});
+function roster(f: ReturnType<typeof fixture>) {
+  const input = { operationId: 'speaker', name: 'Private name' };
+  const { id: personId } = f.call<{ id: string }>('speakers.create', input);
+  return {
+    people: [{ personId, roles: ['translator'] }],
+    genres: [],
+    keywords: [],
+    termRevisions: { translator: 0 },
+  };
+}
+it('edits a shared file and its roster without exposing private fields across desktop reopens', async () => {
+  const { f, assetId, projectId, edit, run, call, state } = await setup();
+  const material = roster(f);
+  for (const scope of [f.a.scope, f.b.scope]) {
+    f.call('assets.link', {
+      assetId,
+      operationId: scope,
+      target: { kind: 'manuscript', id: scope.slice(11) },
+      assetExpectedRevision: getProjectAsset(f.db, assetId).asset.metadata_revision,
+    });
+  }
+  const assetExpectedRevision = getProjectAsset(f.db, assetId).asset.metadata_revision;
+  closeDesktopSession(f.sessionId);
+  const { inputSchema, outputSchema } = run(0, 'schema', 'cli.assetLanguages').capability;
+  const ajv = new Ajv(),
+    input = ajv.compile(inputSchema),
+    output = ajv.compile(outputSchema);
+  function write(request: object) {
+    const initial = state();
+    expect(input({ assetId, projectId, ...request })).toBe(true);
+    const preview = call(0, patch, request);
+    expect(output(preview)).toBe(true);
+    expect(preview).toMatchObject({ changed: true, linkCount: 2 });
+    expect(JSON.stringify(preview)).not.toMatch(/Private name|Private description/);
+    expect(JSON.stringify(preview)).not.toContain(material.people[0]!.personId);
+    expect(state()).toBe(initial);
+    const result = call(0, patch, request, '--confirm', preview.confirmation);
+    expect(result).toMatchObject({ status: 'committed', assetId });
+    const saved = state();
+    expect(call(0, patch, request, '--verify')).toEqual(result);
+    expect(call(0, patch, request, '--confirm', preview.confirmation)).toEqual(result);
+    expect(state()).toBe(saved);
+    f.reopen();
+    try {
+      return getProjectAsset(f.db, assetId);
+    } finally {
+      closeDesktopSession(f.sessionId);
+    }
+  }
+  const shared = {
+    displayName: 'Shared.PNG',
+    description: 'Private description',
+    capturePeriod: { startTime: '09:30' },
+  };
+  const prior = { ...edit, assetExpectedRevision, operationId: 'members', patch: { material } };
+  const invalid = { ...material, termRevisions: { translator: '0' } };
+  expect(input({ ...prior, assetId, projectId, patch: { material: invalid } })).toBe(false);
+  const { confirmation } = call(0, patch, prior);
+  const first = write({ ...prior, operationId: 'basic', patch: shared });
+  expect(first.asset.display_name).toBe('Shared.png');
+  expect(first.asset.description).toBe(shared.description);
+  expect(first.capture?.capturePeriod?.start.time).toBe('09:30');
+  expect(first.links).toHaveLength(2);
+  call(2, patch, prior, '--confirm', confirmation);
+  const next = { ...prior, assetExpectedRevision: first.asset.metadata_revision };
+  const initial = state();
+  for (const value of [
+    { sharingAllowed: 1 },
+    { licenseText: 'ok' },
+    { accessText: 'ok' },
+    { coordinates: null },
+    { displayName: '/tmp/private' },
+    { description: '/tmp/private' },
+    { capturePeriod: { startTime: '25:00' } },
+    { material: { ...material, newPeople: [] } },
+    { material: { ...material, termRevisions: { translator: 1 } } },
+    { material: { ...material, people: [...material.people, ...material.people] } },
+    { material: { ...material, people: [{ personId: 'missing', roles: ['translator'] }] } },
+  ])
+    call(2, patch, { ...next, patch: value });
+  expect(state()).toBe(initial);
+  const second = write(next);
+  expect(second.relations?.people).toEqual(material.people);
+  expect(second.asset.sharing_allowed).toBe(first.asset.sharing_allowed);
+  expect(second.capture).toEqual(first.capture);
+  expect(second.links).toEqual(first.links);
+  const stored = run(0, 'assets.get', f.folder, '--asset', assetId).items[0];
+  expect(stored.relations.people).toEqual(material.people);
+});
+
+it('rejects withdrawn people before adding them to a roster', async () => {
+  const { f, edit, call, state } = await setup();
+  const material = roster(f);
+  f.call('speakers.patch', {
+    id: material.people[0]!.personId,
+    operationId: 'withdraw',
+    consentStatus: { expectedRevision: 0, value: 'withdrawn' },
+  });
+  closeDesktopSession(f.sessionId);
+  const initial = state();
+  call(2, patch, { ...edit, patch: { material } });
+  expect(state()).toBe(initial);
+});
+
+it('rejects restricted roster replacements and desktop receipts', async () => {
+  const { f, assetId, edit, call, state } = await setup();
+  const material = roster(f);
+  const request = { ...edit, patch: { material } };
+  f.call('assets.patch', {
+    ...edit,
+    assetId,
+    patch: { material: { ...material, newTerms: [], newPeople: [] } },
+  });
+  f.call('speakers.patch', {
+    id: material.people[0]!.personId,
+    operationId: 'protect',
+    accessRights: { expectedRevision: 0, value: 'restricted' },
+  });
+  const assetExpectedRevision = getProjectAsset(f.db, assetId).asset.metadata_revision;
+  closeDesktopSession(f.sessionId);
+  const initial = state();
+  expect(call(6, patch, request, '--verify').status).toBe('conflict');
+  call(2, patch, {
+    ...edit,
+    operationId: 'remove',
+    assetExpectedRevision,
+    patch: { material: { ...material, people: [] } },
+  });
+  expect(state()).toBe(initial);
 });

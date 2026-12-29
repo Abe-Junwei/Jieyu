@@ -1,5 +1,12 @@
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
+import {
+  sharedPatch,
+  rosterPatch,
+  assetMetadata,
+  assetMetadataPlan,
+  assetMetadataMatches,
+} from './standaloneAssetMetadata';
 import { desktopOperations } from './operationContract';
 import { publicIdentifier, publicFileName } from './formalText';
 import {
@@ -44,9 +51,16 @@ export const assetWrites = [
     schema: z.strictObject({
       ...base,
       assetExpectedGeneration: revision,
-      patch: z.strictObject({ languages }),
+      patch: z.union([z.strictObject({ languages }), sharedPatch, rosterPatch]),
     }),
-    preview: { ...preview, before: languages, after: languages, changed: z.boolean() },
+    preview: {
+      ...preview,
+      before: z.union([languages, assetMetadata]),
+      after: z.union([languages, assetMetadata]),
+      changed: z.boolean(),
+      descriptionChanged: z.boolean().optional(),
+      linkCount: revision.optional(),
+    },
     example: {
       assetId: 'asset',
       assetExpectedRevision: 0,
@@ -74,7 +88,16 @@ export function checkedAsset(method: (typeof assetWrites)[number]['command'], re
     } as const;
   }
   const { projectId, ...raw } = assetWrites[1].schema.parse(request);
-  return { method, kind: method, projectId, input: desktopOperations[method].check(raw) } as const;
+  const patch =
+    'material' in raw.patch
+      ? { material: { ...raw.patch.material, newPeople: [], newTerms: [] } }
+      : raw.patch;
+  return {
+    method,
+    kind: method,
+    projectId,
+    input: desktopOperations[method].check({ ...raw, patch }),
+  } as const;
 }
 type Action = ReturnType<typeof checkedAsset>;
 export function assetPreview(db: Db, action: Action, folder: string) {
@@ -106,6 +129,13 @@ export function assetPreview(db: Db, action: Action, folder: string) {
     return { assetId, revision, target: to };
   }
   if (asset.lifecycle_generation !== action.input.assetExpectedGeneration) throw Error();
+  if (!action.input.patch.languages)
+    return {
+      assetId,
+      revision,
+      linkCount: current.links.length,
+      ...assetMetadataPlan(db, current, action.input.patch),
+    };
   const before = languages.parse(current.languages),
     after = languages.parse(action.input.patch.languages);
   const changed = planAssetLanguages(db, assetId, after);
@@ -127,7 +157,7 @@ export function saveAsset(db: Db, action: Action, folder: string) {
     ? linkProjectAsset(db, null, folder, action.input)
     : patchProjectAsset(db, null, folder, action.input);
 }
-export function assetIdentity(action: Action, result: unknown) {
+export function assetIdentity(db: Db, action: Action, result: unknown) {
   const row = result as AssetSnapshot | null;
   const { assetId } = action.input;
   if (row?.asset?.id !== assetId) return;
@@ -136,8 +166,9 @@ export function assetIdentity(action: Action, result: unknown) {
     if (!row.links.some((l) => l.manuscript_id === to.id)) return;
   } else {
     const expected = action.input.patch.languages;
+    if (!expected)
+      return assetMetadataMatches(db, row, action.input.patch) ? { assetId } : undefined;
     if (
-      !expected ||
       row.languages?.length !== expected.length ||
       expected.some(
         (e) =>

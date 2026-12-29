@@ -77,6 +77,12 @@ export const assetSchemas = {
   },
   'assets.reminders': {
     input: z.strictObject({}),
-    item: z.strictObject({ id, retainUntil: z.string(), reminderShownAt: z.string().nullable() }),
+    item: z.strictObject({
+      id,
+      retainUntil: z.string(),
+      reminderShownAt: z.string().nullable(),
+      revision: z.int().nonnegative(),
+      generation: z.int().nonnegative(),
+    }),
   },
 };

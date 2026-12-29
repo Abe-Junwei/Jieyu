@@ -10,7 +10,9 @@ export function editSummary(spec: EditWrite, dict: typeof desktopCliEn) {
     domain: spec.command.split('.')[0],
     command: spec.command,
     branch:
-      spec.command === 'units.setManySkipProcessing' || spec.command === 'units.setCertainty'
+      spec.command === 'notes.editUnits' ||
+      spec.command === 'units.setManySkipProcessing' ||
+      spec.command === 'units.setCertainty'
         ? 'batch'
         : 'single',
     revision: 1,
@@ -35,23 +37,25 @@ export function editDetail(spec: EditWrite, dict: typeof desktopCliEn) {
   };
   const scope = { ...base, layerId: id, manuscriptId: id };
   const identity =
-    'resultKey' in spec
-      ? { [spec.resultKey]: id }
-      : spec.command === 'units.language.mark' ||
-          spec.command === 'units.record.update' ||
-          spec.command === 'units.clearSourceRangeReview'
-        ? { unitId: id }
-        : spec.command === 'units.setSkipProcessing' ||
-            spec.command === 'units.setManySkipProcessing' ||
-            spec.command === 'units.setCertainty'
-          ? { unitIds: z.array(id).min(1) }
-          : spec.command === 'naming.edit'
-            ? { presetId: id }
-            : spec.command === 'layers.rename'
-              ? { layerId: id }
-              : spec.command === 'notes.create' || spec.command === 'notes.update'
-                ? { noteId: id }
-                : { pointId: id };
+    spec.command === 'notes.editUnits'
+      ? { noteIds: z.array(id).min(1) }
+      : 'resultKey' in spec
+        ? { [spec.resultKey]: id }
+        : spec.command === 'units.language.mark' ||
+            spec.command === 'units.record.update' ||
+            spec.command === 'units.clearSourceRangeReview'
+          ? { unitId: id }
+          : spec.command === 'units.setSkipProcessing' ||
+              spec.command === 'units.setManySkipProcessing' ||
+              spec.command === 'units.setCertainty'
+            ? { unitIds: z.array(id).min(1) }
+            : spec.command === 'naming.edit'
+              ? { presetId: id }
+              : spec.command === 'layers.rename'
+                ? { layerId: id }
+                : spec.command === 'notes.create' || spec.command === 'notes.update'
+                  ? { noteId: id }
+                  : { pointId: id };
   const timeMs = z.int().nonnegative();
   const preview =
     'preview' in spec
