@@ -11,7 +11,7 @@ import {
 
 type SqliteDatabase = InstanceType<typeof Database>;
 
-const CATEGORIES = [
+export const noteCategories = [
   'comment',
   'question',
   'todo',
@@ -21,7 +21,7 @@ const CATEGORIES = [
   'topic',
 ] as const;
 
-export type ContentNoteCategory = (typeof CATEGORIES)[number];
+export type ContentNoteCategory = (typeof noteCategories)[number];
 
 export type ContentNoteView = 'timeline' | 'waveform';
 
@@ -138,7 +138,7 @@ export function createContentNote(db: SqliteDatabase, input: ContentNoteWrite): 
       throw new Error('note id is duplicated');
     }
     const now = new Date().toISOString();
-    const place = resolveAnchor(db, input.anchor);
+    const place = resolveContentNoteAnchor(db, input.anchor);
     db.prepare(
       `INSERT INTO notes (
         id, anchor_kind, project_id, manuscript_id, layer_id, unit_id, unit_text_id,
@@ -520,7 +520,10 @@ export function analysisNoteBody(content: Record<string, string>): string {
   return first === undefined ? '' : (content[first] ?? '');
 }
 
-function resolveAnchor(db: SqliteDatabase, anchor: ContentNoteAnchor): Place {
+export function resolveContentNoteAnchor(
+  db: SqliteDatabase,
+  anchor: ContentNoteAnchor,
+): Place & { textLayerId?: string } {
   const projectId = savedProjectId(db);
   const empty: Place = {
     projectId,
@@ -562,6 +565,7 @@ function resolveAnchor(db: SqliteDatabase, anchor: ContentNoteAnchor): Place {
         manuscriptId: text.manuscriptId,
         unitId: text.unitId,
         unitTextId: anchor.unitTextId,
+        textLayerId: text.layerId,
       };
     }
     case 'token': {
@@ -635,16 +639,17 @@ function layerPlace(db: SqliteDatabase, layerId: string): { manuscriptId: string
 function textPlace(
   db: SqliteDatabase,
   unitTextId: string,
-): { unitId: string; role: string; manuscriptId: string } {
+): { unitId: string; layerId: string; role: string; manuscriptId: string } {
   const row = db
     .prepare(
-      `SELECT unit_texts.unit_id AS unitId, unit_texts.role AS role, layers.manuscript_id AS manuscriptId
+      `SELECT unit_texts.unit_id AS unitId, unit_texts.layer_id AS layerId, unit_texts.role AS role, layers.manuscript_id AS manuscriptId
        FROM unit_texts
        JOIN units ON units.id = unit_texts.unit_id
        JOIN layers ON layers.id = units.layer_id
        WHERE unit_texts.id = ?`,
     )
-    .get(unitTextId) as { unitId: string; role: string; manuscriptId: string } | undefined;
+    .get(unitTextId) as
+    { unitId: string; layerId: string; role: string; manuscriptId: string } | undefined;
   if (row === undefined) throw new Error('note target is missing');
   return row;
 }
@@ -812,7 +817,7 @@ function contentJson(content: Record<string, string>): string {
 
 function categoryOf(value: string | null | undefined): ContentNoteCategory | null {
   if (value === undefined || value === null) return null;
-  const found = CATEGORIES.find((item) => item === value);
+  const found = noteCategories.find((item) => item === value);
   if (found === undefined) throw new Error('note category is invalid');
   return found;
 }

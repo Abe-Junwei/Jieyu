@@ -34,14 +34,25 @@ function approve(folder: string) {
   expect(preview.code).toBe('P001');
   return (basis: string) => basis === preview.basis;
 }
-it('requires an explicit single creation contract, an id and matching approval', () => {
+it('requires explicit independent write contracts, an id and matching approval', () => {
   const folder = setup(),
     before = files(folder);
   expect(
     Object.entries(desktopOperations)
       .filter(([, s]) => s.standaloneWrite)
-      .map(([k]) => k),
-  ).toEqual(['participants.save', 'speakers.create']);
+      .map(([k]) => k)
+      .sort(),
+  ).toEqual([
+    'layers.rename',
+    'naming.edit',
+    'notes.create',
+    'notes.update',
+    'participants.save',
+    'points.create',
+    'points.move',
+    'points.updateLabel',
+    'speakers.create',
+  ]);
   for (const invalid of [
     { operationId: 'A\ud800' },
     { name: '\udfff' },

@@ -193,15 +193,32 @@ export function listPoints(db: SqliteDatabase, query: PointQuery): Point[] {
   return rows.map(mapPoint);
 }
 
+export function checkPointSlot(
+  db: SqliteDatabase,
+  layerId: string,
+  timeMs: number,
+  exceptId?: string,
+) {
+  rejectPendingLayerEdit(db, layerId);
+  const layer = readPointLayer(db, layerId);
+  assertTimeOnLayer(layer, timeMs);
+  if (occupied(db, layerId, timeMs, exceptId)) throw new Error('point time is taken');
+  return layer.manuscriptId;
+}
+
+export function checkPointLabel(db: SqliteDatabase, id: string) {
+  const before = readPointRow(db, id);
+  if (!before) throw new Error('point is missing');
+  readPointLayer(db, before.layer_id);
+  return mapPoint(before);
+}
+
 export function createPoint(db: SqliteDatabase, input: PointCreate): Point {
   assertWholeMs(input.timeMs, 'timeMs');
   const label = input.label ?? '';
   if (typeof label !== 'string') throw new Error('point label must be text');
   const write = db.transaction(() => {
-    rejectPendingLayerEdit(db, input.layerId);
-    const layer = readPointLayer(db, input.layerId);
-    assertTimeOnLayer(layer, input.timeMs);
-    if (occupied(db, input.layerId, input.timeMs)) throw new Error('point time is taken');
+    checkPointSlot(db, input.layerId, input.timeMs);
     const id = input.id ?? randomUUID();
     if (input.id !== undefined && readPointRow(db, id) !== undefined) {
       throw new Error('point id is taken');
@@ -228,14 +245,8 @@ export function createPoint(db: SqliteDatabase, input: PointCreate): Point {
 export function updatePointLabel(db: SqliteDatabase, input: PointLabelUpdate): Point {
   if (typeof input.label !== 'string') throw new Error('point label must be text');
   const write = db.transaction(() => {
-    const before = readPointRow(db, input.id);
-    if (!before) throw new Error('point is missing');
-    readPointLayer(db, before.layer_id);
-    if (before.label === input.label) {
-      const same = getPoint(db, input.id);
-      if (!same) throw new Error('point is missing');
-      return same;
-    }
+    const before = checkPointLabel(db, input.id);
+    if (before.label === input.label) return before;
     const now = new Date().toISOString();
     db.prepare('UPDATE points SET label = ?, updated_at = ? WHERE id = ?').run(
       input.label,
@@ -254,16 +265,11 @@ export function movePoint(db: SqliteDatabase, input: PointMove): Point {
   const write = db.transaction(() => {
     const before = readPointRow(db, input.id);
     if (!before) throw new Error('point is missing');
-    rejectPendingLayerEdit(db, before.layer_id);
-    const layer = readPointLayer(db, before.layer_id);
-    assertTimeOnLayer(layer, input.timeMs);
+    checkPointSlot(db, before.layer_id, input.timeMs, input.id);
     if (before.time_ms === input.timeMs) {
       const same = getPoint(db, input.id);
       if (!same) throw new Error('point is missing');
       return same;
-    }
-    if (occupied(db, before.layer_id, input.timeMs, input.id)) {
-      throw new Error('point time is taken');
     }
     const now = new Date().toISOString();
     db.prepare('UPDATE points SET time_ms = ?, updated_at = ? WHERE id = ?').run(

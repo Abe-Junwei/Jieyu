@@ -143,7 +143,9 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.fieldReferences',
       'cli.fieldwork',
       'cli.filterSegments',
+      'cli.frameEdges',
       'cli.inspect',
+      'cli.laneLocks',
       'cli.language',
       'cli.languageRemoval',
       'cli.languageUses',
@@ -151,20 +153,28 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.layerLanguages',
       'cli.layerLinks',
       'cli.layerMetadata',
+      'cli.layerRename',
       'cli.layers',
       'cli.manuscriptMetadata',
       'cli.manuscriptPreview',
       'cli.manuscripts',
       'cli.materialOptions',
       'cli.media',
+      'cli.namingEdit',
       'cli.namingPresets',
       'cli.namingPreview',
+      'cli.noteCreate',
+      'cli.noteUpdate',
       'cli.notes',
       'cli.orthographies',
       'cli.participant',
       'cli.participantCreate',
       'cli.participants',
+      'cli.pointCreate',
+      'cli.pointLabel',
+      'cli.pointMove',
       'cli.points',
+      'cli.previewConversion',
       'cli.project',
       'cli.projectMetadata',
       'cli.projectOverview',
@@ -174,6 +184,7 @@ it('discovers only public commands without a project, localized text stays off t
       'cli.recordingTargets',
       'cli.recordings',
       'cli.recycle',
+      'cli.sourceAlignment',
       'cli.speakerCreate',
       'cli.speakers',
       'cli.unitLanguage',
@@ -323,6 +334,57 @@ it('verifies a lost full participant response from another process without discl
           .prepare('SELECT role FROM project_roles WHERE person_id=?')
           .all(receipt.participantId),
       ).toEqual([{ role: 'researcher' }]);
+    } finally {
+      reopened.close();
+    }
+  });
+}, 60000);
+
+it('reopens a committed point after losing stdout and never inserts the marker twice', async () => {
+  await withCli((root, invoke) => {
+    const dir = join(root, 'events');
+    const project = openConfiguredFixture(dir);
+    const { id: projectId } = project.db.prepare('SELECT id FROM project').get() as { id: string };
+    writeFileSync(join(dir, 'a.wav'), '');
+    const { id: mediaId } = project.media.create({ relpath: 'a.wav', sha256: 'aa', duration: 3 });
+    const { id: manuscriptId } = project.manuscripts.create({ title: { und: 'Timing' }, mediaId });
+    const { id: layerId } = project.layers.create({
+      manuscriptId,
+      key: 'pt',
+      name: { und: 'Event' },
+      tierType: 'time-aligned',
+      contentType: 'point',
+    });
+    project.close();
+    const input = join(root, 'point.json');
+    const operationId = crypto.randomUUID();
+    writeFileSync(
+      input,
+      JSON.stringify({ operationId, projectId, layerId, timeMs: 350, label: 'clap' }),
+    );
+    const args = ['points.create', dir, '--input', input, '--json'];
+    const run = (...extra: string[]) => {
+      const child = invoke([...args, ...extra]);
+      expect(child.status, child.stdout).toBe(0);
+      return JSON.parse(child.stdout);
+    };
+    const commit = ['--confirm', run().confirmation];
+    const killed = invoke(['test-crash', ...args, ...commit]);
+    expect(killed.stdout).toBe('');
+    expect(killed.status).not.toBe(0);
+    const receipt = run('--verify');
+    expect(receipt.status).toBe('committed');
+    expect(run(...commit)).toEqual(receipt);
+    const reopened = openConfiguredFixture(dir);
+    try {
+      expect(reopened.db.prepare('SELECT id,layer_id,time_ms,label FROM points').all()).toEqual([
+        { id: receipt.pointId, layer_id: layerId, time_ms: 350, label: 'clap' },
+      ]);
+      expect(
+        reopened.db
+          .prepare('SELECT kind,manuscript_id FROM edit_receipts WHERE operation_id=?')
+          .all(operationId),
+      ).toEqual([{ kind: 'pointCreate', manuscript_id: manuscriptId }]);
     } finally {
       reopened.close();
     }

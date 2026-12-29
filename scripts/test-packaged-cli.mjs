@@ -77,7 +77,9 @@ function discovery() {
     'cli.fieldReferences': 'customFields',
     'cli.fieldwork': 'fieldwork',
     'cli.filterSegments': 'workspace',
+    'cli.frameEdges': 'units',
     'cli.inspect': 'project',
+    'cli.laneLocks': 'layers',
     'cli.language': 'catalog',
     'cli.languageRemoval': 'metadata',
     'cli.languageUses': 'metadata',
@@ -85,20 +87,28 @@ function discovery() {
     'cli.layerLanguages': 'layers',
     'cli.layerLinks': 'layers',
     'cli.layerMetadata': 'layers',
+    'cli.layerRename': 'layers',
     'cli.layers': 'layers',
     'cli.manuscriptMetadata': 'manuscripts',
     'cli.manuscriptPreview': 'naming',
     'cli.manuscripts': 'manuscripts',
     'cli.materialOptions': 'material',
     'cli.media': 'media',
+    'cli.namingEdit': 'naming',
     'cli.namingPresets': 'naming',
     'cli.namingPreview': 'naming',
+    'cli.noteCreate': 'notes',
+    'cli.noteUpdate': 'notes',
     'cli.notes': 'notes',
     'cli.orthographies': 'orthographies',
     'cli.participant': 'participants',
     'cli.participantCreate': 'participants',
     'cli.participants': 'participants',
+    'cli.pointCreate': 'points',
+    'cli.pointLabel': 'points',
+    'cli.pointMove': 'points',
     'cli.points': 'points',
+    'cli.previewConversion': 'layers',
     'cli.project': 'project',
     'cli.projectMetadata': 'project',
     'cli.projectOverview': 'project',
@@ -108,6 +118,7 @@ function discovery() {
     'cli.recordingTargets': 'recordings',
     'cli.recordings': 'recordings',
     'cli.recycle': 'center',
+    'cli.sourceAlignment': 'manuscripts',
     'cli.speakerCreate': 'speakers',
     'cli.speakers': 'speakers',
     'cli.unitLanguage': 'units',
@@ -126,13 +137,25 @@ function discovery() {
     const detail = run(0, 'schema', id);
     assert.equal(detail.command, 'schema');
     assert.equal(detail.capability.id, id);
-    assert.equal(detail.capability.inputSchema.type, 'object');
+    if (id === 'cli.namingEdit' || id === 'cli.noteUpdate')
+      assert.equal(
+        detail.capability.inputSchema.oneOf?.length ?? detail.capability.inputSchema.anyOf?.length,
+        2,
+      );
+    else assert.equal(detail.capability.inputSchema.type, 'object');
     if (id === 'cli.speakerCreate') {
       assert.equal(detail.capability.command, 'speakers.create');
       assert.equal(detail.capability.projectWrite, true);
       assert.equal(detail.capability.preview, 'default');
       assert.equal(detail.capability.authorization, 'explicitConfirmation');
       assert.equal(detail.capability.receipt, 'speakerCreate');
+      assert.ok(detail.capability.outputSchema.anyOf.length);
+    } else if (detail.capability.projectWrite === true && id !== 'cli.participantCreate') {
+      assert.equal(detail.capability.preview, 'default');
+      assert.equal(
+        detail.capability.receipt,
+        { 'cli.namingEdit': 'naming.edit', 'cli.layerRename': 'layers.rename' }[id] ?? id.slice(4),
+      );
       assert.ok(detail.capability.outputSchema.anyOf.length);
     } else if (id === 'cli.participantCreate') {
       assert.equal(detail.capability.receipt, 'participantSave');
@@ -195,6 +218,8 @@ try {
   assert.deepEqual(documents.map((m) => m.title.und).sort(), ['Clip', 'Take']);
   const scope = [...identity, '--manuscript', documents.find((m) => m.title.und === 'Clip').id];
   assert.equal(run(0, 'creation.catalog', '--query', 'eng').items[0].iso6393, 'eng');
+  assert.deepEqual(run(0, 'manuscripts.readSourceAlignment', project, ...scope).items, []);
+  assert.deepEqual(run(0, 'layers.listLaneLocks', project, ...scope).items, []);
   const segments = run(0, 'workspace.filterSegments', project, ...scope);
   assert.ok(segments.total > 0);
   const misses = run(
@@ -323,6 +348,30 @@ try {
     const units = run(0, 'units.list', project, ...target).items;
     const one = units.find((unit) => unit.text === 'one');
     if (one) {
+      const frame = run(
+        0,
+        'units.previewFrameEdges',
+        project,
+        ...scope,
+        '--unit',
+        one.id,
+        '--time-ms',
+        '500',
+      );
+      assert.equal(typeof frame.items[0].end, 'boolean');
+      assert.equal(
+        run(
+          2,
+          'layers.previewConversion',
+          project,
+          ...target,
+          '--name',
+          'Test',
+          '--targets',
+          JSON.stringify([{ languageId: lang, targetId: 'missing' }]),
+        ).error,
+        'invalidScope',
+      );
       assert.equal(
         run(0, 'layers.listLanguageMembers', project, ...target).items[0].languageId,
         lang,
@@ -390,6 +439,76 @@ try {
   } finally {
     rmSync(lock, { recursive: true });
   }
+  assert.equal(hash(), before);
+  // Exercise independent writes only on a disposable, closed copy.
+  const copy = join(root, 'point-copy');
+  mkdirSync(copy);
+  copyFileSync(join(project, 'project.sqlite'), join(copy, 'project.sqlite'));
+  const request = join(root, 'point.json');
+  const writeEdit = (command, fields) => {
+    const args = [command, copy, '--input', request];
+    writeFileSync(
+      request,
+      JSON.stringify({
+        projectId: first.source.projectId,
+        operationId: command.replace('.', '-') + (fields.action ?? ''),
+        ...fields,
+      }),
+    );
+    const preview = run(0, ...args);
+    assert.equal(preview.status, 'preview');
+    const committed = run(0, ...args, '--confirm', preview.confirmation);
+    assert.equal(committed.status, 'committed');
+    assert.deepEqual(run(0, ...args, '--verify'), committed);
+    return committed.pointId ?? committed.noteId ?? committed.presetId ?? committed.layerId;
+  };
+  const id = writeEdit('points.create', {
+    layerId: markers.items[0].layerId,
+    timeMs: 610,
+    label: 'test',
+  });
+  assert.equal(writeEdit('points.move', { id, timeMs: 620 }), id);
+  assert.equal(writeEdit('points.updateLabel', { id, label: '/ŋ/' }), id);
+  const saved = run(0, 'points.list', copy, ...take).items.find((p) => p.id === id);
+  assert.equal(saved.label, '/ŋ/');
+  assert.equal(saved.timeMs, 620);
+  const noteId = writeEdit('notes.create', {
+    anchor: { kind: 'unit', unitId },
+    content: { und: 'test' },
+  });
+  assert.equal(writeEdit('notes.update', { id: noteId, content: { und: 'updated' } }), noteId);
+  assert.equal(
+    run(0, 'notes.list', copy, ...note).items.find((n) => n.id === noteId).content.und,
+    'updated',
+  );
+  const presetId = writeEdit('naming.edit', {
+    action: 'create',
+    name: 'Test',
+    prefix: 'cli',
+    nextNumber: 3,
+  });
+  assert.equal(
+    writeEdit('naming.edit', {
+      action: 'update',
+      id: presetId,
+      expectedRevision: 1,
+      name: 'Test2',
+      prefix: 'cli',
+    }),
+    presetId,
+  );
+  assert.equal(
+    run(0, 'naming.list', copy, ...identity).items.find((p) => p.id === presetId).name,
+    'Test2',
+  );
+  assert.equal(
+    writeEdit('layers.rename', { id: hostLayerId, name: { und: 'New name' } }),
+    hostLayerId,
+  );
+  assert.equal(
+    run(0, 'layers.list', copy, ...take).items.find((l) => l.id === hostLayerId).name.und,
+    'New name',
+  );
   assert.equal(hash(), before);
 } finally {
   rmSync(root, { recursive: true, force: true });

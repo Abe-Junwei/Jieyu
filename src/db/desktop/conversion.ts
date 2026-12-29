@@ -110,7 +110,7 @@ export function conversionOptions(db: Db, id: string): ConversionOptions {
   };
 }
 
-function evaluate(db: Db, input: ConversionInput, detailPage: number) {
+function evaluate(db: Db, input: ConversionInput, detailPage?: number) {
   const plan = conversionPlan(db, input, detailPage);
   const definitions = listDefinitions(db).filter((d) => d.targetType === 'layer' && d.required);
   const invalidFields = definitions
@@ -152,13 +152,19 @@ function evaluate(db: Db, input: ConversionInput, detailPage: number) {
 export function previewConversion(
   db: Db,
   input: ConversionInput,
-  requested: number,
+  requested: number | 'all',
   locateBlocked = false,
 ): ConversionPreview {
-  const { plan, ...summary } = evaluate(db, input, requested);
+  // CLI validates every row before exposing any counts, then paginates once.
+  const all = requested === 'all';
+  const { plan, ...summary } = evaluate(db, input, all ? undefined : requested);
   const { hostLayerId, compatibility, hits, unmatched, rows } = plan;
   const index = rows.findIndex((row) => row.blocked !== undefined);
-  const page = locateBlocked && index >= 0 ? Math.floor(index / conversionPageSize) : requested;
+  const page = all
+    ? 0
+    : locateBlocked && index >= 0
+      ? Math.floor(index / conversionPageSize)
+      : requested;
   return {
     ...summary,
     directions: plan.directions.map(({ languageId, sourceId, targetId, bridgeId }) => ({
@@ -174,9 +180,9 @@ export function previewConversion(
     hits,
     unmatched,
     total: rows.length,
-    rows: rows
-      .slice(page * conversionPageSize, (page + 1) * conversionPageSize)
-      .map(({ ranges: _ranges, ...row }) => row),
+    rows: (all ? rows : rows.slice(page * conversionPageSize, (page + 1) * conversionPageSize)).map(
+      ({ ranges: _ranges, ...row }) => row,
+    ),
   };
 }
 

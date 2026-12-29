@@ -1,3 +1,4 @@
+import type { EditWrite } from '../../db/desktop/standaloneEdits';
 import { publicLabel } from '../../db/desktop/formalText';
 import {
   participantRequest,
@@ -10,6 +11,7 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import {
   callStandaloneSpeaker,
+  callStandaloneEdit,
   callStandaloneParticipant,
   SpeakerApprovalError,
   SpeakerRequestError,
@@ -138,12 +140,14 @@ function sign(method: string, secret: Buffer, basis: string, issued: number) {
       .digest('hex')
   );
 }
-export function speakerCommand(argv: string[], profile: string) {
+export function speakerCommand(argv: string[], profile: string, edit?: EditWrite) {
   const participant = argv[0] === participantCommand;
-  const method = participant ? participantCommand : 'speakers.create';
-  const recoveryHint = participant
-    ? 'jieyu schema cli.participantCreate --json'
-    : 'jieyu schema cli.speakerCreate --json';
+  const method = edit ? edit.command : participant ? participantCommand : 'speakers.create';
+  const recoveryHint = edit
+    ? `jieyu schema ${edit.id} --json`
+    : participant
+      ? 'jieyu schema cli.participantCreate --json'
+      : 'jieyu schema cli.speakerCreate --json';
   function reply(exitCode: number, result: object) {
     return {
       exitCode,
@@ -181,13 +185,15 @@ export function speakerCommand(argv: string[], profile: string) {
       throw Error();
     const info = lstatSync(values.input);
     if (!info.isFile() || info.size > 65536) throw Error();
-    const schema = participant
-      ? values.verify
-        ? participantReceiptRequest
-        : participantRequest
-      : values.verify
-        ? speakerReceiptRequest
-        : payload;
+    const schema = edit
+      ? edit.schema
+      : participant
+        ? values.verify
+          ? participantReceiptRequest
+          : participantRequest
+        : values.verify
+          ? speakerReceiptRequest
+          : payload;
     const request = schema.parse(
       JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(values.input))),
     );
@@ -212,20 +218,24 @@ export function speakerCommand(argv: string[], profile: string) {
         return false;
       }
     };
-    const result =
-      'fields' in request
+    const result = edit
+      ? callStandaloneEdit(folder, edit.command, request, mode, authorize)
+      : 'fields' in request
         ? callStandaloneParticipant(folder, request, mode, authorize)
-        : callStandaloneSpeaker(
-            folder,
-            {
-              operationId: request.operationId,
-              name: request.name,
-              ...(request.code !== undefined ? { code: request.code } : {}),
-            },
-            mode,
-            authorize,
-          );
-    if (participant && result.status === 'committed')
+        : 'name' in request && typeof request.name === 'string'
+          ? callStandaloneSpeaker(
+              folder,
+              {
+                operationId: request.operationId,
+                name: request.name,
+                ...('code' in request && request.code !== undefined ? { code: request.code } : {}),
+              },
+              mode,
+              authorize,
+            )
+          : undefined;
+    if (!result) throw new SpeakerRequestError();
+    if (participant && result.status === 'committed' && 'speakerId' in result)
       return reply(0, {
         status: result.status,
         projectId: result.projectId,

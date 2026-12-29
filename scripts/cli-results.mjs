@@ -2,6 +2,10 @@
 // Method#branch is a history witness. A trailing /variant separates additional UI outcomes.
 export const outcomes = `
 P3
+layers.previewConversion 预览转换差异
+manuscripts.readSourceAlignment 查看原始材料对齐进度
+units.previewFrameEdges 预览视频帧边界
+layers.listLaneLocks 查看轨道锁定
 assets.catalog 浏览和按类型筛选资料目录
 assets.get 查看资料详情
 assets.manuscriptAttachments 列文稿附件
@@ -46,6 +50,14 @@ units.language.get 读取片段文本语言
 units.list 按文稿层列片段
 units.record.get 读取片段记录
 P2
+layers.rename 重命名层
+naming.edit#update 编辑命名预设
+naming.edit#create 创建命名预设
+notes.update 编辑片段笔记
+notes.create 新建片段笔记
+points.updateLabel 修改标记标签
+points.move 移动标记点
+points.create 新建标记点
 participants.save#create 新增普通目录人员（含档案、角色、语言及自定义值）
 P4
 assets.delete 将资料移入回收站
@@ -76,11 +88,8 @@ layers.convert 转换正字法
 layers.create 创建层
 layers.delete#soft 回收层
 layers.delete#migrate 迁移内容并移除层
-layers.listLaneLocks 查看轨道锁定
 layers.metadata.update 编辑层元数据
 layers.place 调整同级层顺序
-layers.previewConversion 预览转换差异
-layers.rename 重命名层
 layers.replaceLaneLocks 设置轨道锁定
 layers.setHosts 设置层依附
 manuscripts.beginSourceAlignment 开始原始材料对齐
@@ -91,28 +100,20 @@ manuscripts.delete 回收文稿
 manuscripts.metadata.update#title 编辑文稿标题和描述
 manuscripts.metadata.update#title/membership 设置文稿对象语言与工作语言
 manuscripts.metadata.update#roster 修改文稿参与者
-manuscripts.readSourceAlignment 查看原始材料对齐进度
 materialTerms.remove 移除材料术语
-naming.edit#create 创建命名预设
-naming.edit#update 编辑命名预设
 naming.edit#delete 删除命名预设
-notes.create 新建片段笔记
 notes.delete 删除片段笔记
 notes.editUnits#batch 批量写片段笔记
 notes.editUnits#batch/body 为层内文本添加笔记
 notes.editUnits#batch/bodies 批量添加层内文本笔记
 notes.editUnits#update 编辑层内文本笔记
 notes.editUnits#delete 删除层内文本笔记
-notes.update 编辑片段笔记
 orthographies.create 新建正字法
 orthographies.update 编辑正字法
 participants.save#edit 编辑人员
 participants.save#clearRoles 清空人员角色
 participants.save#delete 删除人员
-points.create 新建标记点
 points.delete 删除标记点
-points.move 移动标记点
-points.updateLabel 修改标记标签
 project.metadata.update#membership 编辑项目语言成员
 project.metadata.update#detach 解除项目语言绑定
 project.metadata.update#membership/general 编辑项目基本信息
@@ -143,7 +144,6 @@ units.merge/untimed 合并无时间段落
 units.moveEdge 调整单侧边缘
 units.moveSharedBoundary 移动共享边界
 units.moveUnit 整体移动片段
-units.previewFrameEdges 预览视频帧边界
 units.putTextDraft 保存文本草稿
 units.putTimeDraft 保存时间草稿
 units.readTextDraft 恢复文本草稿

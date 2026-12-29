@@ -1,3 +1,5 @@
+import { workspaceSchemas } from './workspaceSchemas';
+import { conversionSchema } from './conversionCommand';
 import { namingSchemas } from './namingSchemas';
 import { overviewSchemas } from './overviewSchemas';
 import { materialSchemas } from './materialSchemas';
@@ -15,6 +17,8 @@ import type { ReadQuery } from '../../db/desktop/operationContract';
 import { segmentSchema } from './segmentSchema';
 export const filteredSchemas = {
   'workspace.filterSegments': segmentSchema,
+  ...workspaceSchemas,
+  'layers.previewConversion': conversionSchema,
   ...recordingSchemas,
   ...mediaSchemas,
   ...noteSchemas,
@@ -30,6 +34,15 @@ export const filteredSchemas = {
 };
 export const samples: Record<keyof typeof filteredSchemas, Record<string, string>> = {
   'workspace.filterSegments': { manuscriptId: 'm', notes: 'present' },
+  'layers.listLaneLocks': { manuscriptId: 'm' },
+  'manuscripts.readSourceAlignment': { manuscriptId: 'm' },
+  'units.previewFrameEdges': { manuscriptId: 'm', unitId: 'u', timeMs: '500' },
+  'layers.previewConversion': {
+    manuscriptId: 'm',
+    layerId: 'l',
+    name: 'Converted',
+    targets: '[{"languageId":"lang","targetId":"o"}]',
+  },
   'notes.list': { manuscriptId: 'm', layerId: 'l', unitId: 'u', kind: 'unit' },
   'points.list': { manuscriptId: 'm' },
   'media.list': {},

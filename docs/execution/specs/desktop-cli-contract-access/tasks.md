@@ -52,9 +52,7 @@ source_of_truth: desktop-cli-contract-access-spec
 
 ### 存量补齐
 
-- [x] 第一批 [建库语言候选和文稿片段筛选](design.md#存量补齐第一批)。核对发现、Schema、目录分页、已保存范围、越权、占锁、路径命中、重开结果与库字节。Windows 安装命令已通过。
-- [x] 第二批 [完整普通人员新增及五项设备查询](design.md#存量补齐第二批)。核对预演、授权、响应中断与回执、重开读回、跨项目范围、占锁及私密字段。高风险分支保持独立。
-- [x] 2026-12-28 本地复验 7 项修复。三条清单命令拒绝登记目录重定向，回收清单排除三类敏感资料与同源别名。片段筛选不匹配路径，零命中仍返回范围总数，按人筛选的父子片段在两页均折算为一次。
-- [x] 人员持久化独立复审通过。macOS ARM64 本地应用包中，CLI 确认新增后，正式详情仅返回可公开字段，桌面进程重启后读回电话、研究者角色及含全角和补充字符 ID 的七项语言选项。[旧回执回归](../../../../src/desktop/cli/participantReceipt.test.ts)覆盖原请求核实、载荷冲突和拒绝再次写入。独立复验另用 fdb2f10b7 旧写者写入，重开 SQLite 后核实两种创建回执，库字节不变。
-- [x] 在 Windows x64 安装包和 macOS ARM64 本地应用包中，GUI 保存合成的 XYZ、LocationIQ、Nominatim 配置，每次通过新 CLI 进程读取服务类型。临时配置不覆盖已保存结果，不可读文件保持原样。macOS 验收在临时主目录中创建独立登录钥匙串。
-- [x] [Windows 原生安装验收](https://github.com/Abe-Junwei/Jieyu/actions/runs/52288385294/job/161705683970)（5d1ad527a）通过 36 个文件的 165 项实库测试。NSIS 安装后执行六批查询回归及两批补齐命令，GUI 重启后读回人员资料与语言选项。默认安装、静默选装、交互选装及重装均通过，升级保持一个 PATH 条目，卸载恢复原值。
+- [x] 前两批补齐、七项修复与持久化复审见 [24c948e49 的验收记录](https://github.com/Abe-Junwei/Jieyu/blob/24c948e49/docs/execution/specs/desktop-cli-contract-access/tasks.md#存量补齐)。[Windows 原生安装](https://github.com/Abe-Junwei/Jieyu/actions/runs/52288385294/job/161705683970)通过。
+- [x] [第三批](design.md#存量补齐第三批) 核对四项查询的范围、分页、拒绝路径、桌面结果与只读性。
+- [x] [第四批](design.md#存量补齐第四批) 核对八项独立写的预演、确认、回执、故障回滚与桌面会话重开。独立审查通过。macOS ARM64 应用包完成八项写入的跨进程核实与查询读回，转换预览的正例由实库测试覆盖。
+- [ ] 第三、四批 Windows 原生安装包复验。前两批安装结果单列。

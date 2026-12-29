@@ -1,3 +1,11 @@
+import {
+  checkedEdit,
+  editIdentity,
+  editPreview,
+  saveEdit,
+  type EditAction,
+  type EditWrite,
+} from './standaloneEdits';
 import { publicLabel } from './formalText';
 import {
   checkedParticipant,
@@ -106,29 +114,76 @@ export function callStandaloneParticipant(
   return standalone(path, { kind: 'participantSave', input }, mode, authorize);
 }
 
-function standalone(
+export function callStandaloneEdit(
   path: string,
-  action: ReturnType<typeof checked> | { kind: 'participantSave'; input: ParticipantRequest },
+  method: EditWrite['command'],
+  request: unknown,
   mode: Mode,
   authorize?: (basis: string) => boolean,
-): Result {
+) {
+  let action;
+  try {
+    action = checkedEdit(method, request);
+  } catch {
+    throw new SpeakerRequestError();
+  }
+  return standalone(path, action, mode, authorize);
+}
+
+type PersonAction =
+  ReturnType<typeof checked> | { kind: 'participantSave'; input: ParticipantRequest };
+type EditResult =
+  | ({ status: 'preview'; projectId: string; basis: string } & ReturnType<typeof editPreview>)
+  | ({ status: 'committed'; projectId: string } & NonNullable<ReturnType<typeof editIdentity>>)
+  | { status: 'not-submitted' | 'conflict'; projectId: string };
+function standalone(
+  path: string,
+  action: PersonAction,
+  mode: Mode,
+  authorize?: (basis: string) => boolean,
+): Result;
+function standalone(
+  path: string,
+  action: EditAction,
+  mode: Mode,
+  authorize?: (basis: string) => boolean,
+): EditResult;
+function standalone(
+  path: string,
+  action: PersonAction | EditAction,
+  mode: Mode,
+  authorize?: (basis: string) => boolean,
+): Result | EditResult {
   if (!['preview', 'verify', 'commit'].includes(mode)) throw new SpeakerRequestError();
   const { input, kind } = action;
-  const method = kind === 'participantSave' ? 'participants.save' : 'speakers.create';
-  return withReadOnlyProject<Result>(path, (reader, folder) => {
+  const method =
+    'method' in action
+      ? action.method
+      : kind === 'participantSave'
+        ? 'participants.save'
+        : 'speakers.create';
+  return withReadOnlyProject<Result | EditResult>(path, (reader, folder) => {
     const lease = projectLease(folder);
     const file = join(folder, 'project.sqlite');
     let fd: number | undefined;
-    function execute(db: Db): Result {
+    function execute(db: Db): Result | EditResult {
       const projectId = getProjectIdentity(db)?.id;
       if (projectId === undefined || projectId === '') throw new InvalidLibrary();
-      if (kind === 'participantSave' && input.projectId !== projectId)
+      if (
+        ('projectId' in action && action.projectId !== projectId) ||
+        (kind === 'participantSave' && input.projectId !== projectId)
+      )
         throw new SpeakerRequestError();
       const { operationId } = input;
       const row = receiptOf(db, operationId);
       if (row && row.kind !== kind) return { status: 'conflict', projectId };
-      const existing = inspectEditReceipt(db, { operationId, kind, payload: input });
+      const existing = inspectEditReceipt(db, { operationId, kind, payload: { ...input } });
       if (existing.status === 'committed') {
+        if ('method' in action) {
+          const identity = editIdentity(db, action, existing.result);
+          if (!identity) return { status: 'conflict', projectId };
+          return { status: 'committed', projectId, ...identity };
+        }
         const speakerId = (existing.result as { id: string }).id;
         if (kind === 'participantSave' && !readProfile(db, speakerId))
           return { status: 'conflict', projectId };
@@ -137,6 +192,24 @@ function standalone(
       if (existing.status === 'conflict' || mode === 'verify')
         return { status: existing.status, projectId };
       assertProjectBusinessIntegrity(db);
+      if (kind !== 'participantSave' && kind !== 'speakerCreate') {
+        if (!('method' in action)) throw new SpeakerRequestError();
+        fd = openSync(file, 'r');
+        const basis = basisFor(fd, folder, projectId, input, '', method);
+        if (mode === 'preview') {
+          try {
+            return { status: 'preview', projectId, basis, ...editPreview(db, action) };
+          } catch {
+            throw new SpeakerRequestError();
+          }
+        }
+        if (authorize?.(basis) !== true) throw new SpeakerApprovalError();
+        lease.check();
+        const identity = editIdentity(db, action, saveEdit(db, action));
+        if (!identity) throw new SpeakerRequestError();
+        lease.check();
+        return { status: 'committed', projectId, ...identity };
+      }
       const { code } = planCode(
         db,
         kind === 'participantSave'

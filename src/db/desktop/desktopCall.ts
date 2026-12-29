@@ -3541,6 +3541,7 @@ async function callDesktopSessionWithVerifiedFiles(
 
 export {
   callStandaloneParticipant,
+  callStandaloneEdit,
   callStandaloneSpeaker,
   SpeakerApprovalError,
   SpeakerRequestError,

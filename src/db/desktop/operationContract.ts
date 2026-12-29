@@ -232,6 +232,14 @@ type DetailQuery = Readonly<
 >;
 type FilteredQuery = Readonly<
   { entry: 'cli'; filtered: true } & (
+    | { command: 'layers.listLaneLocks'; id: 'cli.laneLocks'; domain: 'layers' }
+    | {
+        command: 'manuscripts.readSourceAlignment';
+        id: 'cli.sourceAlignment';
+        domain: 'manuscripts';
+      }
+    | { command: 'units.previewFrameEdges'; id: 'cli.frameEdges'; domain: 'units'; detail: true }
+    | { command: 'layers.previewConversion'; id: 'cli.previewConversion'; domain: 'layers' }
     | { command: 'workspace.filterSegments'; id: 'cli.filterSegments'; domain: 'workspace' }
     | { command: 'catalog.getLanguage'; id: 'cli.language'; domain: 'catalog'; detail: true }
     | { command: 'catalog.listLanguages'; id: 'cli.languages'; domain: 'catalog' }
@@ -299,6 +307,13 @@ export type ReadQuery = ListQuery | DetailQuery | FilteredQuery;
 type StandaloneWrite = Readonly<
   (
     | { method: 'speakers.create'; receipt: 'speakerCreate' }
+    | { method: 'points.updateLabel'; receipt: 'pointLabel' }
+    | { method: 'notes.create'; receipt: 'noteCreate' }
+    | { method: 'notes.update'; receipt: 'noteUpdate' }
+    | { method: 'layers.rename'; receipt: 'layers.rename' }
+    | { method: 'naming.edit'; receipt: 'naming.edit' }
+    | { method: 'points.move'; receipt: 'pointMove' }
+    | { method: 'points.create'; receipt: 'pointCreate' }
     | { method: 'participants.save'; branch: 'create'; receipt: 'participantSave' }
   ) & {
     operationId: 'required';
@@ -3278,6 +3293,8 @@ export const desktopOperations = {
     'undoable',
     inputChecks.checkPresetEdit,
     'none',
+    undefined,
+    { method: 'naming.edit', receipt: 'naming.edit', operationId: 'required', preview: 'required' },
   ),
   'assets.import': spec<'undoable', AssetImport, AssetSnapshot>(
     'undoable',
@@ -3578,21 +3595,32 @@ export const desktopOperations = {
       locateBlocked: boolean;
     },
     import('../../types/orthographyConversion').ConversionPreview
-  >('read', (input) => {
-    knownKeys(input, [
-      'inputLayerId',
-      'manuscriptId',
-      'name',
-      'targets',
-      'fieldValues',
-      'page',
-      'locateBlocked',
-    ]);
-    const page = input.page;
-    if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
-      throw Error('invalid page');
-    return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, [
+        'inputLayerId',
+        'manuscriptId',
+        'name',
+        'targets',
+        'fieldValues',
+        'page',
+        'locateBlocked',
+      ]);
+      const page = input.page;
+      if (typeof page !== 'number' || !Number.isSafeInteger(page) || page < 0)
+        throw Error('invalid page');
+      return { ...conversionArgs(input), page, locateBlocked: input.locateBlocked === true };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'layers.previewConversion',
+      id: 'cli.previewConversion',
+      domain: 'layers',
+    },
+  ),
   'layers.convert': spec<
     'undoable',
     import('../../types/orthographyConversion').ConversionCommit & { operationId: string },
@@ -3657,6 +3685,14 @@ export const desktopOperations = {
   'layers.rename': spec<'undoable', LayerRename & { operationId?: string }, Layer>(
     'undoable',
     layerEdit(checkLayerRename),
+    'unit',
+    undefined,
+    {
+      method: 'layers.rename',
+      receipt: 'layers.rename',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'layers.setHeight': spec<'undoable', LayerHeight & { operationId?: string }, Layer>(
     'undoable',
@@ -4351,10 +4387,21 @@ export const desktopOperations = {
     'read',
     { manuscriptId: string },
     ReturnType<typeof readSourceAlignment>
-  >('read', (input) => {
-    knownKeys(input, ['manuscriptId']);
-    return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['manuscriptId']);
+      return { manuscriptId: requiredString(input.manuscriptId, 'manuscriptId') };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'manuscripts.readSourceAlignment',
+      id: 'cli.sourceAlignment',
+      domain: 'manuscripts',
+    },
+  ),
   'manuscripts.beginSourceAlignment': spec<
     'undoable',
     { manuscriptId: string; assetId: string; expectedLifecycle: number; operationId: string },
@@ -4788,10 +4835,16 @@ export const desktopOperations = {
           : { operationId: requiredString(operationId, 'operationId') }),
       };
     },
+    'unit',
+    undefined,
+    { method: 'notes.create', receipt: 'noteCreate', operationId: 'required', preview: 'required' },
   ),
   'notes.update': spec<'undoable', ContentNoteRevision & { operationId?: string }, ContentNote>(
     'undoable',
     checkedEdit(noteRevise),
+    'unit',
+    undefined,
+    { method: 'notes.update', receipt: 'noteUpdate', operationId: 'required', preview: 'required' },
   ),
   'notes.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
     'undoable',
@@ -4810,14 +4863,33 @@ export const desktopOperations = {
   'points.create': spec<'undoable', PointCreate & { operationId?: string }, Point>(
     'undoable',
     pointCreate,
+    'unit',
+    undefined,
+    {
+      method: 'points.create',
+      receipt: 'pointCreate',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'points.updateLabel': spec<'undoable', PointLabelUpdate & { operationId?: string }, Point>(
     'undoable',
     pointLabel,
+    'unit',
+    undefined,
+    {
+      method: 'points.updateLabel',
+      receipt: 'pointLabel',
+      operationId: 'required',
+      preview: 'required',
+    },
   ),
   'points.move': spec<'undoable', PointMove & { operationId?: string }, Point>(
     'undoable',
     pointMove,
+    'unit',
+    undefined,
+    { method: 'points.move', receipt: 'pointMove', operationId: 'required', preview: 'required' },
   ),
   'points.delete': spec<'undoable', { id: string; operationId?: string }, { id: string }>(
     'undoable',
@@ -5080,13 +5152,25 @@ export const desktopOperations = {
     'read',
     { unitId: string; time: number },
     { start: boolean; end: boolean }
-  >('read', (input) => {
-    knownKeys(input, ['unitId', 'time']);
-    return {
-      unitId: requiredString(input.unitId, 'unitId'),
-      time: requiredNumber(input.time, 'time'),
-    };
-  }),
+  >(
+    'read',
+    (input) => {
+      knownKeys(input, ['unitId', 'time']);
+      return {
+        unitId: requiredString(input.unitId, 'unitId'),
+        time: requiredNumber(input.time, 'time'),
+      };
+    },
+    'unit',
+    {
+      entry: 'cli',
+      filtered: true,
+      command: 'units.previewFrameEdges',
+      id: 'cli.frameEdges',
+      domain: 'units',
+      detail: true,
+    },
+  ),
   'units.moveEdge': spec<
     'undoable',
     { unitId: string; edge: 'start' | 'end'; time: number; operationId?: string },
@@ -5663,7 +5747,13 @@ export const desktopOperations = {
     'read',
     { manuscriptId: string },
     { layerId: string; speakerId: string; laneIndex: number }[]
-  >('read', laneLockList),
+  >('read', laneLockList, 'unit', {
+    entry: 'cli',
+    filtered: true,
+    command: 'layers.listLaneLocks',
+    id: 'cli.laneLocks',
+    domain: 'layers',
+  }),
   'layers.replaceLaneLocks': spec<
     'undoable',
     { operationId?: string; layerId: string; locks: { speakerId: string; laneIndex: number }[] },
