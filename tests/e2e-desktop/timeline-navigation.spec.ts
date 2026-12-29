@@ -98,6 +98,7 @@ for (const theme of ['light', 'dark'] as const)
         await expect(translated).toBeFocused({ timeout: 2000 });
         await expect(translated).toHaveClass(/timeline-annotation-selected/, { timeout: 2000 });
         expect(await time()).toBe(initial);
+        await expect(translated).toHaveAttribute('tabindex', '0', { timeout: 2000 });
         await shot('translation');
         await press('F2');
         const editor = page.locator('.timeline-annotation-input:focus');
@@ -120,6 +121,7 @@ for (const theme of ['light', 'dark'] as const)
         await expect(translated).toHaveText('Translated one', { timeout: 2000 });
         await press('ArrowUp');
         await expect(one).toBeFocused({ timeout: 2000 });
+        await expect(one).toHaveAttribute('tabindex', '0', { timeout: 2000 });
         // Hold the original layer's prepare reply until focus moves to its linked translation.
         await app.evaluate((main) => {
           type Handler = (...args: unknown[]) => Promise<unknown>;
@@ -146,8 +148,10 @@ for (const theme of ['light', 'dark'] as const)
           .toBe(true);
         await press('ArrowDown');
         await expect(translated).toBeFocused({ timeout: 1500 });
+        await expect(translated).toHaveAttribute('tabindex', '0', { timeout: 2000 });
         await press('ArrowUp');
         await expect(one).toBeFocused({ timeout: 1500 });
+        await expect(one).toHaveAttribute('tabindex', '0', { timeout: 2000 });
         await app.evaluate(() => (globalThis as { releaseNav?: () => void }).releaseNav?.());
         await read(layerId);
         await page.evaluate(
