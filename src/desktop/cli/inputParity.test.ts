@@ -145,7 +145,36 @@ it.each(editWrites.map((spec) => [spec.command, spec.id] as const))(
   'parses the published %s example using the production write adapter',
   (command, id) => {
     const { examples } = schema(id);
-    expect(checkedEdit(command, JSON.parse(JSON.stringify(examples.valid))).method).toBe(command);
+    const request = JSON.parse(JSON.stringify(examples.valid));
+    const { projectId, ...expected } = request;
+    const action = checkedEdit(command, request);
+    expect(action).toMatchObject({ method: command, projectId });
+    // These eight projections are intentional. Assert the full resulting object,
+    // including nested defaults, so dropping a field cannot pass by parsing alone.
+    switch (command) {
+      case 'units.setSkipProcessing':
+      case 'units.setManySkipProcessing':
+      case 'units.setCertainty':
+        expect(action).toMatchObject({ layerId: expected.layerId });
+        delete expected.layerId;
+        break;
+      case 'assets.reminder':
+        expect(() => checkedEdit(command, { ...request, acknowledged: false })).toThrow();
+        delete expected.acknowledged;
+        break;
+      case 'assets.link':
+        expected.information = { purposeNote: null, additionalRestriction: null };
+        break;
+      case 'bridges.create':
+      case 'bridges.update':
+        expected.sampleCases = [];
+        break;
+      case 'layers.metadata.update':
+        expected.baseline = expected.editRevision;
+        delete expected.editRevision;
+        break;
+    }
+    expect(action.input).toStrictEqual(expected);
     expect(() => checkedEdit(command, examples.invalid)).toThrow();
   },
 );

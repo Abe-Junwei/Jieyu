@@ -433,6 +433,18 @@ jieyu project.overview PROJECT --json
 
 [进程对照](../../../../src/desktop/cli/reopenParity.test.ts)使用关闭后的合成项目副本。确定性和标记点移动取桌面控制器请求，层依附取桌面客户端请求，独立 Node 子进程执行 CLI 预演、确认、核实。分别重开桌面会话，断言目标和旁观片段、标记时间与标签、首选宿主与关联类型，比较层列表顺序。此层不模拟 Electron 点击或安装包启动。
 
+#### 顶层差异复核索引
+
+按优先核实的问题归类，每个方法只计一次。右列列出复查条件，不能从字段同名或缺失推断业务等价或缺陷。
+
+|复核问题|方法|变更时重点验证|
+|---|---|---|
+|身份与范围参数转换（9）|catalog.getLanguage、layers.conversionOptions、layers.listLanguageMembers、layers.metadata.get、manuscripts.metadata.get、participants.detail、project.metadata.get、units.language.get、units.previewFrameEdges|同一目标，跨文稿拒绝，帧边界时间单位和舍入|
+|查询选项与结果投影（12）|assets.catalog、assets.targets、customFields.searchReferences、layers.previewConversion、metadata.languageUses、naming.preview、notes.list、participants.directory、recordings.list、recordings.listTargets、recordings.planTranscription、units.list|包含与排除对象、翻页连续性、已删除对象、路径及人员隐私|
+|修订依据与正文（5）|layers.metadata.update、project.metadata.update、units.language.mark、units.record.get、units.record.update|过期预演不写，重开核对正文与关联表单。项目与文稿的代际条件分开看|
+|目标限定与确认（6）|assets.reminder、layers.clearLaneLocks、layers.replaceLaneLocks、units.setCertainty、units.setManySkipProcessing、units.setSkipProcessing|确认不能省略，层范围有效，未选说话人和旁观片段不变|
+|受控写入投影（7）|assets.link、layers.create、layers.setHosts、notes.create、orthographies.update、participants.save、points.create|区分外部允许的子集、自动生成字段和领域内部选项。如 LayerHostsSet 类型含 linkTypes，桌面 checkLayerHostsSet 也不接受此键，不能据此给 CLI 加参数|
+
 ### 共享请求第一批
 
 [共享字段](../../../../src/db/desktop/sharedEditInputs.ts)用于桌面输入键、客户端类型与公开写入 Schema。桌面仍负责原有归一化和跨字段校验，CLI 在边界限制标识符与文本。创建标记点由程序生成 ID，片段的目标层限定和视图凭据不混入共享请求。公开示例必须填齐共享可选字段，经 JSON 和真实写入适配器往返，与预期请求比较，拒绝注入视图凭据。
@@ -443,7 +455,13 @@ jieyu project.overview PROJECT --json
 |层关系|layers.setHosts、clearHosts、place|首选依附和类型正确，旧关系解除，根层顺序与预期一致|
 |标记点|points.create、move、updateLabel|新点的时间和标签正确，旧点稳定 ID 和未修改字段保留|
 
-增量顺序按风险选取。先处理多结果写入的嵌套分支和默认值，再处理元数据并发与读侧投影，文件及宿主按独立验收路径推进。已有共用实现优先补反例，出现重复业务规则再提取。不能用全量快照替代业务断言。
+### 多结果写入与字段转换
+
+[业务分支反例](../../../../src/desktop/cli/deliveryParity.test.ts)按已验收 ID 逐项构造资料语言、共享信息、人员名册，片段批注、单正文、多正文、更新笔记，以及创建、更新命名预设。每项经公开 Schema、独立适配器与桌面校验器比对。名册写入在适配后补空的 newPeople、newTerms，外部不得传入。笔记及命名删除分支继续拒绝。
+
+[示例往返](../../../../src/desktop/cli/inputParity.test.ts)对 30 个通用写入示例断言完整解析结果。22 项原样保留业务字段。另 8 项分别校验三项片段状态的层限定、资料提醒确认、资料关联信息默认值、两项转换桥样例默认值、层元数据修订依据改名。此处覆盖给定示例和分支，不替代并发冲突、保存与恢复测试。
+
+增量顺序按风险选取。继续处理元数据并发与读侧投影，文件及宿主按独立验收路径推进。已有共用实现优先补反例，出现重复业务规则再提取。不能用全量快照替代业务断言。
 
 ## 能力矩阵
 

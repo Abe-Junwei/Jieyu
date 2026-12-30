@@ -1,3 +1,4 @@
+import { checkedEdit, editWrites } from '../../db/desktop/standaloneEdits';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
 import { expect, it } from 'vitest';
@@ -101,3 +102,63 @@ it('keeps independently delivered variants expressible on shared commands', () =
     ),
   );
 });
+
+const content = { und: 'Review' };
+const add = { action: 'add', unitIds: ['a', 'b'], content };
+const body = { ...add, textLayerId: 'translation' };
+const preset = { name: 'Field', prefix: 'fn', nextNumber: 2 };
+const material = {
+  people: [{ personId: 'p', roles: ['translator'] }],
+  genres: [],
+  keywords: [],
+  termRevisions: { translator: 0 },
+};
+const asset = { assetId: 'asset', assetExpectedRevision: 1, assetExpectedGeneration: 2 };
+const variants = [
+  ['notes.editUnits#batch', add],
+  ['notes.editUnits#batch/body', { ...body, unitIds: ['a'] }],
+  ['notes.editUnits#batch/bodies', body],
+  [
+    'notes.editUnits#update',
+    { ...body, unitIds: ['a'], action: 'update', noteId: 'n', category: null },
+  ],
+  ['naming.edit#create', { ...preset, action: 'create' }],
+  ['naming.edit#update', { ...preset, action: 'update', id: 'preset', expectedRevision: 1 }],
+  [
+    'assets.patch#languages',
+    { ...asset, patch: { languages: [{ languageId: 'language', orthographyId: null }] } },
+  ],
+  [
+    'assets.patch#shared',
+    { ...asset, patch: { displayName: 'Shared.PNG', capturePeriod: { startTime: '09:30' } } },
+  ],
+  ['assets.patch#roster', { ...asset, patch: { material } }],
+] as const;
+
+it.each(variants)(
+  'round trips %s through the published schema and both validators',
+  (task, fields) => {
+    const method = task.split('#')[0] as 'notes.editUnits' | 'naming.edit' | 'assets.patch';
+    expect(covered.some(([id]) => id === task)).toBe(true);
+    const spec = editWrites.find((s) => s.command === method)!;
+    const validate = new Ajv({ strict: false }).compile(
+      request('schema', spec.id).capability.inputSchema,
+    );
+    const input = { operationId: 'operation', ...fields };
+    const wire = JSON.parse(JSON.stringify({ projectId: 'project', ...input }));
+    expect(validate(wire)).toBe(true);
+    const expected =
+      task === 'assets.patch#roster'
+        ? { ...input, patch: { material: { ...material, newPeople: [], newTerms: [] } } }
+        : input;
+    const action = checkedEdit(method, wire);
+    expect(action.input).toMatchObject(expected);
+    expect(action.input).toEqual(desktopOperations[method].check(expected));
+    const blocked =
+      method === 'assets.patch'
+        ? { ...wire, patch: { material: { ...material, newPeople: [] } } }
+        : { ...wire, action: 'delete' };
+    expect(validate(blocked)).toBe(false);
+    expect(() => checkedEdit(method, blocked)).toThrow();
+  },
+);
