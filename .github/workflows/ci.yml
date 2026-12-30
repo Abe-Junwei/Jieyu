@@ -69,7 +69,15 @@ jobs:
         if: needs.scope.outputs.mode != 'docs'
         run: npm run typecheck
       - name: Desktop CLI delivery scope and coverage baseline
-        run: node --test scripts/cli-baseline.test.mjs
+        env:
+          CLI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$CLI_BASE" || "$CLI_BASE" =~ ^0+$ ]]; then
+            CLI_BASE=$(git merge-base HEAD origin/main)
+          fi
+          node --test scripts/cli-baseline.test.mjs
+          node scripts/audit-desktop-cli.mjs --check --base "$CLI_BASE"
+          npx vitest run src/desktop/cli/deliveryParity.test.ts
       - name: Desktop history coverage
         if: needs.scope.outputs.mode != 'docs'
         env:

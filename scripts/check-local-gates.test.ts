@@ -98,6 +98,7 @@ it('passes the real comparison SHA to history coverage for manual checks and pre
   const manual = spawnSync(process.execPath, [script, '--dry-run', '--base', base], { cwd: root, encoding: 'utf8' });
   expect(manual.status).toBe(0);
   expect(manual.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+  expect(manual.stdout).toContain(`node scripts/audit-desktop-cli.mjs --check --base ${base}`);
   git('add', '.');
   git('commit', '-qm', 'new writer');
   const head = git('rev-parse', 'HEAD');
@@ -106,6 +107,7 @@ it('passes the real comparison SHA to history coverage for manual checks and pre
   });
   expect(push.status).toBe(0);
   expect(push.stdout).toContain(`npm run check:desktop-history-coverage -- --base ${base}`);
+  expect(push.stdout).toContain(`node scripts/audit-desktop-cli.mjs --check --base ${base}`);
 });
 
 it('runs independent schema contracts and the retained test of a removed UI module', () => {

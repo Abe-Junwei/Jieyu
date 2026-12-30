@@ -251,7 +251,7 @@ AI 生成代码时，必须优先模仿仓库中的真实范式，而不是套�
 
 ### 8.1 按改动触发本地检查
 
-- **桌面业务对等**按 §5.6 核对登记与缺口。触及 1e 合同、桥接、历史登记、调用路径或交付范围时跑 `node --test scripts/cli-baseline.test.mjs` 和 `node scripts/audit-desktop-cli.mjs --check`，有差异先审分支和资格，再运行无参数版本更新[矩阵](docs/execution/specs/desktop-cli-contract-access/design.md#能力矩阵)并复核差异。脚本仅检查静态快照。新增、变更和已覆盖任务另以同一合成项目分别从 GUI 与真实命令执行，比较对象、关联、文件、拒绝路径和重开结果。授权受限项验证无批准零副作用和批准后单次执行。保留现有持久化独立复审与合并门禁。
+- **桌面业务对等**按 §5.6 核对登记与缺口。触及 1e 合同、桥接、历史登记、调用路径或交付范围时跑 `node --test scripts/cli-baseline.test.mjs` 和 `node scripts/audit-desktop-cli.mjs --check --base origin/main`，有差异先审分支和资格，再运行无参数版本更新[矩阵](docs/execution/specs/desktop-cli-contract-access/design.md#能力矩阵)并复核差异。脚本逐项对照基线，拒绝新增普通缺口、已覆盖结果退化和已纳入任务消失。变更任务身份或风险分类须先核实兼容性和审批依据。运行 `npx vitest run src/desktop/cli/deliveryParity.test.ts` 核对公开合同。静态快照和示例无法保证运行时语义。新增、变更和已覆盖任务另以同一合成项目分别从 GUI 与真实命令执行，比较对象、关联、文件、拒绝路径和重开结果。授权受限项验证无批准零副作用和批准后单次执行。保留现有持久化独立复审与合并门禁。
 - **桌面持久写入**按入口追到真实写者，核对历史效果、作用范围、业务回读和回放。clear 同步更新独立名单与穷尽解析，禁止前缀兜底。跑 typecheck、operationContract、sessionHistory 和受影响领域测试。不可逆、preserve 或放宽检查须按 [ADR-0183](docs/adr/0183-desktop-write-history-coverage.md) 逐项确认并留证。按[桌面写入历史覆盖门禁](docs/execution/specs/desktop-history-coverage/tasks.md)核对入口和例外。
 - **历史登记**：新增桌面契约方法和持久写点须登记独立场景。UndoPolicy 无 keep，门禁拒绝任何待迁方法。运行 `npm run check:desktop-history-coverage -- --base origin/main` 和 `npx vitest run src/db/desktop/historyCoverage.test.ts`；静态检查仅核登记与写点差异，仍须实际执行场景。
 
