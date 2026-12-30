@@ -1,3 +1,4 @@
+import { validBirthInput } from '../../desktop/participantProfileRules';
 import { profileFields, profileColumns, type ProfileField } from './personFieldNames';
 import type Database from 'better-sqlite3';
 import { participantRestricted } from './participantRead';
@@ -107,6 +108,8 @@ function applyPatch(
   }
   if (changed.length === 0)
     return { reading: { ...projectSpeaker(current), delivery: 'unchanged' }, receipt: null };
+  if (source === 'edit' && !validBirthInput(next.birthDate, current.birthDate))
+    throw Error('invalid birth date');
   next.updatedAt = new Date().toISOString();
   next.profileRevision++;
   const columns: string[] = [];

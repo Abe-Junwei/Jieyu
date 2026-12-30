@@ -1005,7 +1005,7 @@ M8 公共布局既有证据见[面板记录](../desktop-fieldwork-metadata-panel
 | project | 增加 person_high_water、roster_revision，默认 0。前者记录最后自动发出的序号，后者保护项目成员、词项和角色变更。person_serials_sha256 保存发号表摘要，空表使用空字节串的 SHA-256。保留已有项目表单修订，标题编辑不覆盖名单。 |
 | person_serials | serial 为正安全整数主键，automatic 记首次来自自动分配（1）还是手填（0）。每个自动序列可生成的已用号只记一次，不记人物、时间、姓名及自定义文本。无人物外键，改号、删档或撤销不删行。 |
 | speakers | 沿用 id。code 存用户输入，code_key 非空且唯一，name 允许 NULL。保留 pseudonym、gender、dialect、accent、address、notes_json 和 access_rights。移除 role、language_ids_json 及相应旧修订键。profile_revision 覆盖整份档案，evidence_revision 单独保护证明集合，field_revisions_json 只存当前有效字段的修订，缺项按 0。 |
-| speakers 扩展列 | birth_year 与 birth_date 至多一个，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负数，可含小数，见 [§46.5](#465-人物年限与习得年龄)。 |
+| speakers 扩展列 | 开发格式 56 仅用 birth_date，年龄只计算。地域用 origin、birthplace、raised_in、residence、residence_years。社会背景用 ethnicity、occupation、education、education_other、school_years、community_role、background_note。机构与联系用 institution、department、position、phone、email、other_contact、address。教育枚举与自填依[档案精稿](../desktop-fieldwork-metadata-panels/design.md#七页签与人物管理定稿)，年限为可空非负数，可含小数，见 [§46.5](#465-人物年限与习得年龄)。 |
 | person_languages | 主键 (person_id,id)。language_id 引用目录且建反向索引，和 external_label 二选一，同人同节点唯一。relationship、from_childhood、acquired_age、proficiency、frequency、contexts、listening、speaking、reading、writing 分开存。指定年龄允许非负小数，自幼与年龄互斥，未知、不具备、不适用和未填分开。项目外语言不自动建目录。 |
 | participant_terms | 体裁、关键词、角色按 kind、name_key 唯一。id、kind、is_builtin 不可原地改义，内置仅限角色，label、revision 管编辑。asset_terms、manuscript_terms 以 (owner_id,term_id) 关联宿主，仅允许体裁与关键词。两个方向均有索引。 |
 | project_members、project_roles | 项目成员主键 person_id，角色主键 (person_id,role)。角色必须先有成员，允许零角色。删人物只可级联移除本人的项目成员、项目角色及档案自有明细。移出成员不删档。 |
@@ -1442,3 +1442,11 @@ VITE_DESKTOP_DASHBOARD_V1_ENABLED=1 npm run test:e2e:desktop-project -- --grep '
 2026-12-22 在 23863afe8 基础上完成工作树验证。DesktopMetadataDialog 用新会话打开同一项目，分角色读回默认值。bridgeStore 覆盖空输出样例、草稿、启用与撤销重做。conversionEditing 真实关闭项目会话后重开，复核双写法共享语段、左右正文、草稿、语言范围、标记和会话人。unitSplit、untimedReview 覆盖三代跨界、无时间后代留左、短于 10 毫秒拒绝、补填缺项和部分输入整笔回滚。重做沿用原右段值，关闭数据库重开后分别读回父子段的值。旧左段已有缺项不拦截，拆分导致必填引用失效须回滚。旧的显式分配参数仅为兼容，默认路径不依赖它们。
 
 独立审查发现左段历史缺项、跨段补填串值、时间点和独立草稿的删除风险计数及多级依赖问题。修正并补回归后复核通过。历史登记增加 units.split 直接操作。数据库、交换包格式和冻结状态不变。
+
+## 人物日期与开发格式 56
+
+依据桌面日期手测第 11、12 项。取代早期出生年和完整日期互斥的方案。移除 speakers.birth_year 及其修订键。birth_date 与 consent_date 都只存 NULL 或规范化日历文本 YYYY、YYYY-MM、YYYY-MM-DD。键盘、日历和保存快捷键保留相同精度，分隔符显示为短横线。日期不做时区转换。仅有年按年份差、年月按月份是否已到计算约龄，同月不猜生日；完整日期按生日是否已过计算周岁。
+
+桌面写入、字段补丁、命令行允许的出生日期、撤销重做和交换恢复共用规范值。命令行不增加授权字段。沿用项目格式和结构签名双重检查，拒绝旧库、旧包和伪装成新版的旧结构，原件保留，不迁移。开发格式未冻结。
+
+2026-12-30 本机验收。独立审查修正后复核通过，39 个文件的 313 项定向测试、格式 49 至 56 的历史矩阵及中英文 Electron 12 项流程通过。人物流程保存出生年月 1987-06、确认年月 2026-06，退出并重启 Electron 后，桌面接口和表单读回相同年月，保留约龄。另验仅年、完整日期、撤销重做、清空、交换及备份恢复。两种语言各检查 8 处亮暗主题和键盘焦点。未覆盖 Windows、VoiceOver 和完整跨平台回归。

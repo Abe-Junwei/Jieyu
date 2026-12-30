@@ -4,8 +4,18 @@ import { NAMING_PRESET_SQL } from './namingPresetSchema';
 
 export const DESKTOP_PROJECT_APPLICATION_ID = 0x4a59504a;
 
-/** Development candidate only. ADR-0204 + ADR-0206. No migration or release approval. */
-export const DESKTOP_PROJECT_USER_VERSION = 55;
+/** Development candidate only. ADR-0209. No migration or release approval. */
+export const DESKTOP_PROJECT_USER_VERSION = 56;
+
+function personDate(column: 'birth_date' | 'consent_date') {
+  return `${column} TEXT CHECK(${column} IS NULL OR (
+    typeof(${column})='text' AND instr(${column},char(0))=0
+    AND substr(${column},1,4) BETWEEN '0001' AND '9999'
+    AND (${column} GLOB '[0-9][0-9][0-9][0-9]'
+      OR (${column} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' AND substr(${column},6,2) BETWEEN '01' AND '12')
+      OR (length(${column})=10 AND date(${column},'+0 days') IS ${column}))
+  ))`;
+}
 
 export const DESKTOP_PROJECT_SCHEMA_SQL = `
 CREATE TABLE project (
@@ -56,8 +66,7 @@ CREATE TABLE speakers (
   pseudonym TEXT CHECK (pseudonym IS NULL OR length(pseudonym) > 0),
   gender TEXT CHECK (gender IS NULL OR length(gender) > 0),
 
-  birth_year INTEGER CHECK(birth_year IS NULL OR (typeof(birth_year)='integer' AND birth_year BETWEEN 1 AND 9999 AND birth_date IS NULL)),
-  birth_date TEXT CHECK(birth_date IS NULL OR (length(birth_date)=10 AND substr(birth_date,1,4) BETWEEN '0001' AND '9999' AND date(birth_date,'+0 days') IS birth_date)), dialect TEXT,accent TEXT,
+  ${personDate('birth_date')}, dialect TEXT,accent TEXT,
   origin TEXT,birthplace TEXT,raised_in TEXT,residence TEXT,residence_years REAL CHECK(residence_years IS NULL OR
   (typeof(residence_years)='real' AND residence_years BETWEEN 0 AND 9007199254740991)),
   ethnicity TEXT,occupation TEXT,education TEXT CHECK(education IN ('none','preschool','primary','lowerSecondary','upperSecondary','vocational','associate','bachelor','master','doctorate','other','unknown')),
@@ -67,7 +76,7 @@ CREATE TABLE speakers (
   community_role TEXT,background_note TEXT,
   institution TEXT,department TEXT,position TEXT,phone TEXT,email TEXT,other_contact TEXT,
   consent_status TEXT CHECK(consent_status IN ('granted','refused','withdrawn')),
-  consent_date TEXT CHECK(consent_date IS NULL OR (length(consent_date)=10 AND substr(consent_date,1,4) BETWEEN '0001' AND '9999' AND date(consent_date,'+0 days') IS consent_date)),consent_method TEXT CHECK(length(trim(consent_method))>0),
+  ${personDate('consent_date')},consent_method TEXT CHECK(length(trim(consent_method))>0),
   consent_note TEXT,consent_conditions TEXT,
   access_rights TEXT CHECK (
     access_rights IS NULL OR access_rights IN ('open', 'restricted', 'confidential')
@@ -1981,13 +1990,13 @@ CREATE TABLE person_serials (
 CREATE TRIGGER check_person_revisions_0 BEFORE INSERT ON speakers
 WHEN json_type(NEW.field_revisions_json)<>'object' OR EXISTS(
   SELECT 1 FROM json_each(NEW.field_revisions_json)
-  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthYear','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
+  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
     OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)
 BEGIN SELECT RAISE(ABORT,'invalid profile revisions'); END;
 CREATE TRIGGER check_person_revisions_1 BEFORE UPDATE OF field_revisions_json ON speakers
 WHEN json_type(NEW.field_revisions_json)<>'object' OR EXISTS(
   SELECT 1 FROM json_each(NEW.field_revisions_json)
-  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthYear','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
+  GROUP BY key HAVING count(*)<>1 OR key NOT IN ('code','name','pseudonym','gender','birthDate','dialect','accent','origin','birthplace','raisedIn','residence','residenceYears','ethnicity','occupation','education','educationOther','schoolYears','communityRole','backgroundNote','institution','department','position','phone','email','otherContact','address','consentStatus','consentDate','consentMethod','consentNote','consentConditions','accessRights','notes')
     OR type<>'integer' OR value NOT BETWEEN 0 AND 9007199254740991)
 BEGIN SELECT RAISE(ABORT,'invalid profile revisions'); END;
 CREATE TABLE person_languages (

@@ -19,11 +19,10 @@ const shortcuts = {
 } as const;
 type Mode = keyof typeof formats;
 type View = Mode | 'decade';
-export type DatePrecision = 'capture' | 'birth' | 'day' | 'year';
+export type DatePrecision = 'capture' | 'birth' | 'year';
 const modes: Record<DatePrecision, Mode[]> = {
   capture: ['year', 'month', 'date'],
-  birth: ['year', 'date'],
-  day: ['date'],
+  birth: ['year', 'month', 'date'],
   year: ['year'],
 };
 

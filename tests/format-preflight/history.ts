@@ -48,6 +48,7 @@ const paths = (label: string) => ({
   daily: join(dir(label + '-daily'), 'format-' + Number.parseInt(label), day + '.jym'),
 });
 const expected: Record<string, string> = {
+  '56': 'd21b56d704f4c954fe02ff554d0f23c0e7c24c6460b05a9d8524e7185d93ff66',
   '55': 'd76686031c4957a0e354b0ac6365778067933f9fdcee86a1ffee417bdff27f2b',
   '54b': '5da65d0538d5ffa33d11591204fb54c3091dfe742e85cc7703d22f38f0ed9862',
   '54': '940236387c2df96ba85af5bc0bbcb63070a6b83a25c02a99b0c4d21d893f3e27',
@@ -149,8 +150,8 @@ function verify(folder: string, label: string, selected = false) {
       expect([record.tables.length, columns, count('index'), count('trigger')]).toEqual(
         rev === '50'
           ? [55, 555, 49, 57]
-          : version === 55
-            ? [72, 659, 63, 78]
+          : version >= 55
+            ? [72, rev === '55' ? 659 : 658, 63, 78]
             : rev === '54b'
               ? [71, 655, 62, 78]
               : version >= 54
@@ -285,13 +286,13 @@ it(
   30000,
 );
 if (rev === '50' || rev === '51' || version >= 52) {
-  for (const label of version === 55
+  for (const label of rev === '55'
     ? ['54', '54b']
     : version >= 52
       ? [String(version - 1)]
       : [String(version - 1), rev + 'a'])
     it('checks ' + label + ' on ' + rev, () => refuse(label), 30000);
-  it.each(version === 55 ? ['54', '54b'] : [String(version - 1)])(
+  it.each(rev === '55' ? ['54', '54b'] : [String(version - 1)])(
     'rejects schema %s even with a current version header',
     (previous) => {
       const dest = fresh();

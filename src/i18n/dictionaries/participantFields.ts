@@ -10,8 +10,7 @@ export const participantFieldZh = {
   'app.participantField.age': '年龄',
   'app.participantField.years': '{age} 岁',
   'app.participantField.approx': '约 {age} 岁',
-  'app.participantField.yearOrDay': '年或年-月-日',
-  'app.participantField.birthdayError': '请填写有效的出生年份或完整日期，不能晚于今天。',
+  'app.participantField.birthdayError': '出生日期不能晚于今天。',
   'app.participantField.genderOther': '其他性别',
   'app.participantField.male': '男',
   'app.participantField.female': '女',
@@ -165,7 +164,6 @@ export const participantFieldZh = {
   'app.participantField.custom': '自定义字段',
   'app.participantField.notes': '备注',
   'app.participantField.numberError': '请输入大于或等于 0 的数，可填小数。',
-  'app.participantField.dateError': '请输入有效日期。',
   'app.participantField.required': '请填写此项。',
 } as const;
 export const participantFieldEn = {
@@ -180,9 +178,7 @@ export const participantFieldEn = {
   'app.participantField.age': 'Age',
   'app.participantField.years': '{age}',
   'app.participantField.approx': 'About {age}',
-  'app.participantField.yearOrDay': 'YYYY or YYYY-MM-DD',
-  'app.participantField.birthdayError':
-    'Enter a year or a full date of birth that is not in the future.',
+  'app.participantField.birthdayError': 'Date of birth cannot be in the future.',
   'app.participantField.genderOther': 'Self-described gender',
   'app.participantField.male': 'Male',
   'app.participantField.female': 'Female',
@@ -343,7 +339,6 @@ export const participantFieldEn = {
   'app.participantField.custom': 'Custom fields',
   'app.participantField.notes': 'Notes',
   'app.participantField.numberError': 'Enter zero or a positive number. Decimals are allowed.',
-  'app.participantField.dateError': 'Enter a valid date.',
   'app.participantField.required': 'Complete this field.',
 } as const satisfies Record<keyof typeof participantFieldZh, string>;
 export const participantFieldKeys = Object.keys(

@@ -39,7 +39,7 @@ export async function projectPeople(
       pseudonym,
       name: limited ? null : (pseudonym ?? name ?? code),
       gender: limited ? null : profile.gender,
-      birthYear: limited ? null : profile.birthYear,
+      birthYear: limited ? null : (profile.birthDate?.slice(0, 4) ?? null),
     };
   });
 }

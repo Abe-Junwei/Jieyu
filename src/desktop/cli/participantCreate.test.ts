@@ -23,7 +23,7 @@ function setup() {
     fields: {
       name: 'private-name',
       phone: 'private-phone',
-      birthYear: 1991,
+      birthDate: '1991-06',
       notes: { und: 'private-note' },
     },
     projectRoles: ['speaker'],
@@ -100,7 +100,9 @@ it('refuses consent, proof, access and edit branches, stale tokens, and invalid 
   const before = bytes();
   for (const extra of [
     { fields: { education: 'undocumented' } },
-    { fields: { birthYear: 9999 } },
+    { fields: { birthYear: 1991 } },
+    { fields: { birthDate: '9999' } },
+    { fields: { birthDate: '9999-01' } },
     { fields: { birthDate: '9999-12-31' } },
     { fields: { birthDate: '2021-02-29' } },
     { fields: { name: 'bad\u0000' } },

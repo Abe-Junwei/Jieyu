@@ -3368,7 +3368,7 @@
   {
     "scope": "date-field",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-29T04:16:09.729Z",
+    "capturedAt": "2026-12-30T14:16:09.793Z",
     "light": {
       "image": "a35405a9cc8f7bae",
       "focused": 7
@@ -3378,7 +3378,7 @@
       "focused": 7
     },
     "files": {
-      "src/pages/DesktopCaptureFields.tsx": "3ef31511c309cbd8"
+      "src/pages/DesktopCaptureFields.tsx": "e69d28723d04c76f"
     },
     "keyboard": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
     "error": "日历选定倒序范围后结束日期立即关联错误提示，保存回焦。更正后重开读回 1985-07 至 1986。",
@@ -5249,7 +5249,7 @@
   {
     "scope": "year-field",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-29T01:42:47.058Z",
+    "capturedAt": "2026-12-30T14:17:00.770Z",
     "light": {
       "image": "d0d2ee0b72544ce6",
       "focused": 3
@@ -5259,7 +5259,7 @@
       "focused": 3
     },
     "files": {
-      "src/pages/ObservationEditor.tsx": "001f0a16464b9658"
+      "src/pages/ObservationEditor.tsx": "d0975bb3940bfd34"
     },
     "keyboard": "观察记录只输入年份，键盘填写后可切到来源字段。",
     "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
@@ -7982,18 +7982,18 @@
   {
     "scope": "qing-people",
     "spec": "tests/e2e-desktop/qing-empty.spec.ts",
-    "capturedAt": "2026-12-21T11:25:34.765Z",
+    "capturedAt": "2026-12-30T13:53:54.862Z",
     "light": {
-      "image": "f632d833fd1bfe4f",
-      "focused": 17
+      "image": "a561a20e5f564e28",
+      "focused": 20
     },
     "dark": {
-      "image": "e8fd4b524c830260",
-      "focused": 17
+      "image": "f6e4ed2118cd29b9",
+      "focused": 20
     },
     "files": {
       "src/pages/ParticipantEmpty.tsx": "c58b0a9cf75632c9",
-      "src/pages/ProjectParticipants.tsx": "10109eb64e8dd155"
+      "src/pages/ProjectParticipants.tsx": "21153793881e86cf"
     },
     "keyboard": "宽窄窗均可聚焦空态下方的新建参与者按钮。",
     "error": "窄窗放大至 140% 新建并取消，返回名单。",
@@ -9098,20 +9098,20 @@
   {
     "scope": "batch-date-error",
     "spec": "tests/e2e-desktop/fieldwork-batch.spec.ts",
-    "capturedAt": "2026-12-29T04:14:39.398Z",
+    "capturedAt": "2026-12-30T14:14:29.594Z",
     "light": {
-      "image": "25527c8fe8635382",
+      "image": "bfe650a72c66d2be",
       "focused": 13
     },
     "dark": {
-      "image": "2d98e9728985a166",
+      "image": "8d9bac83a16b5a15",
       "focused": 13
     },
     "files": {
-      "src/pages/FieldworkBatchFields.tsx": "f1989afd2b7ed751"
+      "src/pages/FieldworkBatchFields.tsx": "3899bcf014095a22"
     },
     "keyboard": "普通文本和坐标透传公共 input 样式和标签，日期使用共用控件，Tab 移出后检查错误。",
-    "error": "日历选定倒序日期后立即标记关联字段并禁用保存，更正后恢复。手输不完整日期时在失焦后提示。",
+    "error": "月份越界立即提示，手输前缀在回车或失焦时校验。日历选定倒序范围后立即标记关联字段并禁用保存。",
     "exceptions": {
       "2ae7912d8afbc6c5": "普通文本和坐标透传公共 input 样式和标签，日期使用共用控件，Tab 移出后检查错误。"
     },
@@ -11888,7 +11888,7 @@
   {
     "scope": "date-popup",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-29T04:16:08.833Z",
+    "capturedAt": "2026-12-30T13:52:34.684Z",
     "light": {
       "image": "801d84fbc73f2f0d",
       "focused": 6
@@ -11898,7 +11898,7 @@
       "focused": 6
     },
     "files": {
-      "src/components/ui/DateInputPopup.tsx": "a2432b063d9e6b35",
+      "src/components/ui/DateInputPopup.tsx": "6c793aec7a69a12d",
       "src/styles/components/date-input.css": "1136e29b89cf7a3d"
     },
     "keyboard": "方向键移到 7 月，切到年份再回年月，7 月仍高亮，Enter 输入 1985-07。Esc 取消并回焦。",
@@ -11920,7 +11920,7 @@
   {
     "scope": "date-field",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-29T04:16:09.729Z",
+    "capturedAt": "2026-12-30T14:16:09.793Z",
     "light": {
       "image": "a35405a9cc8f7bae",
       "focused": 7
@@ -11930,7 +11930,7 @@
       "focused": 7
     },
     "files": {
-      "src/components/ui/DateInput.tsx": "7be84dbc0a669219"
+      "src/components/ui/DateInput.tsx": "3be30e18925baa54"
     },
     "keyboard": "短年份按四位显示，Alt+下键、Enter 确认保持原年份。",
     "error": "日历选定倒序范围后结束日期立即关联错误提示，保存回焦。更正后重开读回 1985-07 至 1986。",
@@ -11942,7 +11942,7 @@
   {
     "scope": "person-birth",
     "spec": "tests/e2e-desktop/participant-proof-png.spec.ts",
-    "capturedAt": "2026-12-29T01:41:51.575Z",
+    "capturedAt": "2026-12-30T14:15:06.420Z",
     "light": {
       "image": "46af58fc3c9035f3",
       "focused": 3
@@ -11952,30 +11952,30 @@
       "focused": 3
     },
     "files": {
-      "src/pages/ParticipantFieldsBasic.tsx": "a40803b0ae64308c",
-      "src/pages/ParticipantFieldsControls.tsx": "28b4e02e7a85ecd2"
+      "src/pages/ParticipantFieldsBasic.tsx": "569cb321d79232a1",
+      "src/pages/ParticipantFieldsControls.tsx": "81c1771b62d68125"
     },
-    "keyboard": "出生日期保留仅年份输入，复用公共日期组件，键盘可清空和打开。",
-    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "keyboard": "出生日期支持年、年月、年月日，键盘确认保留精度，年和年月显示约龄。",
+    "error": "月份越界和不存在的日期在输入框内立即提示，未完成的前缀不提前报错。回车、失焦和保存时校验，错误关联输入框。",
     "exceptions": {}
   },
   {
     "scope": "person-date",
     "spec": "tests/e2e-desktop/participant-proof-png.spec.ts",
-    "capturedAt": "2026-12-29T01:41:51.881Z",
+    "capturedAt": "2026-12-30T14:15:06.809Z",
     "light": {
-      "image": "18b6283e42311d50",
+      "image": "7581197f36d62bef",
       "focused": 3
     },
     "dark": {
-      "image": "018557df927b66ad",
+      "image": "8ddbd9c4f51b3c3c",
       "focused": 3
     },
     "files": {
-      "src/pages/ParticipantFieldsConsent.tsx": "988a5c074f086285"
+      "src/pages/ParticipantFieldsConsent.tsx": "a50b2f3302bee155"
     },
-    "keyboard": "确认日期键盘填写后规整为完整日期，保留焦点指示。",
-    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "keyboard": "确认日期支持年、年月、年月日，键盘输入后按原精度规范化，保留焦点指示。",
+    "error": "月份越界和不存在的日期在输入框内立即提示，未完成的前缀不提前报错。回车、失焦和保存时校验，错误关联输入框。",
     "exceptions": {}
   }
 ]

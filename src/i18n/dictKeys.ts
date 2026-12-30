@@ -1040,6 +1040,7 @@ export const DICT_KEYS = [
   'app.metadata.unknownDate',
   'app.metadata.dateFormat',
   'app.metadata.requiredDate',
+  'app.metadata.invalidMonth',
   'app.metadata.invalidDate',
   'app.metadata.reversed',
   'app.metadata.place',

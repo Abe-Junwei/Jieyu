@@ -1,5 +1,9 @@
 import { capturePanelThemes } from './panel-theme-capture';
-import { createParticipantProject, chooseProjectInfoTab } from './participant-project';
+import {
+  createParticipantProject,
+  chooseProjectInfoTab,
+  checkReopenedDates,
+} from './participant-project';
 import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -26,14 +30,10 @@ if (dashboardEnabled) {
       fs.mkdirSync(parent);
       const entry = await buildCreationTestApp(output);
 
-      const app = await launch(
-        'participant-proof-png',
-        path.join(root, 'profile'),
-        undefined,
-        undefined,
-        locale,
-        entry,
-      );
+      const profile = path.join(root, 'profile');
+      const startApp = () =>
+        launch('participant-proof-png', profile, undefined, undefined, locale, entry);
+      let app = await startApp();
       try {
         const page = await app.firstWindow();
         const win = await app.browserWindow(page);
@@ -168,9 +168,42 @@ if (dashboardEnabled) {
           .getByRole('combobox', { name: /^(同意方式|Method)$/ })
           .selectOption('written');
         const birth = content.getByLabel(/^(出生日期|Date of birth)$/);
+        await expect(birth).toHaveAttribute('placeholder', zh ? '年-月-日' : 'YYYY-MM-DD');
+        await birth.fill('1987-abc');
+        await expect(birth).toHaveAttribute('aria-invalid', 'false');
+        await birth.press('Tab');
+        await expect(birth).toHaveAccessibleDescription(/请填写四位年份|Enter a year/);
+        await expect(birth).toHaveValue('1987-abc');
+        await birth.fill('1987-0');
+        await expect(birth).toHaveAttribute('aria-invalid', 'false');
+        await birth.press('Enter');
+        await expect(birth).toHaveAccessibleDescription(/月份应在|Month must/);
+        await birth.fill('1987-02-29');
+        await expect(birth).toBeFocused();
+        await expect(birth).toHaveAccessibleDescription(/日期不存在|does not exist/);
+        await birth.fill('1987-13');
+        await expect(birth).toBeFocused();
+        await expect(birth).toHaveAccessibleDescription(/月份应在|Month must/);
+        await birth.press('Tab');
+        await expect(birth).toHaveAccessibleDescription(/月份应在|Month must/);
+        await save.click();
+        await expect(birth).toHaveAccessibleDescription(/月份应在|Month must/);
+        await birth.fill('9999');
+        await save.click();
+        await expect(birth).toHaveAccessibleDescription(/不能晚于今天|cannot be in the future/);
         await birth.fill('1987');
+        await expect(birth).toHaveAttribute('aria-invalid', 'false');
         await capturePanelThemes(birth.locator('..'), 'person-birth');
         const confirmation = content.getByLabel(/^(确认日期|Confirmation date)$/);
+        await confirmation.fill('wrong');
+        await confirmation.press('Tab');
+        await expect(confirmation).toHaveAccessibleDescription(/请填写四位年份|Enter a year/);
+        await save.click();
+        await expect(confirmation).toHaveAccessibleDescription(/请填写四位年份|Enter a year/);
+        await confirmation.fill('2025-02-29');
+        await expect(confirmation).toHaveAccessibleDescription(/日期不存在|does not exist/);
+        await save.click();
+        await expect(confirmation).toHaveAccessibleDescription(/日期不存在|does not exist/);
         await confirmation.fill('2026/6/15');
         await capturePanelThemes(confirmation.locator('..'), 'person-date');
         await save.click();
@@ -180,7 +213,7 @@ if (dashboardEnabled) {
           consentStatus: 'granted',
           consentMethod: 'written',
           consentDate: '2026-06-15',
-          birthYear: 1987,
+          birthDate: '1987',
         });
         await choose();
         await page.keyboard.press('Escape');
@@ -244,6 +277,35 @@ if (dashboardEnabled) {
         await replay(0);
         expect(await detail()).toEqual(removed);
         await inspect(0, true);
+
+        await people();
+        await switchTo('Nima');
+        await expand();
+        await birth.fill('1987/6/5');
+        await confirmation.fill('2026');
+        await save.click();
+        await expect(save).toBeHidden();
+        await roundtrip();
+        await expect(birth).toHaveValue('1987-06-05');
+        await expect(content.locator('.participant-age')).not.toHaveText(/约|About/);
+        await expect(confirmation).toHaveValue('2026');
+        for (const [input, value] of [
+          [birth, '1987/6'],
+          [confirmation, '2026/6'],
+        ] as const) {
+          await input.fill(value);
+          await input.press('Alt+ArrowDown');
+          const panel = page.locator('.date-input-popup[open]');
+          await expect(panel.getByRole('button', { name: /^(年月|Month)$/ })).toBeVisible();
+          await page.keyboard.press('Enter');
+          await expect(panel).toHaveCount(0);
+        }
+        await expect(content.locator('.participant-age')).toHaveText(/约|About/);
+        await save.click();
+        await expect(save).toBeHidden();
+        await app.close();
+        app = await startApp();
+        await checkReopenedDates(app, speakerId);
       } finally {
         for (const p of app.windows())
           await (await app.browserWindow(p)).evaluate((w) => w.destroy());

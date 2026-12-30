@@ -44,18 +44,14 @@ export function DesktopCaptureFields({
       disabled,
       'aria-invalid': !!bad,
       'aria-describedby': bad ? id + '-error' : undefined,
-      onBlur: () => {
-        if (key === 'latitude' || key === 'longitude') return;
-        if (
-          issue === key ||
-          (key === 'startDate' && 'error' in result && result.error === 'reversed')
-        )
-          setFeedback({ attempt: attempted, field: issue });
-      },
     };
     function update(value: string) {
       setBlocked(false);
-      setFeedback({ attempt: attempted, field: visible ? issue : null });
+      setFeedback({
+        attempt: attempted,
+        field:
+          visible && (key !== issue || (key !== 'startDate' && key !== 'endDate')) ? issue : null,
+      });
       onChange({ ...draft, [key]: value });
     }
     return (
@@ -75,6 +71,16 @@ export function DesktopCaptureFields({
             {...props}
             label={title}
             onChange={update}
+            onValidate={() =>
+              setFeedback((old) => ({
+                attempt: attempted,
+                field:
+                  key === 'endDate' && old.field === 'startDate' && issue === 'startDate'
+                    ? old.field
+                    : key,
+                checkRange: true,
+              }))
+            }
             onCalendarSelect={() => setFeedback((old) => ({ ...old, checkRange: true }))}
           />
         ) : (

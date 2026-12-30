@@ -129,6 +129,8 @@ export function FieldworkBatchFields(
     };
     function update(value: string) {
       if (
+        field === 'startDate' ||
+        field === 'endDate' ||
         invalid !== field ||
         (field === 'coordinates' && !draft.latitude && !draft.longitude) ||
         (field !== 'coordinates' && !draft[key])
@@ -147,7 +149,7 @@ export function FieldworkBatchFields(
           label={label}
           onChange={update}
           onCalendarSelect={() => touch((old) => ({ ...old, reversed: true }))}
-          onBlur={() =>
+          onValidate={() =>
             touch((old) => ({
               ...old,
               [key]: true,

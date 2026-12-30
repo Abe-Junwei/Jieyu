@@ -116,7 +116,7 @@ export function ObservationEditor({
             value={year}
             aria-invalid={yearError}
             aria-describedby={yearError ? yearId + '-error' : undefined}
-            onBlur={() => setTouched(true)}
+            onValidate={() => setTouched(true)}
             onChange={setYear}
           />
         </FormField>

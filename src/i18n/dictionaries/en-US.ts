@@ -1124,7 +1124,7 @@ export const enUSDictionary = {
   'app.metadata.saveGo': 'Save and continue',
   'app.metadata.discardGo': 'Discard and continue',
   'app.metadata.stayHere': 'Stay in transcript',
-  'app.dateInput.placeholder': 'YYYY / MM / DD',
+  'app.dateInput.placeholder': 'YYYY-MM-DD',
   'app.dateInput.clear': 'Clear {label}',
   'app.dateInput.open': 'Select {label}',
   'app.dateInput.year': 'Year',
@@ -1143,6 +1143,7 @@ export const enUSDictionary = {
   'app.metadata.dateFormat':
     'Enter a year, year-month or full date, such as 2024, 2024-2 or 2024-2-9.',
   'app.metadata.requiredDate': 'Enter a date or choose Keep.',
+  'app.metadata.invalidMonth': 'Month must be between 1 and 12.',
   'app.metadata.invalidDate': 'This date does not exist. Check the year, month and day.',
   'app.metadata.reversed': 'The end cannot precede the start.',
   'app.metadata.place': 'Location',
@@ -2432,7 +2433,8 @@ export const enUSDictionary = {
   'app.desktopTranscription.mergeSeconds': '{seconds} s',
   'app.desktopTranscription.mergeListen': 'Play',
   'app.desktopTranscription.mergeUnknown': 'The merge result is unknown. Check the save result.',
-  'app.desktopTranscription.mergeNotSubmitted': 'The merge was not submitted. Review your changes and retry.',
+  'app.desktopTranscription.mergeNotSubmitted':
+    'The merge was not submitted. Review your changes and retry.',
   'app.desktopTranscription.mergeFailed': 'Could not merge',
   'app.desktopTranscription.mergeStale':
     'The segment changed, so the merge was not submitted. Review the updated preview.',

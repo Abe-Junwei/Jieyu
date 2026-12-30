@@ -19,7 +19,7 @@ const ddl = readFileSync(
   .split('```sql\n')[1]
   .split('```')[0];
 function candidate(run) {
-  assert.equal(DESKTOP_PROJECT_USER_VERSION, 55);
+  assert.equal(DESKTOP_PROJECT_USER_VERSION, 56);
   const root = mkdtempSync(join(tmpdir(), 'jieyu-folders-'));
   const file = join(root, 'scratch.sqlite');
   const db = new Database(file);

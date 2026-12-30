@@ -70,8 +70,8 @@ function seedVideoSpeakers(
   unitId: string,
 ) {
   db.prepare(
-    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_year,dialect,accent,code,code_key,consent_status,access_rights,created_at,updated_at)
-    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender',1987,'private-dialect','private-accent','private-code','PRIVATE-CODE','granted','confidential',?,?)`,
+    `INSERT INTO speakers (id,name,pseudonym,address,notes_json,gender,birth_date,dialect,accent,code,code_key,consent_status,access_rights,created_at,updated_at)
+    VALUES ('private-id','private-name','private-alias','private-address','{"und":"private-note"}','private-gender','1987','private-dialect','private-accent','private-code','PRIVATE-CODE','granted','confidential',?,?)`,
   ).run(T, T);
   db.exec(`INSERT INTO speakers (id,code,code_key,name,consent_status,created_at,updated_at)
     VALUES ('private-lock','private-b','PRIVATE-B','private-lane','granted','${T}','${T}'), ('private-unused','private-c','PRIVATE-C','private-unused',NULL,'${T}','${T}')`);
@@ -983,7 +983,7 @@ describe('desktop JYT exchange', () => {
               pseudonym: null,
               address: null,
               notes: null,
-              birthYear: null,
+              birthDate: null,
               gender: null,
               catalogLanguages: null,
               dialect: null,
@@ -1043,7 +1043,7 @@ describe('desktop JYT exchange', () => {
       notes.run(null);
       const entries = unzipSync(previous);
       const body = JSON.parse(strFromU8(entries['data/project.json']!));
-      for (const patch of [{ code: 123, code_key: 123 }, { name: 456 }, { birth_year: '2000' }]) {
+      for (const patch of [{ code: 123, code_key: 123 }, { name: 456 }, { birth_date: 2000 }]) {
         const invalid = JSON.parse(strFromU8(entries['data/project.json']!));
         Object.assign(invalid.tables.speakers[0], patch);
         const changed = zipSync({

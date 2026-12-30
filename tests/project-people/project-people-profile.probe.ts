@@ -12,7 +12,7 @@ const columns = {
   name: 'name',
   pseudonym: 'pseudonym',
   phone: 'phone',
-  birthYear: 'birth_year',
+  birthDate: 'birth_date',
   schoolYears: 'school_years',
   residenceYears: 'residence_years',
 } as const;

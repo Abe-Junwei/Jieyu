@@ -2592,15 +2592,11 @@ function speakerPatch(input: Record<string, unknown>): SpeakerPatch {
     } else if (key === 'notes') {
       const notes = speakerNotes(value);
       if (notes) patch.notes = notes;
-    } else if (key === 'birthYear' || key === 'residenceYears' || key === 'schoolYears') {
+    } else if (key === 'residenceYears' || key === 'schoolYears') {
       const record = objectArg(value);
       knownKeys(record, ['expectedRevision', 'value']);
       const n = record.value;
-      if (
-        n !== null &&
-        (!inputChecks.isParticipantYears(n) ||
-          (key === 'birthYear' && (!Number.isInteger(n) || n < 1 || n > 9999)))
-      )
+      if (n !== null && !inputChecks.isParticipantYears(n))
         throw Error('desktop call ' + key + '.value is invalid');
       patch[key] = { expectedRevision: revisionOf(record.expectedRevision, key), value: n };
     } else if (key === 'code') {

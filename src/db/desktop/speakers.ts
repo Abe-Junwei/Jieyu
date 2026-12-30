@@ -9,7 +9,7 @@ export type SpeakerConsent = 'granted' | 'refused' | 'withdrawn';
 export type SpeakerAccess = 'open' | 'restricted' | 'confidential';
 
 import { profileColumns, profileFields, type ProfileField } from './personFieldNames';
-type Numeric = 'birthYear' | 'residenceYears' | 'schoolYears';
+type Numeric = 'residenceYears' | 'schoolYears';
 type Scalar = Record<
   Exclude<ProfileField, Numeric | 'code' | 'accessRights' | 'notes' | 'consentStatus'>,
   string | null

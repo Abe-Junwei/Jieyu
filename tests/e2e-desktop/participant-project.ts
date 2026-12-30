@@ -1,5 +1,6 @@
+import type { ParticipantDetail } from '../../src/db/desktop/participantTypes';
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
-import { stubFolderDialog } from './project-flow.fixtures';
+import { desktopCall, restoreStartupSession, stubFolderDialog } from './project-flow.fixtures';
 
 export async function createParticipantProject(
   app: ElectronApplication,
@@ -36,4 +37,29 @@ export async function chooseProjectInfoTab(page: Page, tab: 'people' | 'basic') 
   if (await navigation.evaluate((el) => el.tagName === 'SELECT'))
     await navigation.selectOption(tab);
   else await navigation.click();
+}
+
+export async function checkReopenedDates(app: ElectronApplication, speakerId: string) {
+  const reopened = await app.firstWindow();
+  await (await app.browserWindow(reopened)).evaluate((w) => w.setContentSize(1560, 960));
+  await expect(reopened.getByRole('heading', { name: 'Fieldwork', exact: true })).toBeVisible();
+  const restored = await restoreStartupSession(reopened);
+  const read = await desktopCall<ParticipantDetail>(reopened, restored, 'participants.detail', {
+    id: speakerId,
+  });
+  expect(read.data.fields).toMatchObject({ birthDate: '1987-06', consentDate: '2026-06' });
+  await reopened.getByRole('button', { name: /^(项目信息|Project details)$/ }).click();
+  await chooseProjectInfoTab(reopened, 'people');
+  await reopened
+    .locator('.info-workspace .directory-choice')
+    .filter({ hasText: 'Nima' })
+    .first()
+    .click();
+  await expect(reopened.getByLabel(/^(出生日期|Date of birth)$/)).toHaveValue('1987-06');
+  await expect(reopened.locator('.participant-age')).toHaveText(/约|About/);
+  const consent = reopened
+    .locator('.participant-content summary')
+    .filter({ hasText: /知情同意与授权|Consent and permissions/ });
+  if (!(await consent.locator('..').evaluate((e) => e.hasAttribute('open')))) await consent.click();
+  await expect(reopened.getByLabel(/^(确认日期|Confirmation date)$/)).toHaveValue('2026-06');
 }

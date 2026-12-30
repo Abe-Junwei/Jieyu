@@ -1,3 +1,4 @@
+import { validParticipantDate } from '../../desktop/participantProfileRules';
 import { isParticipantYears } from '../../desktop/participantYears';
 import { profileFields as fields } from './personFieldNames';
 import { createHash } from 'node:crypto';
@@ -131,24 +132,15 @@ export function checkPeoplePayload(tables: Tables, files?: PackageFiles) {
   for (const row of tables.speakers ?? []) {
     for (const [key, value] of Object.entries(row)) {
       if (
-        [
-          'school_years',
-          'residence_years',
-          'birth_year',
-          'profile_revision',
-          'evidence_revision',
-        ].includes(key)
+        ['school_years', 'residence_years', 'profile_revision', 'evidence_revision'].includes(key)
       )
         continue;
       if (value !== null && typeof value !== 'string') throw Error('invalid person field type');
     }
-    if (
-      row.birth_year !== null &&
-      (!Number.isSafeInteger(row.birth_year) ||
-        Number(row.birth_year) < 1 ||
-        Number(row.birth_year) > 9999)
-    )
-      throw Error('invalid birth year');
+    // Backup and restore validate stored dates independently of the receiver's clock.
+    for (const value of [row.birth_date, row.consent_date]) {
+      if (value != null && !validParticipantDate(value)) throw Error('invalid participant date');
+    }
     for (const key of ['school_years', 'residence_years']) {
       if (row[key] !== null && !isParticipantYears(row[key])) throw Error('invalid profile years');
     }

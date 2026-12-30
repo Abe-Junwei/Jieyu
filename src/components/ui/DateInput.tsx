@@ -3,13 +3,14 @@ import { t, tf, useLocale } from '../../i18n';
 import { JIEYU_ICON_PANEL } from '../../utils/jieyuIcon';
 import { JieyuIcon } from './JieyuIcon';
 import { joinClassNames } from './classNames';
-import { normalizeDate } from './dateValue';
+import { hasDefiniteDateError, normalizeDate } from './dateValue';
 import { DateInputPopup, type DatePrecision } from './DateInputPopup';
 import '../../styles/components/date-input.css';
 
 type DateInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   value: string;
   onChange: (value: string) => void;
+  onValidate?: (value: string) => void;
   /** A calendar choice completes input after the opener has already blurred. */
   onCalendarSelect?: () => void;
   label: string;
@@ -19,6 +20,7 @@ type DateInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onC
 export function DateInput({
   value,
   onChange,
+  onValidate,
   onCalendarSelect,
   precision = 'capture',
   label,
@@ -39,7 +41,9 @@ export function DateInput({
       : normalizeDate(value);
   const pickLabel = tf(locale, 'app.dateInput.open', { label });
   function commit() {
-    if (editable && normalized !== value) onChange(normalized);
+    if (!editable) return;
+    if (normalized !== value) onChange(normalized);
+    onValidate?.(normalized);
   }
 
   return (
@@ -48,7 +52,7 @@ export function DateInput({
         ref={input}
         type="text"
         autoComplete="off"
-        placeholder={precision === 'capture' ? t(locale, 'app.dateInput.placeholder') : undefined}
+        placeholder={precision === 'year' ? undefined : t(locale, 'app.dateInput.placeholder')}
         {...props}
         className={joinClassNames('input', className)}
         value={value}
@@ -56,7 +60,16 @@ export function DateInput({
           commit();
           onBlur?.(event);
         }}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          onChange(next);
+          if (
+            precision !== 'year' &&
+            !(event.nativeEvent as InputEvent).isComposing &&
+            hasDefiniteDateError(next)
+          )
+            onValidate?.(next);
+        }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (

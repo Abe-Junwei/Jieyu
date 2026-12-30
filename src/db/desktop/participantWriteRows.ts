@@ -1,3 +1,4 @@
+import { validBirthInput, validParticipantDate } from '../../desktop/participantProfileRules';
 import { isParticipantYears } from '../../desktop/participantYears';
 import type Database from 'better-sqlite3';
 import { profileColumns, profileFields } from './personFieldNames';
@@ -39,12 +40,14 @@ function byId(left: string, right: string) {
   return Buffer.compare(Buffer.from(left), Buffer.from(right));
 }
 
-export function validateParticipantProfile(fields: ParticipantSnapshot['fields']) {
+export function validateParticipantProfile(
+  fields: ParticipantSnapshot['fields'],
+  savedBirth?: string | null,
+) {
   if (
     (fields.education === 'other') !== (fields.educationOther != null) ||
-    (fields.birthDate != null && fields.birthYear != null) ||
-    (fields.birthYear != null &&
-      (!Number.isSafeInteger(fields.birthYear) || fields.birthYear < 0)) ||
+    !validBirthInput(fields.birthDate, savedBirth) ||
+    (fields.consentDate != null && !validParticipantDate(fields.consentDate)) ||
     [fields.schoolYears, fields.residenceYears].some((n) => n != null && !isParticipantYears(n)) ||
     (fields.notes != null && Object.values(fields.notes).some((v) => v.trim() === ''))
   )
@@ -81,7 +84,7 @@ export function draft(
     )
       Object.assign(fields, { [key]: null });
   }
-  validateParticipantProfile(fields);
+  validateParticipantProfile(fields, current?.data.fields.birthDate);
   return {
     fields,
     projectRoles: roles,

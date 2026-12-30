@@ -189,10 +189,10 @@ export function ParticipantConsent(props: ConsentProps) {
           onChange={(consentMethod) => update({ consentMethod })}
         />
         <DraftDate
-          precision="day"
+          precision="capture"
           label={label('consentDate')}
           value={fields.consentDate}
-          error={error === 'consentDate' ? 'dateError' : undefined}
+          invalid={error === 'consentDate'}
           onChange={(consentDate) => update({ consentDate })}
         />
       </div>

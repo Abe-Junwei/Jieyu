@@ -82,12 +82,10 @@ function Basic({ data, detail, onChange, error }: FieldProps) {
         <DraftDate
           precision="birth"
           label={label('birth')}
-          value={f.birthYear != null ? String(f.birthYear).padStart(4, '0') : f.birthDate}
-          onChange={(value) => {
-            const year = value && /^\d{4}$/.test(value) ? Number(value) : null;
-            update({ birthYear: year, birthDate: year === null ? value : null });
-          }}
-          error={error === 'birth' ? 'birthdayError' : undefined}
+          value={f.birthDate}
+          saved={saved.birthDate}
+          onChange={(birthDate) => update({ birthDate })}
+          invalid={error === 'birth'}
         />
         <div className="dialog-field">
           <span className="dialog-field-label">{label('age')}</span>

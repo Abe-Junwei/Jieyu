@@ -212,7 +212,14 @@ export type Preview = {
     id: string;
     fields: Field[];
   }[];
-  issue?: 'invalidPair' | 'invalidDate' | 'dateFormat' | 'reversed' | 'requiredDate' | undefined;
+  issue?:
+    | 'invalidPair'
+    | 'invalidDate'
+    | 'invalidMonth'
+    | 'dateFormat'
+    | 'reversed'
+    | 'requiredDate'
+    | undefined;
   error?: 'missing' | 'invalid' | 'incomplete';
   target?: string;
 };

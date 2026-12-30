@@ -177,6 +177,8 @@ if (dashboardEnabled)
         await dialog.locator('select[name=startDate]').selectOption('set');
         const date = dialog.locator('input[name=startDate]');
         const warning = dialog.locator('#batch-input-error');
+        await date.fill('1987-13');
+        await expect(warning).toContainText(/月份应在|Month must/);
         await date.fill('2');
         await expect(save).toBeDisabled();
         await expect(dialog.getByRole('alert')).toHaveCount(0);

@@ -1,7 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { validBirthInput } from '../desktop/participantProfileRules';
+import { parseCaptureDate } from '../components/ui/dateValue';
 import { DateInput } from '../components/ui/DateInput';
 import { FormField } from '../components/ui/FormField';
-import { useLocale } from '../i18n';
+import { t, useLocale, type Locale } from '../i18n';
 import { fieldLabel, type FieldLabel } from './ParticipantFieldsModel';
 
 interface ControlProps<T> {
@@ -10,28 +12,55 @@ interface ControlProps<T> {
   onChange: (value: T | null) => void;
   error?: FieldLabel | undefined;
 }
+function dateMessage(locale: Locale, value: string, birth: boolean, saved?: string | null) {
+  const parsed = parseCaptureDate(value);
+  if ('error' in parsed) return t(locale, `app.metadata.${parsed.error}`);
+  return birth && parsed.date && !validBirthInput(parsed.date.value, saved)
+    ? fieldLabel(locale, 'birthdayError')
+    : undefined;
+}
+
 export function DraftDate({
   label,
   value,
   onChange,
-  error,
+  invalid,
   precision,
-}: ControlProps<string> & { precision: 'birth' | 'day' }) {
+  saved,
+}: Omit<ControlProps<string>, 'error'> & {
+  precision: 'birth' | 'capture';
+  invalid: boolean;
+  saved?: string | null | undefined;
+}) {
   const locale = useLocale();
+  const [checked, setChecked] = useState<string | null>(null);
+  const error =
+    invalid || (checked !== null && checked === value)
+      ? dateMessage(locale, value ?? '', precision === 'birth', saved)
+      : undefined;
   const id = useId();
   return (
     <FormField
       htmlFor={id}
       label={label}
-      error={error && <span id={id + '-error'}>{fieldLabel(locale, error)}</span>}
+      error={
+        error && (
+          <span id={id + '-error'} role="alert">
+            {error}
+          </span>
+        )
+      }
     >
       <DateInput
         id={id}
         label={label}
         precision={precision}
-        placeholder={precision === 'birth' ? fieldLabel(locale, 'yearOrDay') : 'YYYY-MM-DD'}
         value={value ?? ''}
-        onChange={(next) => onChange(next || null)}
+        onValidate={setChecked}
+        onChange={(next) => {
+          setChecked(null);
+          onChange(next || null);
+        }}
         aria-invalid={!!error}
         aria-describedby={error ? id + '-error' : undefined}
       />

@@ -539,7 +539,6 @@ export const profileFields = [
   'name',
   'pseudonym',
   'gender',
-  'birthYear',
   'birthDate',
   'dialect',
   'accent',
@@ -645,8 +644,7 @@ export function checkParticipantReceipt(raw: Record<string, unknown>) {
           text(key);
           text(n);
         }
-      } else if (k === 'birthYear') number(v);
-      else if (k === 'residenceYears' || k === 'schoolYears') {
+      } else if (k === 'residenceYears' || k === 'schoolYears') {
         if (!isParticipantYears(v)) invalid();
       } else if (k !== 'code' || id !== null || v !== '') text(v);
     }
