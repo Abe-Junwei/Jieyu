@@ -35,6 +35,7 @@ on:
       - 'src/db/desktop/projectOverview*.ts'
       - 'src/db/desktop/projectFlowSeed.test.ts'
       - 'src/test/desktopCliMediaFixture.ts'
+      - 'src/test/desktopCliProcess.ts'
       - 'src/db/desktop/notes.ts'
       - 'src/db/desktop/points.ts'
       - 'src/db/desktop/media*.ts'

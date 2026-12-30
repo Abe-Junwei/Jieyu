@@ -119,7 +119,15 @@ export function checksFor(files, root = process.cwd()) {
     checks.push(
       ['node', '--test', 'scripts/cli-baseline.test.mjs'],
       ['node', 'scripts/audit-desktop-cli.mjs', '--check'],
-      ['exec', 'vitest', 'run', 'src/desktop/cli/deliveryParity.test.ts'],
+      [
+        'exec',
+        'vitest',
+        'run',
+        'src/desktop/cli/deliveryParity.test.ts',
+        'src/desktop/cli/inputParity.test.ts',
+        'src/desktop/cli/reopenParity.test.ts',
+        '--testTimeout=60000',
+      ],
     );
   }
   const tests = new Set();

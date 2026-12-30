@@ -77,7 +77,7 @@ jobs:
           fi
           node --test scripts/cli-baseline.test.mjs
           node scripts/audit-desktop-cli.mjs --check --base "$CLI_BASE"
-          npx vitest run src/desktop/cli/deliveryParity.test.ts
+          npx vitest run src/desktop/cli/deliveryParity.test.ts src/desktop/cli/inputParity.test.ts src/desktop/cli/reopenParity.test.ts --testTimeout=60000
       - name: Desktop history coverage
         if: needs.scope.outputs.mode != 'docs'
         env:
