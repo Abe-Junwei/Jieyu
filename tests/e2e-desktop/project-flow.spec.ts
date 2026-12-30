@@ -3650,10 +3650,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const menuStyle = await page.getByRole('menu').first().evaluate((menu) => {
         const shell = getComputedStyle(menu);
         const row = getComputedStyle(menu.querySelector('[role="menuitem"]')!);
-        return { width: menu.getBoundingClientRect().width, padding: shell.padding, radius: shell.borderRadius, shadow: shell.boxShadow,
+        return { width: shell.width, renderedWidth: menu.getBoundingClientRect().width, padding: shell.padding, radius: shell.borderRadius, shadow: shell.boxShadow,
           fontSize: row.fontSize, lineHeight: row.lineHeight, fontWeight: row.fontWeight, rowHeight: row.height };
       });
-      expect(menuStyle).toMatchObject({ width: 264, padding: '4px', radius: '8px', fontSize: '14px', lineHeight: '22px', fontWeight: '400', rowHeight: '32px' });
+      // Fractional placement can yield a 264.000061px DOMRect on Chromium.
+      expect(menuStyle.renderedWidth).toBeCloseTo(264, 3);
+      expect(menuStyle).toMatchObject({ width: '264px', padding: '4px', radius: '8px', fontSize: '14px', lineHeight: '22px', fontWeight: '400', rowHeight: '32px' });
       expect(menuStyle.shadow).toContain('0px 2px 8px 0px');
       await page.screenshot({ path: test.info().outputPath('batch-menu-compact.png') });
       await page.getByRole('menuitem', { name: /Skip processing for 3 segments|跳过所选 3 段的处理/ }).click();
@@ -3680,11 +3682,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page.getByRole('menuitem', { name: /^(Interlocutor|会话人)$/ }).hover();
       const submenus = page.getByRole('menu');
       await expect(submenus).toHaveCount(2);
-      expect(await submenus.nth(1).evaluate((menu) => ({ width: menu.getBoundingClientRect().width, fontSize: getComputedStyle(menu.querySelector('[role="menuitem"]')!).fontSize })))
-        .toEqual({ width: 264, fontSize: '14px' });
+      await expect(submenus.nth(1)).toHaveCSS('width', '264px');
+      await expect(submenus.nth(1).getByRole('menuitem').first()).toHaveCSS('font-size', '14px');
       const parentBox = await submenus.nth(0).boundingBox();
       const childBox = await submenus.nth(1).boundingBox();
       if (!parentBox || !childBox) throw new Error('menu geometry missing');
+      expect(childBox.width).toBeCloseTo(264, 3);
       expect(childBox.x + childBox.width <= parentBox.x || childBox.x >= parentBox.x + parentBox.width).toBe(true);
       await page.screenshot({ path: test.info().outputPath('batch-menu-speaker-submenu.png') });
       // Leaving both panels must dismiss the hover submenu without closing the root.

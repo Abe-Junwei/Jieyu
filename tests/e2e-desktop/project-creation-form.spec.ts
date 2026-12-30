@@ -2428,16 +2428,24 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if (!(await add.isVisible())) await section.locator('summary').click();
         await expectRecordAppendPosition(add, source === 'B');
         await add.click();
-        await editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)').fill('2025');
+        const year = editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)');
+        await expect(year).toBeFocused();
+        await year.fill('2025');
         await editor.locator('input[name=source]').fill(source);
         const input = editor.locator('[name=' + key + ']');
         if (kind === 'vitality' || kind === 'transmission') await input.selectOption(value);
         else await input.fill(value);
+        await expect(input).toHaveValue(value);
         await editor.getByRole('checkbox').check();
         await action(zh ? '保存记录' : 'Save record').click();
-        await expect(
-          editor.locator('.metric-table td').getByText(source, { exact: true }),
-        ).toBeVisible();
+        const saved = editor.locator(`.metric-table[data-kind="${kind}"] td`).getByText(source, {
+          exact: true,
+        });
+        await expect(saved).toBeVisible();
+        // The row mounts before DesktopLanguageRecords restores focus and scroll.
+        // Wait for that handoff before opening the next observation editor.
+        const row = saved.locator('xpath=ancestor::tr');
+        await expect(row.getByRole('button').first()).toBeFocused();
       }
       await expect(groups.first().getByRole('table')).toBeVisible();
       await expect(groups.first().getByRole('columnheader')).toHaveCount(6);

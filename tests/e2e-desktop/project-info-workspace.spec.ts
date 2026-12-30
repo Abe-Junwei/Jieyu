@@ -814,7 +814,9 @@ if (dashboardEnabled) {
             });
             await vitality.locator('summary').click();
             await vitality.locator('#observation-vitality').click();
-            await vitality.locator('input[type=number]').first().fill('2015');
+            const vitalityYear = vitality.locator('input[type=number]').first();
+            await expect(vitalityYear).toBeFocused();
+            await vitalityYear.fill('2015');
             await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');
             await vitality.locator('[name=endangerment_level]').selectOption('safe');
             await vitality.locator('[name=aes_status]').selectOption('threatened');
@@ -858,6 +860,8 @@ if (dashboardEnabled) {
             await expect(trigger).toBeFocused();
             await trigger.click();
             await prefer.click();
+            await expect(vitalityYear).toBeFocused();
+            await expect(vitality.getByRole('checkbox')).toBeChecked();
             await bar.locator('[data-form-command=submit]').click();
             await expect(table.locator('.observation-preferred')).toBeVisible();
             await expect(trigger).toHaveCount(0);
