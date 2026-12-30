@@ -763,7 +763,8 @@ if (dashboardEnabled) {
             await expectRecordAppendPosition(add, false);
             await capturePanelThemes(workspace, 'info-usage-empty');
             await add.press('Enter');
-            await expect(groups.locator('input[type=number]').first()).toBeFocused();
+            const yearOptions = { name: zh ? '年份（可选）' : 'Year (optional)', exact: true };
+            await expect(groups.getByRole('textbox', yearOptions)).toBeFocused();
             await expect(add).toBeDisabled();
             const standardHeight = await count.evaluate((el) => el.getBoundingClientRect().height);
             await count.fill('-1');
@@ -814,7 +815,7 @@ if (dashboardEnabled) {
             });
             await vitality.locator('summary').click();
             await vitality.locator('#observation-vitality').click();
-            const vitalityYear = vitality.locator('input[type=number]').first();
+            const vitalityYear = vitality.getByRole('textbox', yearOptions);
             await expect(vitalityYear).toBeFocused();
             await vitalityYear.fill('2015');
             await vitality.locator('[name=source]').fill(zh ? '调查' : 'Survey');

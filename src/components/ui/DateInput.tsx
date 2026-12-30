@@ -101,7 +101,6 @@ export function DateInput({
         </button>
       )}
       <button
-        className="date-input-open"
         type="button"
         aria-label={pickLabel}
         aria-haspopup="dialog"

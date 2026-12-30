@@ -60,6 +60,11 @@ export async function launch(
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );
   if (name === 'creation-directory') {
+    // Keep only Chromium crash locations, never the message or form data.
+    app.process().stderr?.on('data', (chunk: Buffer) => {
+      for (const match of chunk.toString().matchAll(/FATAL:([\w./-]+\(\d+\))/g))
+        console.error('directory-renderer-fatal', match[1]);
+    });
     // Playwright reports only "Target crashed". Capture the process reason
     // for both directory flows without logging any project or form data.
     app.on('console', (message) => {

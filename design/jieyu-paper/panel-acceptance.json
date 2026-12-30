@@ -11920,23 +11920,23 @@
   {
     "scope": "date-field",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-30T14:16:09.793Z",
+    "capturedAt": "2026-12-30T22:44:15.788Z",
     "light": {
-      "image": "a35405a9cc8f7bae",
+      "image": "a2c12fb52e942f21",
       "focused": 7
     },
     "dark": {
-      "image": "b5eb902e36e43288",
+      "image": "892fb0632a0ff8dd",
       "focused": 7
     },
     "files": {
-      "src/components/ui/DateInput.tsx": "3be30e18925baa54"
+      "src/components/ui/DateInput.tsx": "bc83ae6f60a65743"
     },
     "keyboard": "短年份按四位显示，Alt+下键、Enter 确认保持原年份。",
     "error": "日历选定倒序范围后结束日期立即关联错误提示，保存回焦。更正后重开读回 1985-07 至 1986。",
     "exceptions": {
       "e4b736787689dfb2": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。",
-      "92331aa01a4321ce": "公共 input 内嵌清空及日历图标按钮，预留独立点击区，Alt+下键打开，Esc 返回。"
+      "bbb5980a7f4ca9e5": "日历图标使用日期框的直接子按钮样式。按本地化名称验证焦点，Alt+下键打开，Esc 返回。"
     }
   },
   {

@@ -2490,6 +2490,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         await expect(input).toHaveValue(value);
         await editor.getByRole('checkbox').check();
         await action(zh ? '保存记录' : 'Save record').click();
+        // Wait for the editor to unmount before inspecting the replacement row.
+        await expect(yearInput).toHaveCount(0);
         const saved = editor.locator(`.metric-table[data-kind="${kind}"] td`).getByText(source, {
           exact: true,
         });

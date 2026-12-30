@@ -463,7 +463,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await captureDate.press('Tab');
       await expect(dates.locator('.date-input-clear')).toBeFocused();
       await page.keyboard.press('Tab');
-      await expect(dates.locator('.date-input-open')).toBeFocused();
+      await expect(
+        dates.getByRole('button', {
+          name: locale === 'zh-CN' ? '选择日期' : 'Select Date',
+          exact: true,
+        }),
+      ).toBeFocused();
       await captureDate.press('Shift+Tab');
       const rangeToggle = dates.getByRole('checkbox');
       await expect(rangeToggle).toBeFocused();
