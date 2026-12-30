@@ -174,10 +174,17 @@ if (dashboardEnabled)
         await choices.nth(1).press('Space');
         await expect(choices).toHaveCount(50);
         await expect(search).toBeFocused();
+        await expect(next).toBeEnabled();
+        // Clearing changes the query key. The previous 50 rows remain visible
+        // while paging is disabled, so their count cannot signal readiness.
+        const releaseClear = await holdNextPage(app);
         await clear.press('Enter');
         await expect(clear).toBeDisabled();
         await expect(search).toBeFocused();
         await expect(choices).toHaveCount(50);
+        await expect(next).toBeDisabled();
+        await releaseClear();
+        await expect(next).toBeEnabled();
         await next.press('Enter');
         await expect(choices).toHaveCount(3);
         await expect(choices.first()).toBeFocused();
@@ -188,6 +195,7 @@ if (dashboardEnabled)
         await releasePrevious();
         await expect(choices).toHaveCount(50);
         await expect(search).toBeFocused();
+        await expect(next).toBeEnabled();
         await next.press('Enter');
         await expect(choices).toHaveCount(3);
         await search.fill('Ref12');
