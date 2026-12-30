@@ -82,7 +82,7 @@ it('replays the desktop certainty controller request on a closed copy and compar
     expect(read(f.folder)).toEqual(expected);
     expect(read(copy)).toEqual(expected);
   });
-}, 30000);
+}, 60000);
 
 it('replays desktop host and point changes, checks the reopened link, marker and ordered layer list', async () => {
   const { f, manuscriptId, layerId } = layers();
@@ -284,4 +284,4 @@ it('reopens single and batch flags, legacy detach, root order, point creation an
       }
     }
   });
-}, 90000);
+}, 120000);

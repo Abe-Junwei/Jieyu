@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { rememberCliLocale } from './locale';
 
+// Two SQLite projects and eight launches took 81s together on Windows CI.
+// Each command still has its own 10s deadline in withCli.
 it('streams one JSON result and exits with the domain status in a separate process', async () => {
   await withCli((root, invoke) => {
     const dir = join(root, 'project');
@@ -39,7 +41,7 @@ it('streams one JSON result and exits with the domain status in a separate proce
     broken.close();
     check(5, 'doctor', join(root, 'broken'));
   });
-}, 30000);
+}, 120000);
 
 it('discovers only public commands without a project, localized text stays off the JSON channel', async () => {
   await withCli((root, invoke) => {
