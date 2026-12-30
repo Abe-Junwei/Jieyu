@@ -336,7 +336,14 @@
     "@babel/core": "^7.29.7",
     "@babel/plugin-transform-runtime": "^7.29.0",
     "js-yaml": "^4.2.0",
-    "undici": "^7.28.0",
+    "undici@^7": "^7.28.0",
+    "minimatch@>=7 <11.0.25": "11.0.31",
+    "@electron/rebuild": {
+      "node-gyp": "13.2.0"
+    },
+    "app-builder-lib@26.18.0": {
+      "tar": "8.2.3"
+    },
     "@opentelemetry/otlp-transformer": {
       "protobufjs": "^8.6.5"
     },

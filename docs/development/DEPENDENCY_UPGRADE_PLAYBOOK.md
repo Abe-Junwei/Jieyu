@@ -3,7 +3,7 @@ title: Dependency upgrade playbook
 doc_type: guide
 status: active
 owner: repo
-last_reviewed: 2026-10-15
+last_reviewed: 2026-12-30
 source_of_truth: development-guide
 ---
 
@@ -50,6 +50,22 @@ which is flagged by **GHSA-w5hq-g745-h8pq** (patched in `uuid@14.0.0+`). To keep
 
 When upgrading **`@maptiler/sdk`**, re-check `npm audit --omit=dev` and whether this
 override is still needed (upstream may bump `uuid` to ≥14 and make the override redundant).
+
+## Electron build dependencies
+
+Use Node 22.22.2 or newer on the 22.x line for native rebuilds. The pinned
+node-gyp 13.2 also supports Node 24.15+ on the 24.x line and Node 26+.
+This applies to the development toolchain. Electron supplies its own runtime.
+
+- Keep node-gyp and tar compatible. [tar 8](https://github.com/isaacs/node-tar/releases/tag/v8.0.0)
+  changed the stream API. [node-gyp 13.2](https://github.com/nodejs/node-gyp/releases/tag/v13.2.0)
+  supports that API. Remove the rebuild override once upstream selects a compatible
+  node-gyp. Keep the undici 7 override scoped so node-gyp can use undici 8.
+- Recheck app-builder-lib's tar range on each builder upgrade. Verify file-based
+  creation and extraction, then exercise the packaged Windows and macOS applications.
+- Only override affected minimatch ranges. Keep 3.x and 5.x consumers on their
+  existing interfaces. Check the resolved versions with `npm ls minimatch tar node-gyp undici`
+  and test ESLint, glob matching and native packaging before removing overrides.
 
 ## After merge
 

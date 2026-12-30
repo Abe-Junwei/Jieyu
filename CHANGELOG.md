@@ -10,6 +10,8 @@ as described in `docs/development/VERSIONING.md` (when present on the default br
 
 ### Changed
 
+- Updated the Electron build dependencies to use tar 8.2.3, node-gyp 13.2.0 and minimatch 11.0.31 for affected consumers. Native rebuilds on Node 22 now require 22.22.2 or newer.
+
 - **Dependency compatibility (#481)**: Upgrade the OpenTelemetry stack to API 1.10, SDK/core/resources 3.0 and OTLP exporter 0.300; replace the retired trace-base/web packages with `sdk-trace`, preserving context propagation, export scrubbing and circuit breaking. Retain the other grouped dependency updates.
 
 - **Lexicon entry overview**: The entry overview grid lives in `LexiconEntryOverview`. `LexiconPage` only assembles that panel. Field values and test ids are unchanged.
