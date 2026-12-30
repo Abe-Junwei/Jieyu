@@ -5,6 +5,7 @@ import { baseline, report, summarize } from './cli-baseline.mjs';
 import { checkGuide } from './cli-guide.mjs';
 import ts from 'typescript';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { checkDelivery } from './cli-delivery.mjs';
 import assert from 'node:assert/strict';
 
 const base = 'src/db/desktop/';
@@ -279,6 +280,19 @@ const md = [
   '',
 ].join('\n');
 const dest = 'docs/execution/specs/desktop-cli-contract-access/design.md';
+const baseAt = process.argv.indexOf('--base');
+if (baseAt >= 0) {
+  const ref = process.argv[baseAt + 1];
+  assert(
+    ref && !ref.startsWith('-') && process.argv.includes('--check'),
+    '--base requires a ref and --check',
+  );
+  const previous = execFileSync('git', ['show', ref + ':' + dest], {
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  checkDelivery(previous.replaceAll('\r', ''), ledger);
+}
 const original = readFileSync(dest, 'utf8');
 const marker = /<!-- cli-audit:start -->[\s\S]*?<!-- cli-audit:end -->/g;
 assert.equal(original.match(marker)?.length, 1);

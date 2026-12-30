@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
-import { publicIdentifier, publicLabel } from './formalText';
+import { editInputs } from './sharedEditInputs';
 import { desktopOperations } from './operationContract';
 import { withEditReceipt } from './editReceipts';
 import {
@@ -14,21 +14,13 @@ import {
 } from './points';
 
 type Db = InstanceType<typeof Database>;
-export const pointIdentifier = z.string().regex(publicIdentifier);
-export const pointLabel = z
-  .string()
-  .regex(publicLabel)
-  .regex(/^[^\0\uD800-\uDFFF]*$/u);
+export const pointIdentifier = editInputs.movePoint.shape.id;
+export const pointLabel = editInputs.labelPoint.shape.label;
+const timeMs = editInputs.movePoint.shape.timeMs;
 const common = { projectId: pointIdentifier, operationId: pointIdentifier };
-const timeMs = z.int().nonnegative();
-const create = z.strictObject({
-  ...common,
-  layerId: pointIdentifier,
-  timeMs,
-  label: pointLabel.optional(),
-});
-const move = z.strictObject({ ...common, id: pointIdentifier, timeMs });
-const update = z.strictObject({ ...common, id: pointIdentifier, label: pointLabel });
+const create = z.strictObject({ ...common, ...editInputs.createPoint.shape });
+const move = z.strictObject({ ...common, ...editInputs.movePoint.shape });
+const update = z.strictObject({ ...common, ...editInputs.labelPoint.shape });
 export const pointWrites = [
   {
     command: 'points.create',

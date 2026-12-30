@@ -1,59 +1,13 @@
 import { it, expect } from 'vitest';
-import { rolldown } from 'rolldown';
-import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  rmSync,
-  utimesSync,
-} from 'node:fs';
+import { withCli } from '../../test/desktopCliProcess';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, utimesSync } from 'node:fs';
 import { PROJECT_LOCK_NAME, PROJECT_LOCK_STALE_MS } from '../skeleton/projectLock';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { openConfiguredFixture } from '../../test/desktopConfiguredFixture';
 import { rememberCliLocale } from './locale';
 
-// The test-only adapter runs the actual command code. No production switch or Electron window.
-type Invoke = (args: string[]) => { status: number | null; stdout: string; stderr: string };
-async function withCli(assertions: (root: string, invoke: Invoke) => void) {
-  const root = mkdtempSync(join(tmpdir(), 'cli-process-'));
-  const bundle = await rolldown({
-    input: 'src/desktop/cli/runCli.ts',
-    platform: 'node',
-    transform: { define: { 'import.meta.env.DEV': 'false' } },
-    external: ['better-sqlite3', 'linkedom'],
-  });
-  try {
-    const { output } = await bundle.generate({ format: 'cjs', codeSplitting: false });
-    const file = join(root, 'cli.cjs');
-    writeFileSync(
-      file,
-      output[0].code +
-        `
-const result=module.exports.runCli(process.argv.slice(process.argv[2]==='test-crash'?3:2),{version:'1.0.0',userData:__dirname,logs:__dirname,systemLocale:'en-US'});
-if(process.argv[2]==='test-crash')process.kill(process.pid,'SIGKILL');
-process.stdout.write(result.stdout);
-process.stderr.write(result.stderr);
-process.exitCode=result.exitCode;
-`,
-    );
-    const invoke = (args: string[]) =>
-      spawnSync(process.execPath, [file, ...args], {
-        encoding: 'utf8',
-        cwd: root,
-        timeout: 10000,
-        env: { ...process.env, NODE_PATH: join(process.cwd(), 'node_modules') },
-      });
-    assertions(root, invoke);
-  } finally {
-    await bundle.close();
-    rmSync(root, { recursive: true, force: true });
-  }
-}
-
+// Two SQLite projects and eight launches took 81s together on Windows CI.
+// Each command still has its own 10s deadline in withCli.
 it('streams one JSON result and exits with the domain status in a separate process', async () => {
   await withCli((root, invoke) => {
     const dir = join(root, 'project');
@@ -87,7 +41,7 @@ it('streams one JSON result and exits with the domain status in a separate proce
     broken.close();
     check(5, 'doctor', join(root, 'broken'));
   });
-}, 30000);
+}, 120000);
 
 it('discovers only public commands without a project, localized text stays off the JSON channel', async () => {
   await withCli((root, invoke) => {

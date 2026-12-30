@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { editInputs } from './sharedEditInputs';
 import { z } from 'zod';
 import { publicIdentifier } from './formalText';
 import { desktopOperations } from './operationContract';
@@ -15,12 +16,7 @@ import { setUnitsProcessing } from './unitProcessing';
 type Db = InstanceType<typeof Database>;
 const id = z.string().regex(publicIdentifier);
 const scope = { projectId: id, layerId: id, operationId: id };
-const unitIds = z
-  .array(id)
-  .min(1)
-  .refine((ids) => new Set(ids).size === ids.length)
-  .meta({ uniqueItems: true });
-const certainty = z.enum(['not_understood', 'uncertain', 'certain']).nullable();
+const certainty = editInputs.certainty.shape.value;
 const row = { unitId: id, changed: z.boolean(), createsEmptyText: z.boolean() };
 const skipPreview = {
   manuscriptId: id,
@@ -37,21 +33,21 @@ export const unitFlagWrites = [
   {
     command: 'units.setSkipProcessing',
     id: 'cli.skipUnit',
-    schema: z.strictObject({ ...scope, unitId: id, skip: z.boolean() }),
+    schema: z.strictObject({ ...scope, ...editInputs.skip.shape }),
     preview: skipPreview,
     example: { layerId: 'unit-layer', unitId: 'unit-a', skip: true },
   },
   {
     command: 'units.setManySkipProcessing',
     id: 'cli.skipUnits',
-    schema: z.strictObject({ ...scope, unitIds, skip: z.boolean() }),
+    schema: z.strictObject({ ...scope, ...editInputs.skipMany.shape }),
     preview: skipPreview,
     example: { layerId: 'unit-layer', unitIds: ['unit-a', 'unit-b'], skip: true },
   },
   {
     command: 'units.setCertainty',
     id: 'cli.unitCertainty',
-    schema: z.strictObject({ ...scope, unitIds, textLayerId: id, value: certainty }),
+    schema: z.strictObject({ ...scope, ...editInputs.certainty.shape }),
     preview: certaintyPreview,
     example: {
       layerId: 'unit-layer',

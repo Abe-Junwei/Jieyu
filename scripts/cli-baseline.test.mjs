@@ -1,3 +1,4 @@
+import { checkDelivery } from './cli-delivery.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -304,4 +305,30 @@ test('a delivered result enters the denominator even if its CLI is missing', () 
   assert.equal(result.gap, 119);
   assert.equal(result.planned, 31);
   assert.throws(() => summarize([{ status: 'unknown' }]), /unclassified delivery status/);
+});
+
+test('delivery compares identities, including shared branches and protected outcomes', () => {
+  const rows = baseline(fixture());
+  const design = '<!-- cli-audit:start -->\n' + report(rows) + '\n### 领域汇总';
+  const replace = (id, status) => rows.map((r) => (r.id === id ? { ...r, status } : r));
+  checkDelivery(design, rows);
+  checkDelivery(design, replace('assets.unlink', 'covered'));
+  const swap = replace('assets.unlink', 'covered').map((r) =>
+    r.id === 'notes.list/body' ? { ...r, status: 'gap' } : r,
+  );
+  assert.throws(() => checkDelivery(design, swap), /notes.list\/body/);
+  assert.throws(
+    () => checkDelivery(design, replace('session.discardClose', 'excluded')),
+    /session.discardClose/,
+  );
+  assert.throws(() => checkDelivery(design, replace('workspace.locateHit', 'gap')), /new gap/);
+  assert.throws(
+    () =>
+      checkDelivery(
+        design,
+        rows.filter((r) => r.id !== 'assets.patch#roster'),
+      ),
+    /missing/,
+  );
+  assert.throws(() => checkDelivery('', rows), /missing CLI baseline/);
 });

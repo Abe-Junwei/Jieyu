@@ -3,13 +3,13 @@ title: CLI 后续写入、转交与 MCP 合同接入 requirements
 doc_type: execution-spec-requirements
 status: active
 owner: repo
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-30
 source_of_truth: desktop-cli-contract-access-spec
 ---
 
 # 后续接入范围
 
-承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第六批和存量补齐两批计划生效，后续批次须等各自前置条件，不扩大只读首程。
+承接 [1e 后续任务](../desktop-cli-readonly/tasks.md)、ADR-0143、[ADR-0179](../../../adr/0179-cli-write-preview-and-explicit-authorization.md) 与 [ADR-0180](../../../adr/0180-external-mcp-access-and-authorization.md)。按 [ADR-0208](../../../adr/0208-agent-native-desktop-parity.md) 和[主路线图](../../plans/解语-主路线图-master-roadmap-2026-06-01.md)落实 D1–D5。P0 至 P3 第六批和存量补齐九批计划生效，后续批次须等各自前置条件，不扩大只读首程。
 
 ## 规则与退出证据
 
@@ -42,6 +42,6 @@ source_of_truth: desktop-cli-contract-access-spec
 
 1. **登记完整性**。当前合同键、处理器、历史登记须集合相等。桥接属性、历史入口与聚合命令还须单列。每个新增项必须有归属、入口决定与证据，动态调用缺证据列为待查。
 2. **业务覆盖率**。按用户任务和分支去重，例如新建人员、清空角色、删除人员分别验收。分母仅含已正式交付且应程序化的业务任务，含尚未写适配器或尚无回执的缺口。待随模块交付的分支标明归属，不进分母。纯视觉状态、内部传输、已退役操作逐项说明排除原因。高风险受限任务另报，不能靠关闭入口提高覆盖率。分子要求从真实 CLI 完成并读回与桌面一致的结果。目标 100%。按 [P0 基线](design.md#p0-业务结果基线) 分开报告 GUI 完整结果对等率与包含 CLI 独有任务的产品可程序化率。
-3. **智能体可用性**。从合成项目与自然语言目标出发，记录发现、选择、调用、核实的成功率和失败原因。能手写参数调用不算智能体自主完成。数据越权、未经确认修改、重复落库、过期覆盖任一发生即阻断。
+3. **智能体可用性（后续 Agent 阶段）**。从合成项目与自然语言目标出发，记录发现、选择、调用、核实的成功率和失败原因。能手写参数调用不算智能体自主完成。数据越权、未经确认修改、重复落库、过期覆盖任一发生即阻断。
 
-不扩展首程四条命令，不登记第二套操作清单，不直接从类型推断读写权限，不改格式或默认开关。存量按[交付范围校准](design.md#交付范围校准)分批补齐。后续新模块及已有业务新增或改变的结果须按[工程规范 §5.6](../../../../ENGINEERING.md)在同一切片交付 CLI 与 Agent Native，包含发现、Schema、授权、执行、核实和失败恢复的对等证据。入口权限保持独立。未验收不得计作覆盖。
+不扩展首程四条命令，不登记第二套操作清单，不直接从类型推断读写权限，不改格式或默认开关。存量按[交付范围校准](design.md#交付范围校准)分批补齐。后续新模块及已有业务新增或改变的结果须按[工程规范 §5.6](../../../../ENGINEERING.md)在同一切片交付 GUI 与 CLI，包含发现、Schema、授权、执行、核实和失败恢复的对等证据。入口权限保持独立。未验收不得计作覆盖。

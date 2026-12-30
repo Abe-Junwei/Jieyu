@@ -1,3 +1,4 @@
+import { editInputs, linkKinds, certaintyValues, type EditInput } from './sharedEditInputs';
 import type { ImportTicket, ImportMethod, OutcomeRequest, ImportOutcome } from './importOutcome';
 import type { BatchSelection, BatchInput, BatchRead, BatchResult } from './fieldworkBatchTypes';
 import type { MaterialOptions, MaterialTarget } from './materialTypes';
@@ -1042,7 +1043,7 @@ function checkLayerMove(input: Record<string, unknown>): LayerMove {
 }
 
 function checkLayerHostsSet(input: Record<string, unknown>): LayerHostsSet {
-  knownKeys(input, ['layerId', 'hostLayerIds', 'preferredHostLayerId', 'linkType', 'append']);
+  knownKeys(input, Object.keys(editInputs.setHosts.shape));
   if (input.append !== undefined && input.append !== true && input.append !== false) {
     throw new Error('desktop call append is not supported');
   }
@@ -1070,7 +1071,7 @@ function checkLayerHostsSet(input: Record<string, unknown>): LayerHostsSet {
 }
 
 function checkLayerHostsClear(input: Record<string, unknown>): LayerHostsClear {
-  knownKeys(input, ['layerId', 'sortOrder']);
+  knownKeys(input, Object.keys(editInputs.clearHosts.shape));
   return {
     layerId: requiredString(input.layerId, 'layerId'),
     sortOrder: requiredNumber(input.sortOrder, 'sortOrder'),
@@ -1078,7 +1079,7 @@ function checkLayerHostsClear(input: Record<string, unknown>): LayerHostsClear {
 }
 
 function checkLayerPlace(input: Record<string, unknown>): LayerPlace {
-  knownKeys(input, ['layerId', 'hostLayerId', 'beforeId']);
+  knownKeys(input, Object.keys(editInputs.place.shape));
   const hostLayerId =
     input.hostLayerId === undefined ? undefined : requiredString(input.hostLayerId, 'hostLayerId');
   const beforeId =
@@ -1104,7 +1105,7 @@ function checkLayerDelete(input: Record<string, unknown>): LayerDelete {
   };
 }
 
-const LAYER_LINK_TYPES: readonly LayerLinkType[] = ['direct', 'free', 'literal', 'pedagogical'];
+const LAYER_LINK_TYPES: readonly LayerLinkType[] = linkKinds;
 
 function layerHosts(value: unknown): LayerHostInput[] {
   if (!Array.isArray(value)) throw new Error('desktop call hosts must be an array');
@@ -1405,7 +1406,7 @@ function pointLabelText(value: unknown, name: string): string {
 }
 
 function pointCreate(input: Record<string, unknown>): PointCreate & { operationId?: string } {
-  knownKeys(input, ['id', 'layerId', 'timeMs', 'label', 'operationId']);
+  knownKeys(input, ['id', ...Object.keys(editInputs.createPoint.shape), 'operationId']);
   return {
     ...(input.id === undefined ? {} : { id: requiredString(input.id, 'id') }),
     layerId: requiredString(input.layerId, 'layerId'),
@@ -1416,7 +1417,7 @@ function pointCreate(input: Record<string, unknown>): PointCreate & { operationI
 }
 
 function pointLabel(input: Record<string, unknown>): PointLabelUpdate & { operationId?: string } {
-  knownKeys(input, ['id', 'label', 'operationId']);
+  knownKeys(input, [...Object.keys(editInputs.labelPoint.shape), 'operationId']);
   return {
     id: requiredString(input.id, 'id'),
     label: pointLabelText(input.label, 'label'),
@@ -1425,7 +1426,7 @@ function pointLabel(input: Record<string, unknown>): PointLabelUpdate & { operat
 }
 
 function pointMove(input: Record<string, unknown>): PointMove & { operationId?: string } {
-  knownKeys(input, ['id', 'timeMs', 'operationId']);
+  knownKeys(input, [...Object.keys(editInputs.movePoint.shape), 'operationId']);
   return {
     id: requiredString(input.id, 'id'),
     timeMs: requiredMs(input.timeMs, 'timeMs'),
@@ -3867,14 +3868,10 @@ export const desktopOperations = {
       preview: 'required',
     },
   ),
-  'units.setSkipProcessing': spec<
-    'undoable',
-    { unitId: string; skip: boolean; operationId?: string },
-    Unit
-  >(
+  'units.setSkipProcessing': spec<'undoable', EditInput<'skip'> & { operationId?: string }, Unit>(
     'undoable',
     (input) => {
-      knownKeys(input, ['unitId', 'skip', 'operationId']);
+      knownKeys(input, [...Object.keys(editInputs.skip.shape), 'operationId']);
       if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');
       return {
         unitId: requiredString(input.unitId, 'unitId'),
@@ -3893,30 +3890,16 @@ export const desktopOperations = {
       preview: 'required',
     },
   ),
-  'units.setCertainty': spec<
-    'undoable',
-    {
-      unitIds: string[];
-      textLayerId: string;
-      value: 'not_understood' | 'uncertain' | 'certain' | null;
-      operationId?: string;
-    },
-    Unit[]
-  >(
+  'units.setCertainty': spec<'undoable', EditInput<'certainty'> & { operationId?: string }, Unit[]>(
     'undoable',
     (input) => {
-      knownKeys(input, ['unitIds', 'textLayerId', 'value', 'operationId']);
-      if (
-        input.value !== null &&
-        input.value !== 'not_understood' &&
-        input.value !== 'uncertain' &&
-        input.value !== 'certain'
-      )
-        throw new Error('invalid certainty');
+      knownKeys(input, [...Object.keys(editInputs.certainty.shape), 'operationId']);
+      const value = input.value === null ? null : certaintyValues.find((v) => v === input.value);
+      if (value === undefined) throw new Error('invalid certainty');
       return {
         unitIds: stringIds(input.unitIds, 'unitIds'),
         textLayerId: requiredString(input.textLayerId, 'textLayerId'),
-        value: input.value,
+        value,
         ...(input.operationId === undefined
           ? {}
           : { operationId: requiredString(input.operationId, 'operationId') }),
@@ -3933,12 +3916,12 @@ export const desktopOperations = {
   ),
   'units.setManySkipProcessing': spec<
     'undoable',
-    { unitIds: string[]; skip: boolean; operationId?: string },
+    EditInput<'skipMany'> & { operationId?: string },
     Unit[]
   >(
     'undoable',
     (input) => {
-      knownKeys(input, ['unitIds', 'skip', 'operationId']);
+      knownKeys(input, [...Object.keys(editInputs.skipMany.shape), 'operationId']);
       if (!Array.isArray(input.unitIds) || input.unitIds.length === 0)
         throw new Error('processing targets are empty');
       if (typeof input.skip !== 'boolean') throw new Error('desktop call skip must be a boolean');

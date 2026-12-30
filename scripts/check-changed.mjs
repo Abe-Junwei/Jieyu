@@ -109,6 +109,27 @@ export function checksFor(files, root = process.cwd()) {
     )
   )
     checks.push(['check:desktop-history-coverage']);
+  if (
+    files.some((file) =>
+      /^(electron\/|src\/(pages|components|desktop|db\/desktop)\/|scripts\/(audit-desktop-cli|cli-|desktop-history-coverage)|docs\/execution\/specs\/desktop-cli-contract-access\/|\.github\/workflows\/ci\.yml$)/.test(
+        file,
+      ),
+    )
+  ) {
+    checks.push(
+      ['node', '--test', 'scripts/cli-baseline.test.mjs'],
+      ['node', 'scripts/audit-desktop-cli.mjs', '--check'],
+      [
+        'exec',
+        'vitest',
+        'run',
+        'src/desktop/cli/deliveryParity.test.ts',
+        'src/desktop/cli/inputParity.test.ts',
+        'src/desktop/cli/reopenParity.test.ts',
+        '--testTimeout=60000',
+      ],
+    );
+  }
   const tests = new Set();
   if (
     files.some((file) =>
@@ -181,7 +202,9 @@ export async function main(argv = process.argv.slice(2)) {
     if (argv.includes('--replay') && (baseIndex < 0 || headIndex < 0))
       throw new Error('--replay requires explicit --base and --head');
     await reviewGuide(root, {
-      bases: [baseIndex >= 0 ? argv[baseIndex + 1] : process.env.GUIDE_IMPACT_BASE ?? baseOf(root)],
+      bases: [
+        baseIndex >= 0 ? argv[baseIndex + 1] : (process.env.GUIDE_IMPACT_BASE ?? baseOf(root)),
+      ],
       head: headIndex >= 0 ? argv[headIndex + 1] : process.env.GUIDE_IMPACT_HEAD,
       pr: process.env.GUIDE_IMPACT_PR === 'true',
       replay: argv.includes('--replay'),
@@ -196,9 +219,11 @@ export async function main(argv = process.argv.slice(2)) {
     ...(argv.includes('--pre-push') ? { pushInput: readFileSync(0, 'utf8') } : {}),
   });
   const checks = checksFor(files, root).flatMap((check) =>
-    check[0] === 'check:desktop-history-coverage'
-      ? [...new Set(bases)].map((before) => [...check, '--', '--base', before])
-      : [check],
+    check[1] === 'scripts/audit-desktop-cli.mjs' && bases.length
+      ? [...new Set(bases)].map((before) => [...check, '--base', before])
+      : check[0] === 'check:desktop-history-coverage'
+        ? [...new Set(bases)].map((before) => [...check, '--', '--base', before])
+        : [check],
   );
   if (
     files.some((file) =>
