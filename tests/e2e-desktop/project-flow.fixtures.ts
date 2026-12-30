@@ -59,6 +59,24 @@ export async function launch(
       ? { args, env, locale, timeout: 60_000 }
       : { executablePath: packagedApp, args, env, locale, timeout: 60_000 },
   );
+  if (name === 'creation-directory') {
+    // Playwright reports only "Target crashed". Capture the process reason
+    // for both directory flows without logging any project or form data.
+    app.on('console', (message) => {
+      if (message.text().startsWith('directory-renderer-gone ')) console.error(message.text());
+    });
+    await app.evaluate((electron) => {
+      type Exit = { reason: string; exitCode: number };
+      const { app } = electron as unknown as {
+        app: {
+          on(event: 'render-process-gone', fn: (e: unknown, wc: unknown, info: Exit) => void): void;
+        };
+      };
+      app.on('render-process-gone', (_event, _contents, details) => {
+        console.error('directory-renderer-gone ' + details.reason + ' ' + details.exitCode);
+      });
+    });
+  }
   const firstWindow = await app.firstWindow();
   if (env.JIEYU_DESKTOP_HIDE_WINDOW === '1') {
     const window = await app.browserWindow(firstWindow);
