@@ -11,16 +11,17 @@ function request(...args: string[]) {
   return JSON.parse(result.stdout);
 }
 const design = readFileSync('docs/execution/specs/desktop-cli-contract-access/design.md', 'utf8');
-const covered = design.replaceAll('\r','')
+const covered = design
+  .replaceAll('\r', '')
   .split('#### 已验收\n')[1]!
   .split('#### 受限待验')[0]!
   .split('\n')
   .filter((line) => /^\|[a-z]/.test(line))
   .map((line) => {
-  const [, task, label, evidence] = line.split('|');
-  if (!task || !label || !evidence) throw Error(line);
-  return [task,label,evidence] as const;
-});
+    const [, task, label, evidence] = line.split('|');
+    if (!task || !label || !evidence) throw Error(line);
+    return [task, label, evidence] as const;
+  });
 
 it('resolves every delivered outcome to a public contract and validates both examples', () => {
   const ajv = new Ajv({ strict: false, formats: { 'date-time': true } });

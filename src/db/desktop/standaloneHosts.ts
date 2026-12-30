@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { editInputs } from './sharedEditInputs';
 import { z } from 'zod';
 import { publicIdentifier } from './formalText';
 import { desktopOperations } from './operationContract';
@@ -15,18 +16,12 @@ import {
 
 type Db = InstanceType<typeof Database>;
 const id = z.string().regex(publicIdentifier);
-const common = { projectId: id, operationId: id, layerId: id };
-const linkType = z.enum(['direct', 'free', 'literal', 'pedagogical']);
+const common = { projectId: id, operationId: id };
+const linkType = editInputs.setHosts.shape.linkType;
 const link = z.strictObject({ hostLayerId: id, isPreferred: z.boolean(), linkType });
-const set = z.strictObject({
-  ...common,
-  hostLayerIds: z.array(id).min(1).meta({ uniqueItems: true }),
-  preferredHostLayerId: id,
-  linkType,
-  append: z.boolean().optional(),
-});
-const clear = z.strictObject({ ...common, sortOrder: z.int().nonnegative() });
-const place = z.strictObject({ ...common, hostLayerId: id.optional(), beforeId: id.optional() });
+const set = z.strictObject({ ...common, ...editInputs.setHosts.shape });
+const clear = z.strictObject({ ...common, ...editInputs.clearHosts.shape });
+const place = z.strictObject({ ...common, ...editInputs.place.shape });
 const scope = { manuscriptId: id, layerId: id };
 const order = { before: z.array(id), after: z.array(id) };
 const resultKey = 'layerId';

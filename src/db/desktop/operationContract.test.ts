@@ -36,9 +36,24 @@ describe('desktop operation contract', () => {
     const imports = contractSource.split(/\r?\n/).filter((line) => line.startsWith('import '));
     expect(imports.length).toBeGreaterThan(0);
     for (const line of imports)
-      expect(line.startsWith('import type ') || line.includes("from './desktopInputChecks'")).toBe(
-        true,
-      );
+      expect(
+        line.startsWith('import type ') ||
+          line.includes("from './desktopInputChecks'") ||
+          line.endsWith("from './sharedEditInputs';"),
+      ).toBe(true);
+    const shared = readFileSync(new URL('./sharedEditInputs.ts', import.meta.url), 'utf8');
+    expect(shared).not.toMatch(/node:|better-sqlite3/);
+    expect(
+      shared
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('import ') && !line.startsWith('import type ')),
+    ).toEqual([
+      "import { z } from 'zod';",
+      "import { publicIdentifier, publicLabel } from './formalText';",
+    ]);
+    expect(readFileSync(new URL('./formalText.ts', import.meta.url), 'utf8')).not.toMatch(
+      /node:|better-sqlite3|^import (?!type )/m,
+    );
     const checks = readFileSync(
       fileURLToPath(new URL('./desktopInputChecks.ts', import.meta.url)),
       'utf8',

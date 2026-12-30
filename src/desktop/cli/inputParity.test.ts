@@ -1,3 +1,4 @@
+import { editInputs } from '../../db/desktop/sharedEditInputs';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { runCli } from './runCli';
@@ -148,3 +149,30 @@ it.each(editWrites.map((spec) => [spec.command, spec.id] as const))(
     expect(() => checkedEdit(command, examples.invalid)).toThrow();
   },
 );
+
+// Require a populated example for every optional shared field too. A new key
+// cannot silently disappear inside a desktop normalizer or a CLI projection.
+const shared = {
+  createPoint: 'points.create',
+  movePoint: 'points.move',
+  labelPoint: 'points.updateLabel',
+  setHosts: 'layers.setHosts',
+  clearHosts: 'layers.clearHosts',
+  place: 'layers.place',
+  skip: 'units.setSkipProcessing',
+  skipMany: 'units.setManySkipProcessing',
+  certainty: 'units.setCertainty',
+} as const satisfies Record<keyof typeof editInputs, (typeof editWrites)[number]['command']>;
+
+it.each(Object.entries(shared))('round trips all shared fields of %s', (key, method) => {
+  const { id } = editWrites.find((s) => s.command === method)!;
+  const request = { ...schema(id).examples.valid, ...(key === 'setHosts' ? { append: true } : {}) };
+  const shape = editInputs[key as keyof typeof editInputs];
+  const body = Object.fromEntries(Object.keys(shape.shape).map((k) => [k, request[k]]));
+  expect(Object.values(body)).not.toContain(undefined);
+  const expected = shape.parse(body);
+  expect(desktopOperations[method].check(body)).toEqual(expected);
+  const action = checkedEdit(method, JSON.parse(JSON.stringify(request)));
+  expect(action.input).toEqual({ ...expected, operationId: request.operationId });
+  expect(() => checkedEdit(method, { ...request, viewBasis: 'private' })).toThrow();
+});

@@ -1,3 +1,4 @@
+import type { EditInput } from './sharedEditInputs';
 import {
   trackImport,
   importStore,
@@ -54,7 +55,7 @@ import type { ConversationCreate } from './conversations';
 import type { MessageAppend } from './messages';
 import type { UnitCreate } from './units';
 import type { ContentNoteQuery, ContentNoteWrite } from './notes';
-import type { PointCreate, PointLabelUpdate, PointMove, PointQuery } from './points';
+import type { PointCreate, PointQuery } from './points';
 import type { PreviewCandidateInput } from './modelRuns';
 
 export interface DesktopBridge {
@@ -836,22 +837,12 @@ export function createDesktopClient(
         linkType: 'direct' | 'free' | 'literal' | 'pedagogical';
       },
     ) => once(sessionId, 'layers.previewHosts', input),
-    setLayerHosts: (
-      sessionId: string,
-      input: {
-        layerId: string;
-        hostLayerIds: string[];
-        preferredHostLayerId: string;
-        linkType: 'direct' | 'free' | 'literal' | 'pedagogical';
-        append?: boolean;
-      },
-    ) => receipted(sessionId, 'layers.setHosts', input),
-    clearLayerHosts: (sessionId: string, input: { layerId: string; sortOrder: number }) =>
+    setLayerHosts: (sessionId: string, input: EditInput<'setHosts'>) =>
+      receipted(sessionId, 'layers.setHosts', input),
+    clearLayerHosts: (sessionId: string, input: EditInput<'clearHosts'>) =>
       receipted(sessionId, 'layers.clearHosts', input),
-    placeLayer: (
-      sessionId: string,
-      input: { layerId: string; hostLayerId?: string; beforeId?: string },
-    ) => receipted(sessionId, 'layers.place', input),
+    placeLayer: (sessionId: string, input: EditInput<'place'>) =>
+      receipted(sessionId, 'layers.place', input),
     renameLayer: (sessionId: string, input: { id: string; name: Record<string, string> }) =>
       receipted(sessionId, 'layers.rename', input),
     setLayerHeight: (sessionId: string, input: { id: string; laneHeight: number }) =>
@@ -899,9 +890,9 @@ export function createDesktopClient(
       sessionId: string,
       input: { method: string; input: Record<string, unknown>; scope: UnitViewScope },
     ) => once(sessionId, 'units.previewViewEdit', input),
-    setUnitSkipProcessing: (sessionId: string, input: { unitId: string; skip: boolean }) =>
+    setUnitSkipProcessing: (sessionId: string, input: EditInput<'skip'>) =>
       receipted(sessionId, 'units.setSkipProcessing', input),
-    setManyUnitSkipProcessing: (sessionId: string, input: { unitIds: string[]; skip: boolean }) =>
+    setManyUnitSkipProcessing: (sessionId: string, input: EditInput<'skipMany'>) =>
       receipted(sessionId, 'units.setManySkipProcessing', input),
     updateUnitText: (
       sessionId: string,
@@ -1116,14 +1107,8 @@ export function createDesktopClient(
       receipted(sessionId, 'notes.editUnits', { ...input }, input.operationId),
     updateUnitRecord: (sessionId: string, input: import('./unitRecords').UnitRecordUpdate) =>
       receipted(sessionId, 'units.record.update', { ...input }, input.operationId),
-    setUnitCertainty: (
-      sessionId: string,
-      input: {
-        unitIds: string[];
-        textLayerId: string;
-        value: 'not_understood' | 'uncertain' | 'certain' | null;
-      },
-    ) => receipted(sessionId, 'units.setCertainty', input),
+    setUnitCertainty: (sessionId: string, input: EditInput<'certainty'>) =>
+      receipted(sessionId, 'units.setCertainty', input),
     mergeUnits: (
       sessionId: string,
       input: {
@@ -1383,9 +1368,9 @@ export function createDesktopClient(
       once(sessionId, 'notes.listLexeme', { lexemeId }),
     createPoint: (sessionId: string, input: PointCreate) =>
       receipted(sessionId, 'points.create', { ...input }),
-    updatePointLabel: (sessionId: string, input: PointLabelUpdate) =>
+    updatePointLabel: (sessionId: string, input: EditInput<'labelPoint'>) =>
       receipted(sessionId, 'points.updateLabel', { ...input }),
-    movePoint: (sessionId: string, input: PointMove) =>
+    movePoint: (sessionId: string, input: EditInput<'movePoint'>) =>
       receipted(sessionId, 'points.move', { ...input }),
     deletePoint: (sessionId: string, id: string) => receipted(sessionId, 'points.delete', { id }),
     getPoint: (sessionId: string, id: string) => once(sessionId, 'points.get', { id }),

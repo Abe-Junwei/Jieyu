@@ -45,6 +45,7 @@ on:
       - 'src/db/desktop/fieldworkBatch*.ts'
       - 'src/db/desktop/customField*.ts'
       - 'src/db/desktop/standalone*.ts'
+      - 'src/db/desktop/sharedEditInputs.ts'
       - 'src/db/desktop/speakerHistory.ts'
       - 'src/db/desktop/personSerials.ts'
       - 'src/db/desktop/editReceipts.ts'

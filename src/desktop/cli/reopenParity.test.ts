@@ -174,3 +174,114 @@ it('replays desktop host and point changes, checks the reopened link, marker and
     }
   });
 }, 60000);
+
+it('reopens single and batch flags, legacy detach, root order, point creation and label edits', async () => {
+  const f = fixture();
+  const projectId = f.call<{ id: string }>('project.get').id;
+  const manuscriptId = f.a.scope.slice(11);
+  const { id, layerId } = f.a.unit;
+  const batch = [1000, 1500].map(
+    (startMs) =>
+      f.call<{ id: string }>('units.create', {
+        layerId,
+        startMs,
+        endMs: startMs + 500,
+        text: 'batch',
+      }).id,
+  );
+  const create = (key: string, contentType: string) =>
+    f.call<{ id: string }>('layers.create', {
+      manuscriptId,
+      key,
+      name: { und: key },
+      tierType: 'time-aligned',
+      contentType,
+    }).id;
+  const legacy = create('legacy', 'transcription');
+  const points = create('points', 'point');
+  const marker = f.call<{ id: string }>('points.create', {
+    layerId: points,
+    timeMs: 100,
+    label: 'old',
+  }).id;
+  // Only legacy links on root layers can be detached.
+  f.db
+    .prepare(
+      "INSERT INTO layer_links(id,manuscript_id,layer_id,host_layer_id,link_type,is_preferred,sort_order,created_at) VALUES ('legacy',?,?,?,'direct',1,3,?)",
+    )
+    .run(manuscriptId, legacy, layerId, new Date().toISOString());
+  closeDesktopSession(f.sessionId);
+  await withCli(async (root, invoke) => {
+    const copy = join(root, 'copy');
+    cpSync(f.folder, copy, { recursive: true });
+    const requests: { command: string; input: object }[] = [];
+    const desktop = createDesktopClient({
+      desktopCall: async (session, command, args) => {
+        requests.push({ command, input: structuredClone(args as object) });
+        return callDesktopSession(session, command, args);
+      },
+    });
+    const { sessionId } = openDesktopSession(f.folder, [f.folder]);
+    try {
+      await desktop.setUnitSkipProcessing(sessionId, { unitId: id, skip: true });
+      await desktop.setManyUnitSkipProcessing(sessionId, { unitIds: batch, skip: true });
+      await desktop.clearLayerHosts(sessionId, { layerId: legacy, sortOrder: 0 });
+      await desktop.placeLayer(sessionId, { layerId: points, beforeId: layerId });
+      await desktop.createPoint(sessionId, { layerId: points, timeMs: 800, label: '第二' });
+      await desktop.updatePointLabel(sessionId, { id: marker, label: '第一' });
+    } finally {
+      closeDesktopSession(sessionId);
+    }
+    expect(requests.map((r) => r.command)).toEqual([
+      'units.setSkipProcessing',
+      'units.setManySkipProcessing',
+      'layers.clearHosts',
+      'layers.place',
+      'points.create',
+      'points.updateLabel',
+    ]);
+    for (const { command, input } of requests) {
+      const file = join(root, 'request.json');
+      writeFileSync(
+        file,
+        JSON.stringify({
+          projectId,
+          ...(command.startsWith('units.') ? { layerId } : {}),
+          ...input,
+        }),
+      );
+      const run = (...flags: string[]) => {
+        const result = invoke([command, copy, '--input', file, '--json', ...flags]);
+        expect(result.status, command + result.stdout).toBe(0);
+        return JSON.parse(result.stdout);
+      };
+      const preview = run();
+      expect(preview.status).toBe('preview');
+      const result = run('--confirm', preview.confirmation);
+      expect(result.status).toBe('committed');
+      expect(run('--verify')).toEqual(result);
+    }
+    for (const folder of [f.folder, copy]) {
+      const session = openDesktopSession(folder, [folder]).sessionId;
+      try {
+        for (const target of [id, ...batch])
+          expect(await desktop.getUnit(session, target)).toMatchObject({ skipProcessing: true });
+        expect(await desktop.getUnit(session, f.b.unit.id)).toMatchObject({
+          skipProcessing: false,
+        });
+        expect(await desktop.listLayerLinks(session, manuscriptId)).toEqual([]);
+        expect((await desktop.listLayers(session, manuscriptId)).map((l) => l.id)).toEqual([
+          legacy,
+          points,
+          layerId,
+        ]);
+        expect(await desktop.listPoints(session, { layerId: points })).toMatchObject([
+          { id: marker, timeMs: 100, label: '第一' },
+          { timeMs: 800, label: '第二' },
+        ]);
+      } finally {
+        closeDesktopSession(session);
+      }
+    }
+  });
+}, 90000);
