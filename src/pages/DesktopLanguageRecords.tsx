@@ -67,32 +67,29 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         : 'observation-' + (target ? target.id : kind),
     );
     if (!button) return;
-    function restorePosition(target: HTMLElement) {
-      const section = target.closest('details');
-      if (section) section.open = true;
-      const scroll = target.closest<HTMLElement>('.directory-content');
-      if (scroll) {
-        scroll.scrollTop = top;
-        // Restore the sticky summary before scrollIntoView measures the row.
-        // Waiting for the scroll event would measure against the expanded heading.
-        updateSummary(scroll);
-      }
-      const table = target.closest('.metric-scroll');
-      if (table) table.scrollLeft = left;
-      target.focus({ preventScroll: true });
-      target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const section = button.closest('details');
+    if (section) section.open = true;
+    if (row && !id) {
+      // A newly created row has no previous position. Let the browser reveal it
+      // once, without replaying scroll offsets from the removed editor.
+      const active = document.activeElement;
+      const frame = requestAnimationFrame(() => {
+        if (button.isConnected && document.activeElement === active) button.focus();
+      });
+      return () => cancelAnimationFrame(frame);
     }
-    if (!row || id) {
-      restorePosition(button);
-      return;
+    const scroll = button.closest<HTMLElement>('.directory-content');
+    if (scroll) {
+      scroll.scrollTop = top;
+      // Restore the sticky summary before scrollIntoView measures the row.
+      // Waiting for the scroll event would measure against the expanded heading.
+      updateSummary(scroll);
     }
-    // The new row replaces the form and changes the sticky summary in the same commit.
-    // Restore against the new layout without taking focus back from a subsequent action.
-    const active = document.activeElement;
-    const frame = requestAnimationFrame(() => {
-      if (button.isConnected && document.activeElement === active) restorePosition(button);
-    });
-    return () => cancelAnimationFrame(frame);
+    const table = button.closest('.metric-scroll');
+    if (table) table.scrollLeft = left;
+    button.focus({ preventScroll: true });
+    button.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    return undefined;
   }, [editing, records, intent, prefix]);
 
   const record = records.find((r) => r.id === editing);

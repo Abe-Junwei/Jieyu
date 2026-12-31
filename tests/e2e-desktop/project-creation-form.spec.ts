@@ -2517,6 +2517,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
             message: `close ${kind} observation editor (${source})`,
           })
           .toBe(false);
+        // The old editor can detach before the new row receives keyboard focus.
+        await expect
+          .poll(
+            () => page.evaluate(() => document.activeElement?.closest('table')?.dataset.kind),
+            { message: `restore focus to the saved ${kind} row (${source})` },
+          )
+          .toBe(kind);
         await expect(yearInput).toHaveCount(0);
         const flashed = await warning.evaluate(({ result, observer }) => {
           observer.disconnect();
@@ -2532,6 +2539,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         // Wait for that handoff before opening the next observation editor.
         const row = saved.locator('xpath=ancestor::tr');
         await expect(row.getByRole('button').first()).toBeFocused();
+        await expect(row.getByRole('button').first()).toBeInViewport();
       }
       await expect(groups.first().getByRole('table')).toBeVisible();
       await expect(groups.first().getByRole('columnheader')).toHaveCount(6);
