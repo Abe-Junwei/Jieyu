@@ -5249,7 +5249,7 @@
   {
     "scope": "year-field",
     "spec": "tests/e2e-desktop/project-creation-form.spec.ts",
-    "capturedAt": "2026-12-30T14:17:00.770Z",
+    "capturedAt": "2026-12-31T00:50:40.020Z",
     "light": {
       "image": "d0d2ee0b72544ce6",
       "focused": 3
@@ -5259,10 +5259,10 @@
       "focused": 3
     },
     "files": {
-      "src/pages/ObservationEditor.tsx": "d0975bb3940bfd34"
+      "src/pages/ObservationEditor.tsx": "eccd3a835050484c"
     },
     "keyboard": "观察记录只输入年份，键盘填写后可切到来源字段。",
-    "error": "无效日期保留原文供修改，字段错误关联输入控件；取消选择不写入新值。",
+    "error": "年份错误关联输入框。已有同年首选时提示替换，新增首选保存期间不会提示替换自身。",
     "exceptions": {},
     "related": [
       {

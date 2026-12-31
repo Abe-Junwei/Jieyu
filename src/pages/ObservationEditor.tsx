@@ -48,7 +48,9 @@ export function ObservationEditor({
 }) {
   const { save, edit, editing, label, language } = context;
   const locale = useLocale();
-  const records = language.profile?.observations ?? emptyRecords;
+  // The save result reaches the still-mounted form before the directory refresh closes it.
+  // Compare with the records the user started editing, never with the newly saved row.
+  const [recordsAtOpen] = useState(() => language.profile?.observations ?? emptyRecords);
   const yearId = useId();
   const yearLabel = t(locale, 'app.directory.year');
   const [year, setYear] = useState(
@@ -149,7 +151,7 @@ export function ObservationEditor({
         {t(locale, 'app.directory.preferred')}
       </label>
       {preferred &&
-        records.some(
+        recordsAtOpen.some(
           (r) =>
             r.id !== record?.id &&
             r.kind === kind &&

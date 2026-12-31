@@ -2496,9 +2496,29 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         const submit = action(zh ? '保存记录' : 'Save record');
         await submit.focus();
         await expect(submit).toBeFocused();
+        const form = yearInput.locator('xpath=ancestor::form');
+        const replacement = form.locator('p[role=status]');
+        await expect(replacement).toHaveCount(source === 'B' ? 1 : 0);
+        // A newly saved preferred record must never warn that it will replace itself.
+        const warning = await form.evaluateHandle((node) => {
+          const result = { added: false };
+          const observer = new MutationObserver((changes) => {
+            for (const change of changes)
+              for (const child of change.addedNodes)
+                if (child instanceof Element && child.matches('p[role=status]')) result.added = true;
+          });
+          observer.observe(node, { childList: true });
+          return { result, observer };
+        });
         await submit.click();
         // Wait for the editor to unmount before inspecting the replacement row.
         await expect(yearInput).toHaveCount(0);
+        const flashed = await warning.evaluate(({ result, observer }) => {
+          observer.disconnect();
+          return result.added;
+        });
+        expect(flashed).toBe(false);
+        await warning.dispose();
         const saved = editor.locator(`.metric-table[data-kind="${kind}"] td`).getByText(source, {
           exact: true,
         });
