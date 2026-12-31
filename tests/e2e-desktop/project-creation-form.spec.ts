@@ -2488,8 +2488,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if (kind === 'vitality' || kind === 'transmission') await input.selectOption(value);
         else await input.fill(value);
         await expect(input).toHaveValue(value);
-        await editor.getByRole('checkbox').check();
-        await action(zh ? '保存记录' : 'Save record').click();
+        const preferred = editor.getByRole('checkbox');
+        await preferred.check();
+        await expect(preferred).toBeChecked();
+        await expect(yearInput).toHaveValue(source === 'L' ? '0987' : '2025');
+        await expect(editor.locator('input[name=source]')).toHaveValue(source);
+        const submit = action(zh ? '保存记录' : 'Save record');
+        await submit.focus();
+        await expect(submit).toBeFocused();
+        await submit.click();
         // Wait for the editor to unmount before inspecting the replacement row.
         await expect(yearInput).toHaveCount(0);
         const saved = editor.locator(`.metric-table[data-kind="${kind}"] td`).getByText(source, {

@@ -53,6 +53,8 @@ export async function launch(
   if (packaged) delete env.JIEYU_VITE_DEV_SERVER;
   env.JIEYU_DESKTOP_USER_DATA = userData;
   const args = [...(chromiumArgs ?? [])];
+  if (name === 'creation-directory' && process.platform === 'linux')
+    args.push('--enable-logging=stderr');
   if (!packaged) args.push(entryFile ?? join(process.cwd(), 'electron/dist/main.js'));
   const app = await electron.launch(
     !packaged
@@ -62,7 +64,7 @@ export async function launch(
   if (name === 'creation-directory') {
     // Keep only Chromium crash locations, never the message or form data.
     app.process().stderr?.on('data', (chunk: Buffer) => {
-      for (const match of chunk.toString().matchAll(/FATAL:([\w./-]+\(\d+\))/g))
+      for (const match of chunk.toString().matchAll(/FATAL:([\w./-]+(?:\(\d+\)|:\d+))/g))
         console.error('directory-renderer-fatal', match[1]);
     });
     // Playwright reports only "Target crashed". Capture the process reason
