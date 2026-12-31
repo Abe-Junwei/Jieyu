@@ -208,8 +208,13 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       });
       // Refresh via a real route round trip so the pending reminder is read from committed SQLite.
       await page.locator('a[href="/"]').click();
+      await expect(page.getByTestId('desktop-transcription-workspace')).toHaveCount(0);
+      await expect(page.locator('#dashboard-assets-tab')).toBeVisible();
       await page.getByRole('link', { name: /^(Transcription|转写)$/ }).click();
       await expect(page.getByTestId('desktop-transcription-workspace')).toBeVisible();
+      await expect(card.locator('.timeline-annotation-text')).toContainText(
+        unit.text[0] + 'X' + unit.text.slice(1),
+      );
       const review = card.getByRole('button', { name: /^(Review text languages|语言待复核) · 1$/ });
       await expect(review).toBeVisible();
       await expect(card.locator('[data-language-state="confirmed"]').first()).toHaveCSS(
