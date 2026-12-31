@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { LocaleProvider, preloadLocaleDictionary } from '../i18n';
@@ -247,3 +248,47 @@ it('normalizes batch endpoints, skips kept inputs and validates a zero pair', ()
   draft.actions.startDate = 'keep';
   expect(read().input).toBeDefined();
 });
+
+it.each(['startDate', 'endDate'])(
+  'reports a reversed batch range as soon as the calendar sets %s',
+  (key) => {
+    const { data, options, draft } = fixture();
+    draft.actions = { startDate: 'set', endDate: 'set' };
+    draft.startDate = '2025';
+    draft.endDate = '2026';
+    function Form() {
+      const [value, set] = useState(draft);
+      const preview = previewBatch(data, value, options);
+      return (
+        <LocaleProvider locale="en-US">
+          <FieldworkBatchFields
+            data={data}
+            options={options}
+            draft={value}
+            preview={preview}
+            targetName="River"
+            change={set}
+          />
+        </LocaleProvider>
+      );
+    }
+    render(<Form />);
+    const start = key === 'startDate';
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: start ? 'Select Collection date' : 'Select End date' }),
+      );
+    const end = screen.getByRole('textbox', { name: 'End date' });
+    open();
+    fireEvent.click(screen.getByText(start ? '2027' : '2024'));
+    expect(end).toHaveAttribute('aria-invalid', 'true');
+    expect(end).toHaveAccessibleDescription('River The end cannot precede the start.');
+    open();
+    fireEvent.click(screen.getByText(start ? '2025' : '2026'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(end, { target: { value: '2' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.blur(end);
+    expect(end).toHaveAttribute('aria-invalid', 'true');
+  },
+);

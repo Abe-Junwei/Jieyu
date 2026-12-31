@@ -1,6 +1,5 @@
 import type Database from 'better-sqlite3';
 import {
-  participantBirthAge,
   educationChoices,
   relationships,
   proficiency,
@@ -48,7 +47,6 @@ const fields = z
     name: label.nullable(),
     pseudonym: label.nullable(),
     gender: value,
-    birthYear: z.int().min(1).max(9999).nullable(),
     birthDate: value,
     dialect: value,
     accent: value,
@@ -165,9 +163,6 @@ function validatedInput(db: Db, request: ParticipantRequest) {
     },
   });
   if (input.action !== 'save') throw Error();
-  const { birthDate, birthYear } = input.data.fields;
-  if ((birthYear != null || birthDate != null) && participantBirthAge(input.data.fields) === null)
-    throw Error();
   validateParticipantProfile(input.data.fields);
   const ids = new Set(languageChoiceRows(db).map((l) => l.id));
   const seen = new Set<string>(),

@@ -88,18 +88,18 @@ function fill(name: string, value: string) {
 }
 it('distinguishes birth years from complete dates and rejects nonexistent birthdays', () => {
   const now = new Date(2025, 0, 1);
-  expect(participantAge('zh-CN', { birthYear: 2001 }, now)).toBe('约 24 岁');
+  expect(participantAge('zh-CN', { birthDate: '2001' }, now)).toBe('约 24 岁');
   expect(participantAge('zh-CN', { birthDate: '2001-01-02' }, now)).toBe('23 岁');
   expect(participantAge('zh-CN', { birthDate: '2001-01-01' }, now)).toBe('24 岁');
   expect(participantAge('zh-CN', { birthDate: '2001-02-29' }, now)).toBe('');
   const change = mount(fixture());
   fill('出生日期', '2001');
   expect(change).toHaveBeenLastCalledWith(
-    expect.objectContaining({ fields: { birthYear: 2001, birthDate: null } }),
+    expect.objectContaining({ fields: { birthDate: '2001' } }),
   );
   fill('出生日期', '2001-01-01');
   expect(change).toHaveBeenLastCalledWith(
-    expect.objectContaining({ fields: { birthYear: null, birthDate: '2001-01-01' } }),
+    expect.objectContaining({ fields: { birthDate: '2001-01-01' } }),
   );
 });
 it.each([
@@ -524,4 +524,101 @@ it('distinguishes an incomplete numeric input from clearing the field', () => {
   Object.defineProperty(input.validity, 'badInput', { value: false, configurable: true });
   fireEvent.input(input);
   expect(change.mock.lastCall?.[0].fields.schoolYears).toBeNull();
+});
+
+it('uses month precision for approximate ages and never invents a day', () => {
+  const now = new Date(2025, 5, 10);
+  expect(participantAge('zh-CN', { birthDate: '2001-06' }, now)).toBe('约 24 岁');
+  expect(participantAge('en-US', { birthDate: '2001-07' }, now)).toBe('About 23');
+  expect(participantAge('zh-CN', { birthDate: '2025-06' }, now)).toBe('约 0 岁');
+  for (const birthDate of ['2025-07', '2025-06-11', '2026', '0000', '2000-13'])
+    expect(participantAge('zh-CN', { birthDate }, now)).toBe('');
+});
+
+it.each([
+  ['1987', '2026'],
+  ['1987/6', '2026年6月'],
+  ['1987-6-5', '2026.6.15'],
+])('accepts both date fields before blur %s', (birthDate, consentDate) => {
+  const detail = fixture();
+  detail.data.fields = { birthDate, consentDate };
+  expect(validateParticipantFields(detail.data, detail)).toBeNull();
+  const fields = normalizeParticipantFields(detail.data).fields;
+  expect(fields.birthDate).toBe(
+    ['1987', '1987-06', '1987-06-05'][birthDate.split(/[-/]/).length - 1],
+  );
+  expect(fields.consentDate).toBe(
+    ['2026', '2026-06', '2026-06-15'][birthDate.split(/[-/]/).length - 1],
+  );
+});
+
+it.each([
+  ['main', '出生日期', '1987-abc', '请填写四位年份'],
+  ['main', '出生日期', '1987-13', '月份应在'],
+  ['main', '出生日期', '1987-02-29', '日期不存在'],
+  ['main', '出生日期', '9999-06', '不能晚于今天'],
+  ['extra', '确认日期', '1987-abc', '请填写四位年份'],
+  ['extra', '确认日期', '2025-02-29', '日期不存在'],
+] as const)('validates %s %s on blur without saving %s', (section, label, raw, message) => {
+  mount(fixture(), section);
+  const input = screen.getByLabelText(label) as HTMLInputElement;
+  fill(label, raw);
+  const immediate = !raw.includes('abc') && !raw.startsWith('9999');
+  expect(input.getAttribute('aria-invalid')).toBe(String(immediate));
+  fireEvent.blur(input);
+  expect(input.value).toBe(raw);
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  const id = input.getAttribute('aria-describedby')!;
+  expect(document.getElementById(id)?.textContent).toContain(message);
+  fill(label, '198');
+  expect(input.hasAttribute('aria-describedby')).toBe(false);
+  fill(label, '1987/6');
+  fireEvent.blur(input);
+  expect(input.value).toBe('1987-06');
+  expect(input.getAttribute('aria-invalid')).toBe('false');
+  fill(label, '');
+  fireEvent.blur(input);
+  expect(input.getAttribute('aria-invalid')).toBe('false');
+});
+
+it('checks the normalized future month on blur and permits an unchanged saved date', () => {
+  const detail = fixture();
+  detail.data.fields.birthDate = '9999-05';
+  mount(detail);
+  const input = screen.getByLabelText('出生日期') as HTMLInputElement;
+  fireEvent.blur(input);
+  expect(input.getAttribute('aria-invalid')).toBe('false');
+  fill('出生日期', '9999/6');
+  fireEvent.blur(input);
+  expect(input.value).toBe('9999-06');
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByText(/不能晚于今天/)).toBeTruthy();
+});
+
+it.each([
+  ['main', '出生日期'],
+  ['extra', '确认日期'],
+] as const)('shares live and Enter validation for %s %s', (section, label) => {
+  mount(fixture(), section);
+  const input = screen.getByLabelText(label);
+  for (const value of ['198', '1987-', '1987-0', '1987-02-', '1987-02-0']) {
+    fill(label, value);
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+  }
+  for (const [raw, message] of [
+    ['1987-13', '月份应在'],
+    ['1987/02/29', '日期不存在'],
+    ['1987年2月29日', '日期不存在'],
+    ['1987-00', '月份应在'],
+    ['1987-02-00', '日期不存在'],
+  ] as const) {
+    fill(label, raw);
+    expect(screen.getByRole('alert').textContent).toContain(message);
+  }
+  fill(label, '1987-0');
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  fill(label, '1988-02-29');
+  expect(input.getAttribute('aria-invalid')).toBe('false');
 });

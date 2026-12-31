@@ -132,7 +132,15 @@ describe('desktop project schema', () => {
       for (const assignment of [
         'school_years=-0.5',
         'residence_years=1e999',
-        'birth_year=2000.5',
+        "birth_date='0000'",
+        "birth_date='2023-02-29'",
+        "birth_date='1987-13'",
+        "birth_date='1987-00'",
+        "birth_date='1987-6'",
+        "birth_date='1987'||char(0)",
+        "consent_date='1987-02-30'",
+        "consent_date='1987-11-01 00:00'",
+        "consent_date='1987-0x'",
       ]) {
         expect(constraintCode(() => db.exec('UPDATE speakers SET ' + assignment))).toBe(
           'SQLITE_CONSTRAINT_CHECK',

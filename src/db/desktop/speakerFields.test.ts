@@ -95,13 +95,13 @@ describe('speaker field revisions', () => {
     const saved = patch(sessionId, {
       operationId: 'op-profile',
       id: speakerId,
-      birthYear: { expectedRevision: 0, value: 1954 },
+      birthDate: { expectedRevision: 0, value: '1954' },
       catalogLanguages: { expectedRevision: 0, value: ['muya', 'zh'] },
       notes: { expectedRevision: 0, value: { zh: '田野', en: 'field' } },
       consentStatus: { expectedRevision: 0, value: 'withdrawn' },
     });
     expect(saved).toMatchObject({
-      birthYear: 1954,
+      birthDate: '1954',
       catalogLanguages: ['muya', 'zh'],
       notes: { en: 'field', zh: '田野' },
       consentStatus: 'withdrawn',

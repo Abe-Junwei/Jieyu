@@ -8,7 +8,6 @@ const fields = [
   'name',
   'pseudonym',
   'gender',
-  'birthYear',
   'birthDate',
   'dialect',
   'accent',

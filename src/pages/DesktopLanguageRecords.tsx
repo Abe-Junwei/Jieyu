@@ -66,19 +66,30 @@ export function DesktopLanguageRecords(context: DirectoryContext) {
         ? 'observation-more-' + row.id
         : 'observation-' + (target ? target.id : kind),
     );
-    const section = button?.closest('details');
+    if (!button) return;
+    const section = button.closest('details');
     if (section) section.open = true;
-    const scroll = button?.closest<HTMLElement>('.directory-content');
+    if (row && !id) {
+      // A newly created row has no previous position. Let the browser reveal it
+      // once, without replaying scroll offsets from the removed editor.
+      const active = document.activeElement;
+      const frame = requestAnimationFrame(() => {
+        if (button.isConnected && document.activeElement === active) button.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    const scroll = button.closest<HTMLElement>('.directory-content');
     if (scroll) {
       scroll.scrollTop = top;
       // Restore the sticky summary before scrollIntoView measures the row.
       // Waiting for the scroll event would measure against the expanded heading.
       updateSummary(scroll);
     }
-    const table = button?.closest('.metric-scroll');
+    const table = button.closest('.metric-scroll');
     if (table) table.scrollLeft = left;
-    button?.focus({ preventScroll: true });
-    button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    button.focus({ preventScroll: true });
+    button.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    return undefined;
   }, [editing, records, intent, prefix]);
 
   const record = records.find((r) => r.id === editing);

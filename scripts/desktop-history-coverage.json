@@ -3650,6 +3650,25 @@
       "count": 1,
       "cases": ["assets.import|standalone|desktop:call", "assets.import|new-linked|desktop:call"]
     },
+    "src/db/desktop/participantWriteRows.ts#validateParticipantProfile|domain-call:validBirthInput": {
+      "count": 1,
+      "cases": ["participants.save|create|desktop:call"]
+    },
+    "src/db/desktop/participantWriteRows.ts#validateParticipantProfile|domain-call:validParticipantDate": {
+      "count": 1,
+      "cases": ["participants.save|create|desktop:call"]
+    },
+    "src/db/desktop/speakerFields.ts#applyPatch|domain-call:validBirthInput": {
+      "count": 1,
+      "cases": ["speakers.patch|fields|desktop:call"]
+    },
+    "src/db/desktop/peopleIntegrity.ts#checkPeoplePayload|domain-call:validParticipantDate": {
+      "count": 1,
+      "cases": [
+        "exchange.exportJym|project|desktop:call",
+        "exchange.exportJyt|project|desktop:call"
+      ]
+    },
     "src/db/desktop/speakerFields.ts#applyPatch|domain-call:participantRestricted": {
       "count": 1,
       "cases": ["speakers.patch|fields|desktop:call"]
@@ -11071,15 +11090,26 @@
     },
     "src/db/desktop/namingPresetImport.ts#assertChangedNameFree|domain-call:namingKey": {
       "count": 2,
-      "cases": ["assets.patch|shared|desktop:call", "manuscripts.metadata.update|title|desktop:call"]
+      "cases": [
+        "assets.patch|shared|desktop:call",
+        "manuscripts.metadata.update|title|desktop:call"
+      ]
     },
     "src/db/desktop/namingPresetImport.ts#assertStemAndSuffix|domain-call:namingKey": {
       "count": 2,
-      "cases": ["naming.previewFile|single|desktop:call", "assets.import|file|desktop:call", "assets.patch|shared|desktop:call"]
+      "cases": [
+        "naming.previewFile|single|desktop:call",
+        "assets.import|file|desktop:call",
+        "assets.patch|shared|desktop:call"
+      ]
     },
     "src/db/desktop/projectAssetHistory.ts#replayAssetChange|domain-call:assertChangedNameFree": {
       "count": 1,
-      "cases": ["assets.patch|shared|desktop:call", "history.undo|undo|desktop:call", "history.redo|redo|desktop:call"]
+      "cases": [
+        "assets.patch|shared|desktop:call",
+        "history.undo|undo|desktop:call",
+        "history.redo|redo|desktop:call"
+      ]
     },
     "src/db/desktop/projectAssetOperations.ts#patchProjectAsset|domain-call:projectFileName": {
       "count": 1,

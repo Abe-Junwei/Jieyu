@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { DateInput } from '../components/ui/DateInput';
 import { FormField } from '../components/ui/FormField';
 import { t, useLocale } from '../i18n';
-import { type CaptureDraft, parseCapture, formatCaptureDate } from './desktopCaptureDraft';
+import { type CaptureDraft, parseCapture } from './desktopCaptureDraft';
 
 export function DesktopCaptureFields({
   draft,
@@ -16,29 +17,47 @@ export function DesktopCaptureFields({
 }) {
   const locale = useLocale();
   const [blocked, setBlocked] = useState(false);
-  const [feedback, setFeedback] = useState<{ attempt: number; field: keyof CaptureDraft | null }>({
+  const [feedback, setFeedback] = useState<{
+    attempt: number;
+    field: keyof CaptureDraft | null;
+    checkRange?: boolean;
+  }>({
     attempt: 0,
     field: null,
   });
   const result = parseCapture(draft);
   const issue = result.field ?? null;
-  const visible = attempted !== feedback.attempt || feedback.field === issue;
+  const visible =
+    attempted !== feedback.attempt ||
+    feedback.field === issue ||
+    (feedback.checkRange && result.error === 'reversed');
   function field(
     key: Exclude<keyof CaptureDraft, 'range'>,
-    label: keyof CaptureDraft | 'date' | 'time' = key,
+    label: keyof CaptureDraft | 'date' = key,
   ) {
     const bad = 'error' in result && result.field === key && visible;
     const id = 'capture-' + key;
-    const hint = key.endsWith('Date')
-      ? 'YYYY / YYYY-MM / YYYY-MM-DD'
-      : key.endsWith('Time')
-        ? 'HH / HH:mm / HH:mm:ss'
-        : undefined;
+    const title = t(locale, `app.metadata.${label === 'locationText' ? 'place' : label}`);
+    const props = {
+      id,
+      value: draft[key],
+      disabled,
+      'aria-invalid': !!bad,
+      'aria-describedby': bad ? id + '-error' : undefined,
+    };
+    function update(value: string) {
+      setBlocked(false);
+      setFeedback({
+        attempt: attempted,
+        field:
+          visible && (key !== issue || (key !== 'startDate' && key !== 'endDate')) ? issue : null,
+      });
+      onChange({ ...draft, [key]: value });
+    }
     return (
       <FormField
-        label={t(locale, `app.metadata.${label === 'locationText' ? 'place' : label}`)}
+        label={title}
         htmlFor={id}
-        hint={hint && <span id={id + '-hint'}>{hint}</span>}
         error={
           bad ? (
             <span id={id + '-error'} role="alert">
@@ -47,68 +66,60 @@ export function DesktopCaptureFields({
           ) : null
         }
       >
-        <input
-          id={id}
-          value={draft[key]}
-          disabled={disabled}
-          aria-invalid={!!bad}
-          aria-describedby={bad ? id + '-error' : hint ? id + '-hint' : undefined}
-          onBlur={() => {
-            if (key === 'latitude' || key === 'longitude') return;
-            if (
-              issue === key ||
-              (key === 'startDate' && 'error' in result && result.error === 'reversed')
-            )
-              setFeedback({ attempt: attempted, field: issue });
-            if (key === 'startDate' || key === 'endDate') {
-              const value = formatCaptureDate(draft[key]);
-              if (value !== draft[key]) onChange({ ...draft, [key]: value });
+        {key === 'startDate' || key === 'endDate' ? (
+          <DateInput
+            {...props}
+            label={title}
+            onChange={update}
+            onValidate={() =>
+              setFeedback((old) => ({
+                attempt: attempted,
+                field:
+                  key === 'endDate' && old.field === 'startDate' && issue === 'startDate'
+                    ? old.field
+                    : key,
+                checkRange: true,
+              }))
             }
-          }}
-          onChange={(event) => {
-            setBlocked(false);
-            setFeedback({ attempt: attempted, field: visible ? issue : null });
-            onChange({ ...draft, [key]: event.target.value });
-          }}
-        />
+            onCalendarSelect={() => setFeedback((old) => ({ ...old, checkRange: true }))}
+          />
+        ) : (
+          <input {...props} onChange={(event) => update(event.target.value)} />
+        )}
       </FormField>
     );
   }
   return (
     <fieldset className="metadata-capture" aria-label={t(locale, 'app.metadata.capture')}>
-      <div className="metadata-pair">
-        {field('startDate', draft.range ? 'startDate' : 'date')}
-        {field('startTime', draft.range ? 'startTime' : 'time')}
-      </div>
-      <label className="panel-checkbox metadata-range">
-        <input
-          type="checkbox"
-          aria-invalid={blocked}
-          aria-describedby={blocked ? 'capture-range-error' : undefined}
-          checked={draft.range}
-          disabled={disabled}
-          onChange={(event) => {
-            if (!event.target.checked && (draft.endDate || draft.endTime)) {
-              setBlocked(true);
-              return;
-            }
-            setBlocked(false);
-            onChange({ ...draft, range: event.target.checked });
-          }}
-        />
-        {t(locale, 'app.metadata.range')}
-      </label>
-      {blocked && (
-        <p id="capture-range-error" className="dialog-field-error" role="alert">
-          {t(locale, 'app.metadata.clearEnd')}
-        </p>
-      )}
-      {draft.range && (
-        <div className="metadata-pair">
-          {field('endDate')}
-          {field('endTime')}
+      <div className="metadata-dates">
+        <label className="panel-checkbox metadata-range">
+          <input
+            type="checkbox"
+            aria-invalid={blocked}
+            aria-describedby={blocked ? 'capture-range-error' : undefined}
+            checked={draft.range}
+            disabled={disabled}
+            onChange={(event) => {
+              if (!event.target.checked && draft.endDate.trim()) {
+                setBlocked(true);
+                return;
+              }
+              setBlocked(false);
+              onChange({ ...draft, range: event.target.checked });
+            }}
+          />
+          {t(locale, 'app.metadata.range')}
+        </label>
+        {blocked && (
+          <p id="capture-range-error" className="dialog-field-error" role="alert">
+            {t(locale, 'app.metadata.clearEnd')}
+          </p>
+        )}
+        <div className={draft.range ? 'metadata-pair' : undefined}>
+          {field('startDate', draft.range ? 'startDate' : 'date')}
+          {draft.range && field('endDate')}
         </div>
-      )}
+      </div>
       {field('locationText')}
       <div role="group" aria-label={t(locale, 'app.metadata.coords')}>
         <div className="dialog-field-label">{t(locale, 'app.metadata.coords')}</div>

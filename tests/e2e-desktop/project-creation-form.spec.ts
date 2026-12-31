@@ -817,28 +817,70 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       const box = (await addLanguage.boundingBox())!;
       expect(box.width).toBeGreaterThan(200);
       await page.screenshot({ path: test.info().outputPath('audio-binding.png') });
-      await start.fill('1985-06');
-      await asset.locator('#capture-startTime').fill('09');
+      await expect(asset.locator('#capture-startTime, #capture-endTime')).toHaveCount(0);
+      await start.fill('1987');
+      await start.press('Alt+ArrowDown');
+      const datePopup = page.locator('.date-input-popup[open]');
+      await datePopup
+        .getByRole('button', { name: locale === 'zh-CN' ? '年月日' : 'Date', exact: true })
+        .click();
+      await expect(datePopup.locator('.rc-picker-panel')).toBeFocused();
+      const dayPanel = datePopup.locator('.rc-picker-date-panel');
+      const header = dayPanel.locator('.rc-picker-header');
+      await expect(header.locator('.rc-picker-header-view')).toContainText('1987');
+      await expect(header.locator('.rc-picker-header-super-prev-btn')).toBeHidden();
+      await expect(header.locator('.rc-picker-header-super-next-btn')).toBeHidden();
+      await expect(dayPanel.locator('.rc-picker-content .rc-picker-cell-in-view')).toHaveCount(31);
+      await expect(dayPanel.locator('.rc-picker-cell-selected')).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(datePopup).toBeVisible();
+      await expect(start).toHaveValue('1987');
+      await page.keyboard.press('Escape');
+      await start.fill('1985/6');
+      await start.press('Alt+ArrowDown');
+      await expect(datePopup).toBeVisible();
+      await capturePanelThemes(datePopup, 'date-popup');
+      await page.screenshot({ path: test.info().outputPath('date-input.png') });
+      await page.keyboard.press('Escape');
+      await expect(datePopup).toHaveCount(0);
+      await expect(start).toBeFocused();
+      await expect(start).toHaveValue('1985-06');
+      await start.press('Alt+ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      const modes = datePopup.locator('.date-input-modes');
+      await modes.getByRole('button', { name: /^(年份|Year)$/ }).click();
+      await modes.getByRole('button', { name: /^(年月|Month)$/ }).click();
+      await expect(
+        datePopup.locator('.rc-picker-cell.rc-picker-cell-selected .rc-picker-cell-inner'),
+      ).toHaveText(/^(7月|Jul)$/);
+      await page.keyboard.press('Enter');
+      await expect(start).toHaveValue('1985-07');
       const range = asset.getByRole('checkbox', {
-        name: locale === 'zh-CN' ? '添加结束时间' : 'Add end time',
+        name: locale === 'zh-CN' ? '日期范围' : 'Date range',
       });
       await range.check();
-      await asset.locator('#capture-endDate').fill('1984');
+      const endDate = asset.locator('#capture-endDate');
+      await endDate.fill('1986');
+      await endDate.press('Alt+ArrowDown');
+      await datePopup.getByText('1984', { exact: true }).click();
+      await expect(endDate).toHaveAttribute('aria-invalid', 'true');
+      await expect(endDate).toHaveAccessibleDescription(/不能早于|cannot precede/);
       const save = asset.getByRole('button', {
         name: locale === 'zh-CN' ? '保存' : 'Save',
         exact: true,
       });
       await save.click();
-      await expect(asset.locator('#capture-endDate')).toBeFocused();
+      await expect(endDate).toBeFocused();
       await range.click();
       await expect(range).toBeChecked();
-      await asset.locator('#capture-endDate').fill('1986');
+      await endDate.fill('1986');
       await asset.locator('#capture-latitude').fill('0');
       await save.click();
       await expect(asset.locator('#capture-longitude')).toBeFocused();
       await asset.locator('#capture-longitude').fill('120.5');
       await start.focus();
       await expectInlineChoices(asset.locator('.metadata-capture .metadata-range'), 1);
+      await capturePanelThemes(asset.locator('.metadata-dates'), 'date-field');
       await capturePanelThemes(asset, 'fieldwork-asset');
       await save.click();
       await expect(description).toHaveValue('Field notes');
@@ -849,7 +891,8 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await page
         .getByRole('button', { name: locale === 'zh-CN' ? '放弃后前往' : 'Discard and continue' })
         .click();
-      await expect(start).toHaveValue('1985-06');
+      await expect(start).toHaveValue('1985-07');
+      await expect(endDate).toHaveValue('1986');
       await expect(bound).toHaveAttribute('data-language-id', languageId);
       await expect(asset.locator('#capture-longitude')).toHaveValue('120.5');
       await asset.getByRole('button', { name: labels.cancel, exact: true }).click();
@@ -2428,16 +2471,66 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         if (!(await add.isVisible())) await section.locator('summary').click();
         await expectRecordAppendPosition(add, source === 'B');
         await add.click();
-        const year = editor.getByLabel(zh ? '年份（可选）' : 'Year (optional)');
-        await expect(year).toBeFocused();
-        await year.fill('2025');
+        const yearInput = editor.getByRole('textbox', {
+          name: zh ? '年份（可选）' : 'Year (optional)',
+          exact: true,
+        });
+        await expect(yearInput).toBeFocused();
+        await yearInput.fill(source === 'L' ? '987' : '2025');
+        if (source === 'L') {
+          await yearInput.press('Alt+ArrowDown');
+          await page.keyboard.press('Enter');
+          await expect(yearInput).toHaveValue('0987');
+        }
+        await capturePanelThemes(yearInput.locator('..'), 'year-field');
         await editor.locator('input[name=source]').fill(source);
         const input = editor.locator('[name=' + key + ']');
         if (kind === 'vitality' || kind === 'transmission') await input.selectOption(value);
         else await input.fill(value);
         await expect(input).toHaveValue(value);
-        await editor.getByRole('checkbox').check();
-        await action(zh ? '保存记录' : 'Save record').click();
+        const preferred = editor.getByRole('checkbox');
+        await preferred.check();
+        await expect(preferred).toBeChecked();
+        await expect(yearInput).toHaveValue(source === 'L' ? '0987' : '2025');
+        await expect(editor.locator('input[name=source]')).toHaveValue(source);
+        const submit = action(zh ? '保存记录' : 'Save record');
+        await submit.focus();
+        await expect(submit).toBeFocused();
+        const form = yearInput.locator('xpath=ancestor::form');
+        const replacement = form.locator('p[role=status]');
+        await expect(replacement).toHaveCount(source === 'B' ? 1 : 0);
+        // A newly saved preferred record must never warn that it will replace itself.
+        const warning = await form.evaluateHandle((node) => {
+          const result = { added: false };
+          const observer = new MutationObserver((changes) => {
+            for (const change of changes)
+              for (const child of change.addedNodes)
+                if (child instanceof Element && child.matches('p[role=status]')) result.added = true;
+          });
+          observer.observe(node, { childList: true });
+          return { result, observer, form: node };
+        });
+        await submit.click();
+        // Wait for the editor to unmount before inspecting the replacement row.
+        await expect
+          .poll(() => warning.evaluate(({ form }) => form.isConnected), {
+            message: `close ${kind} observation editor (${source})`,
+          })
+          .toBe(false);
+        // The old editor can detach before the new row receives keyboard focus.
+        await expect
+          .poll(
+            () => page.evaluate(() => document.activeElement?.closest('table')?.dataset.kind),
+            { message: `restore focus to the saved ${kind} row (${source})` },
+          )
+          .toBe(kind);
+        await expect(yearInput).toHaveCount(0);
+        const flashed = await warning.evaluate(({ result, observer }) => {
+          observer.disconnect();
+          return result.added;
+        });
+        expect(flashed).toBe(false);
+        await warning.dispose();
         const saved = editor.locator(`.metric-table[data-kind="${kind}"] td`).getByText(source, {
           exact: true,
         });
@@ -2446,6 +2539,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
         // Wait for that handoff before opening the next observation editor.
         const row = saved.locator('xpath=ancestor::tr');
         await expect(row.getByRole('button').first()).toBeFocused();
+        await expect(row.getByRole('button').first()).toBeInViewport();
       }
       await expect(groups.first().getByRole('table')).toBeVisible();
       await expect(groups.first().getByRole('columnheader')).toHaveCount(6);
@@ -2617,7 +2711,7 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       for (const source of ['A', 'B', 'V', 'T', 'L']) {
         const record = details.locator('.metric-table td').getByText(source, { exact: true });
         await expect(record).toHaveCount(1);
-        await expect(record.locator('xpath=ancestor::tr').locator('th')).toHaveText('2025');
+        await expect(record.locator('xpath=ancestor::tr').locator('th')).toHaveText(source === 'L' ? '987' : '2025');
         const section = record.locator('xpath=ancestor::details');
         if (!(await record.isVisible())) await section.locator('summary').click();
         await expect(record).toBeVisible();

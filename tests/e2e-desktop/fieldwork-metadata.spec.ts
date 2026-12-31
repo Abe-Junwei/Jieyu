@@ -38,10 +38,7 @@ async function holdSourceReply(app: ElectronApplication) {
 
 for (const locale of ['en-US', 'zh-CN'] as const) {
   test(`1d-6 fieldwork save recovery, conflict and source replacement ${locale}`, async () => {
-    test.skip(
-      !dashboardEnabled,
-      'Requires the dashboard harness',
-    );
+    test.skip(!dashboardEnabled, 'Requires the dashboard harness');
 
     const seed = process.env.JIEYU_DESKTOP_FLOW_FOLDER!;
     const root = mkdtempSync(join(tmpdir(), 'jieyu-fieldwork-'));
@@ -445,7 +442,12 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await captureDate.press('Tab');
       await captureDate.fill('1');
       await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
+      await captureDate.fill('1987-13');
+      await expect(captureDate).toHaveAccessibleDescription(/月份应在|Month must/);
+      await captureDate.fill('1987-02-0');
+      await expect(captureDate).toHaveAttribute('aria-invalid', 'false');
       await captureDate.fill('1995-2-29');
+      await expect(captureDate).toHaveAccessibleDescription(/日期不存在|does not exist/);
       await captureDate.press('Tab');
       await expect(asset.locator('#capture-startDate-error')).toContainText(
         /日期不存在|does not exist/,
@@ -456,13 +458,19 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
       await expect(dateError).toHaveCSS('padding-left', '0px');
       await expect(captureDate).toHaveAttribute('aria-describedby', 'capture-startDate-error');
       await captureDate.focus();
-      await capturePanelThemes(
-        asset.locator('.metadata-pair').filter({ has: page.locator('#capture-startDate') }),
-        'capture-date-error',
-      );
+      const dates = asset.locator('.metadata-dates');
+      await capturePanelThemes(dates, 'capture-date-error');
       await captureDate.press('Tab');
+      await expect(dates.locator('.date-input-clear')).toBeFocused();
       await page.keyboard.press('Tab');
-      const rangeToggle = asset.locator('.metadata-range input').first();
+      await expect(
+        dates.getByRole('button', {
+          name: locale === 'zh-CN' ? '选择日期' : 'Select Date',
+          exact: true,
+        }),
+      ).toBeFocused();
+      await captureDate.press('Shift+Tab');
+      const rangeToggle = dates.getByRole('checkbox');
       await expect(rangeToggle).toBeFocused();
       await expectPanelFocus(rangeToggle, false);
       // Under reduced motion the 0.01ms transition still needs a paint before reading outlines.

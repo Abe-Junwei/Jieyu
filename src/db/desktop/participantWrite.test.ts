@@ -2,7 +2,7 @@ import { callDesktopSessionWithVerifiedFiles } from './desktopCall';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { fixture } from './historyCoverage.fixture';
 import { createDefinition } from './customFields';
 import {
@@ -73,7 +73,7 @@ it('writes a whole participant in one frame, clears project roles independently 
   const id = save(null, {
     fields: {
       code: '',
-      birthYear: 1981,
+      birthDate: '1981',
       education: 'other',
       educationOther: 'Certificate',
       notes: { en: 'Other' },
@@ -90,7 +90,7 @@ it('writes a whole participant in one frame, clears project roles independently 
   expect(first.fields).toMatchObject({
     name: null,
     code: 'P001',
-    birthYear: 1981,
+    birthDate: '1981',
     educationOther: 'Certificate',
     notes: { en: 'Other' },
   });
@@ -100,7 +100,7 @@ it('writes a whole participant in one frame, clears project roles independently 
   expect(first.fieldValues).toEqual({ [field]: 'ok' });
   expect(f.state(f.projectScope).undo).toHaveLength(initial.undo.length + 1);
   save(id, {
-    fields: { name: 'Named', birthYear: null, birthDate: '1981-06-01' },
+    fields: { name: 'Named', birthDate: '1981-06-01' },
     projectRoles: ['translator'],
     languages: [external],
     fieldValues: { [field]: 'updated' },
@@ -363,7 +363,7 @@ it('blocks invalid years and conflicting acquisition values without changing the
   expect(() =>
     save(id, { languages: [{ ...external, acquiredAge: 1.5, fromChildhood: true }] }),
   ).toThrow();
-  expect(() => save(id, { fields: { birthYear: 2001.5 } })).toThrow();
+  expect(() => save(id, { fields: { birthDate: '2001.5' } })).toThrow();
   expect(get(id).data).toEqual(before);
   expect(f.histories()).toEqual(history);
 });
@@ -406,4 +406,79 @@ it('retains an exact 1001 ms proof through replay and reopen without rounding sh
   redo();
   f.reopen();
   expect(get(id).data.evidence).toEqual(evidence);
+});
+
+it('preserves civil date precision across edit, undo, redo, and project reopen', () => {
+  const { f, save, get, undo, redo } = setup();
+  const original = { birthDate: '1987', consentDate: '2026-06' };
+  const next = { birthDate: '1987-06', consentDate: '2026' };
+  const id = save(null, { fields: original });
+  save(id, { fields: next });
+  undo();
+  expect(get(id).data.fields).toMatchObject(original);
+  redo();
+  f.reopen();
+  expect(get(id).data.fields).toMatchObject(next);
+  expect(f.db.prepare('SELECT birth_date, consent_date FROM speakers WHERE id=?').get(id)).toEqual({
+    birth_date: '1987-06',
+    consent_date: '2026',
+  });
+  expect(get(id).data.fields).not.toHaveProperty('birthYear');
+  save(id, { fields: { birthDate: null, consentDate: null } });
+  f.reopen();
+  expect(get(id).data.fields).toMatchObject({ birthDate: null, consentDate: null });
+});
+
+it('rejects malformed dates and future births without creating history', () => {
+  const { f, save, get } = setup();
+  const id = save(null);
+  const before = get(id).data,
+    frames = f.histories();
+  for (const value of [
+    '0000',
+    '2020-00',
+    '2020-13',
+    '2020-2',
+    '2021-02-29',
+    '2020-02-30',
+    '1987-06-01T00:00',
+    '1987\0x',
+  ]) {
+    for (const key of ['birthDate', 'consentDate']) {
+      expect(() => save(id, { fields: { [key]: value } })).toThrow();
+    }
+  }
+  for (const value of ['9999', '9999-12', '9999-12-31']) {
+    expect(() => save(id, { fields: { birthDate: value } })).toThrow();
+    expect(() =>
+      f.call('speakers.patch', {
+        id,
+        operationId: randomUUID(),
+        birthDate: { value, expectedRevision: 0 },
+      }),
+    ).toThrow();
+  }
+  expect(get(id).data).toEqual(before);
+  expect(f.histories()).toEqual(frames);
+});
+
+it('replays a previously valid birthday across midnight without permitting new future patches', () => {
+  const { f, save, get, undo, redo } = setup();
+  vi.setSystemTime(new Date(2025, 5, 2, 1));
+  const id = save(null);
+  const change = (value: string, expectedRevision: number) =>
+    f.call('speakers.patch', {
+      id,
+      operationId: randomUUID(),
+      birthDate: { value, expectedRevision },
+    });
+  change('2025-06-02', 0);
+  vi.setSystemTime(new Date(2025, 5, 1, 23));
+  expect(() => change('2025-06-03', 1)).toThrow();
+  undo();
+  expect(get(id).data.fields.birthDate).toBeNull();
+  redo();
+  expect(get(id).data.fields.birthDate).toBe('2025-06-02');
+  f.reopen();
+  expect(get(id).data.fields.birthDate).toBe('2025-06-02');
 });

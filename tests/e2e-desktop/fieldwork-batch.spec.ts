@@ -177,6 +177,8 @@ if (dashboardEnabled)
         await dialog.locator('select[name=startDate]').selectOption('set');
         const date = dialog.locator('input[name=startDate]');
         const warning = dialog.locator('#batch-input-error');
+        await date.fill('1987-13');
+        await expect(warning).toContainText(/月份应在|Month must/);
         await date.fill('2');
         await expect(save).toBeDisabled();
         await expect(dialog.getByRole('alert')).toHaveCount(0);
@@ -201,6 +203,16 @@ if (dashboardEnabled)
         await date.fill('2');
         await expect(warning).toHaveCount(0);
         await date.fill('2024-2-29');
+        await end.fill('2025');
+        await end.press('Alt+ArrowDown');
+        const calendar = page.locator('.date-input-popup[open]');
+        await calendar.getByText('2023', { exact: true }).click();
+        await expect(end).toHaveAccessibleDescription(/不能早于|cannot precede/);
+        await expect(save).toBeDisabled();
+        await end.press('Alt+ArrowDown');
+        await calendar.getByText('2025', { exact: true }).click();
+        await expect(warning).toHaveCount(0);
+        await expect(save).toBeEnabled();
         await end.fill('2024-2-9');
         await end.press('Tab');
         await expect(warning).toContainText(/不能早于|cannot precede/);

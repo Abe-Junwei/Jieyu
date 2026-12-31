@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Metric, Observation } from '../app/desktopProjectReadPageAccess';
 import type { DirectoryContext } from './DesktopLanguageDirectory';
 import { protectCompositionEnter } from '../hooks/ui/protectCompositionEnter';
@@ -7,7 +7,8 @@ import { DirectoryFooter, DirectoryFormGrid } from './DirectoryFooter';
 import { ProfileField, fieldLabel } from './LanguageProfileField';
 import { PanelButton } from '../components/ui/PanelButton';
 import { FormField } from '../components/ui/FormField';
-import { t, useLocale } from '../i18n';
+import { DateInput } from '../components/ui/DateInput';
+import { t, tf, useLocale } from '../i18n';
 import { metrics as columns } from '../desktop/languageMetrics';
 const emptyRecords: Observation[] = [];
 function numeric(key: string) {
@@ -47,8 +48,18 @@ export function ObservationEditor({
 }) {
   const { save, edit, editing, label, language } = context;
   const locale = useLocale();
-  const records = language.profile?.observations ?? emptyRecords;
-  const [year, setYear] = useState(String(record?.year ?? ''));
+  // The save result reaches the still-mounted form before the directory refresh closes it.
+  // Compare with the records the user started editing, never with the newly saved row.
+  const [recordsAtOpen] = useState(() => language.profile?.observations ?? emptyRecords);
+  const yearId = useId();
+  const yearLabel = t(locale, 'app.directory.year');
+  const [year, setYear] = useState(
+    record?.year == null ? '' : String(record.year).padStart(4, '0'),
+  );
+  const [touched, setTouched] = useState(false);
+  const invalidYear = !!year && !/^(?!0+$)[0-9]{1,4}$/.test(year);
+  const yearError = touched && invalidYear;
+  const numericYear = year ? Number(year) : null;
   const [preferred, setPreferred] = useState(intent === 'prefer' || !!record?.is_preferred);
   return (
     <form
@@ -58,6 +69,11 @@ export function ObservationEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (!editing || (formId && editing !== (record?.id ?? kind))) return;
+        if (invalidYear) {
+          setTouched(true);
+          document.getElementById(yearId)?.focus();
+          return;
+        }
         const data = new FormData(e.currentTarget);
         const values: Observation['values'] = {};
         for (const key of columns[kind]) {
@@ -68,7 +84,7 @@ export function ObservationEditor({
           action: 'observation',
           value: {
             id: record?.id ?? '',
-            year: year ? Number(year) : null,
+            year: numericYear,
             source: String(data.get('source')).trim() || null,
             kind,
             is_preferred: preferred ? 1 : 0,
@@ -83,13 +99,27 @@ export function ObservationEditor({
         </h2>
       )}
       <DirectoryFormGrid>
-        <FormField label={t(locale, 'app.directory.year')}>
-          <DirectoryInput
-            type="number"
-            min={1}
-            max={9999}
+        <FormField
+          label={yearLabel}
+          htmlFor={yearId}
+          error={
+            yearError ? (
+              <span id={yearId + '-error'}>
+                {tf(locale, 'app.directory.rangeError', { min: 1, max: 9999 })}
+              </span>
+            ) : null
+          }
+        >
+          <DateInput
+            id={yearId}
+            label={yearLabel}
+            precision="year"
+            inputMode="numeric"
             value={year}
-            onChange={(e) => setYear(e.target.value)}
+            aria-invalid={yearError}
+            aria-describedby={yearError ? yearId + '-error' : undefined}
+            onValidate={() => setTouched(true)}
+            onChange={setYear}
           />
         </FormField>
         <FormField label={t(locale, 'app.directory.source')}>
@@ -121,12 +151,13 @@ export function ObservationEditor({
         {t(locale, 'app.directory.preferred')}
       </label>
       {preferred &&
-        records.some(
+        recordsAtOpen.some(
           (r) =>
             r.id !== record?.id &&
             r.kind === kind &&
             r.is_preferred &&
-            String(r.year ?? '') === year,
+            !invalidYear &&
+            r.year === numericYear,
         ) && <p role="status">{t(locale, 'app.directory.switch')}</p>}
       {record && !formId && (
         <RemoveRecord remove={() => save({ action: 'removeObservation', recordId: record.id })} />

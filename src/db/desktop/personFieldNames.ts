@@ -6,7 +6,6 @@ export const profileColumns = {
   name: 'name',
   pseudonym: 'pseudonym',
   gender: 'gender',
-  birthYear: 'birth_year',
   birthDate: 'birth_date',
   dialect: 'dialect',
   accent: 'accent',

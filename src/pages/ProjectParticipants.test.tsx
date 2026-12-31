@@ -38,9 +38,9 @@ it.each(['zh-CN', 'en-US'] as const)(
   'keeps the read-only directory grouped by role origin and excludes hidden roles in %s',
   async (locale) => {
     const people = await read(directory, [
-      { id: '3', name: 'Secret', gender: 'hidden', birthYear: 2000 },
+      { id: '3', name: 'Secret', gender: 'hidden', birthDate: '2000' },
       { id: '2' },
-      { id: '1', gender: 'female', birthYear: 1990 },
+      { id: '1', gender: 'female', birthDate: '1990-06' },
     ]);
     const { container } = render(
       <LocaleProvider locale={locale}>
@@ -82,8 +82,8 @@ it('withholds stale private details when either projection is restricted or miss
     roles: [translator],
   }));
   const people = await read(rows, [
-    { id: 'restricted', accessRights: 'confidential', gender: 'hidden', birthYear: 2000 },
-    { id: 'refused', consentStatus: 'refused', gender: 'hidden', birthYear: 2000 },
+    { id: 'restricted', accessRights: 'confidential', gender: 'hidden', birthDate: '2000' },
+    { id: 'refused', consentStatus: 'refused', gender: 'hidden', birthDate: '2000' },
   ]);
   for (const person of people)
     expect(person).toMatchObject({ name: null, gender: null, birthYear: null });

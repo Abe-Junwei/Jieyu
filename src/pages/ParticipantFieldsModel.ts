@@ -1,5 +1,10 @@
 import { isParticipantYears } from '../desktop/participantYears';
-import { participantBirthAge, validDate } from '../desktop/participantProfileRules';
+import {
+  participantBirthAge,
+  validBirthInput,
+  validParticipantDate,
+} from '../desktop/participantProfileRules';
+import { normalizeDate } from '../components/ui/dateValue';
 import type {
   ParticipantData,
   ParticipantDetail,
@@ -36,10 +41,18 @@ export function participantGender(locale: Locale, fields: Fields) {
   return choiceLabel(locale, genderChoices, fields.gender);
 }
 
+// A save shortcut can submit while the date field still has focus.
+function normalizedDates(input: Fields): Fields {
+  const fields = { ...input };
+  if (input.birthDate) fields.birthDate = normalizeDate(input.birthDate) || null;
+  if (input.consentDate) fields.consentDate = normalizeDate(input.consentDate) || null;
+  return fields;
+}
 export function participantAge(locale: Locale, fields: Fields, now = new Date()) {
-  const age = participantBirthAge(fields, now);
+  const birthDate = fields.birthDate && normalizeDate(fields.birthDate);
+  const age = participantBirthAge({ birthDate: birthDate ?? null }, now);
   if (age === null) return '';
-  return fields.birthYear != null
+  return birthDate?.length !== 10
     ? tf(locale, 'app.participantField.approx', { age })
     : tf(locale, 'app.participantField.years', { age });
 }
@@ -50,18 +63,15 @@ export function validateParticipantFields(
   data: ParticipantData,
   detail: ParticipantDetail,
 ): string | null {
-  const { fields, languages } = data;
+  const { languages } = data;
+  const fields = normalizedDates(data.fields);
   if (
     (detail.id !== null && !fields.code?.trim()) ||
     (fields.code !== undefined && !fields.code.trim())
   )
     return 'code';
   if (fields.gender != null && !fields.gender.trim()) return 'genderOther';
-  if (
-    (fields.birthYear != null && fields.birthDate != null) ||
-    ((fields.birthYear != null || fields.birthDate != null) && !participantAge('en-US', fields))
-  )
-    return 'birth';
+  if (!validBirthInput(fields.birthDate, detail.data.fields.birthDate)) return 'birth';
   if (invalidYearCount(fields.residenceYears)) return 'residenceYears';
   if (fields.education === 'other' && !fields.educationOther?.trim()) return 'educationOther';
   if (invalidYearCount(fields.schoolYears)) return 'schoolYears';
@@ -77,7 +87,7 @@ export function validateParticipantFields(
     if (row.languageId !== null) seen.add(row.languageId);
     if (invalidYearCount(row.acquiredAge)) return 'acquisition-' + row.id;
   }
-  if (fields.consentDate != null && !validDate(fields.consentDate)) return 'consentDate';
+  if (fields.consentDate != null && !validParticipantDate(fields.consentDate)) return 'consentDate';
   if (!validDesktopFields(detail.definitions, data.fieldValues)) return 'custom';
   return null;
 }
@@ -102,7 +112,7 @@ export function newLanguage(): ParticipantLanguage {
 
 export function normalizeParticipantFields(data: ParticipantData): ParticipantData {
   const fields: Fields = Object.fromEntries(
-    Object.entries(data.fields).map(([key, value]) => [
+    Object.entries(normalizedDates(data.fields)).map(([key, value]) => [
       key,
       typeof value === 'string' && !value.trim() ? null : value,
     ]),

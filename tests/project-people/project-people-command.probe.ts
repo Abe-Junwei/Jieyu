@@ -14,7 +14,7 @@ export type ProfileFields = {
   name?: string | null;
   pseudonym?: string | null;
   phone?: string | null;
-  birthYear?: number | null;
+  birthDate?: string | null;
   schoolYears?: number | null;
   residenceYears?: number | null;
   projectRoles?: string[] | null;
@@ -160,7 +160,7 @@ export function validate(input: Command) {
           'name',
           'pseudonym',
           'phone',
-          'birthYear',
+          'birthDate',
           'schoolYears',
           'residenceYears',
           'projectRoles',
@@ -179,10 +179,6 @@ export function validate(input: Command) {
             break;
           case 'code':
             identifier(f.code);
-            break;
-          case 'birthYear':
-            if (f[key] !== null && (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0))
-              throw Error('invalid number');
             break;
           case 'schoolYears':
           case 'residenceYears':
