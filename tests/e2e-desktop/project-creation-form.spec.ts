@@ -2508,10 +2508,15 @@ for (const locale of ['en-US', 'zh-CN'] as const) {
                 if (child instanceof Element && child.matches('p[role=status]')) result.added = true;
           });
           observer.observe(node, { childList: true });
-          return { result, observer };
+          return { result, observer, form: node };
         });
         await submit.click();
         // Wait for the editor to unmount before inspecting the replacement row.
+        await expect
+          .poll(() => warning.evaluate(({ form }) => form.isConnected), {
+            message: `close ${kind} observation editor (${source})`,
+          })
+          .toBe(false);
         await expect(yearInput).toHaveCount(0);
         const flashed = await warning.evaluate(({ result, observer }) => {
           observer.disconnect();

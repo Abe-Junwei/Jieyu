@@ -5400,17 +5400,17 @@
   },
   {
     "files": {
-      "src/pages/DesktopLanguageRecords.tsx": "8d4bf5de6100d834"
+      "src/pages/DesktopLanguageRecords.tsx": "442f783c16020ecb"
     },
     "scope": "info-usage-wide",
     "spec": "tests/e2e-desktop/project-info-workspace.spec.ts",
-    "capturedAt": "2026-12-25T19:00:48.274Z",
+    "capturedAt": "2026-12-31T01:16:23.367Z",
     "light": {
-      "image": "d4d7021c58fd3253",
+      "image": "046d2410a173f386",
       "focused": 16
     },
     "dark": {
-      "image": "8b0ee29b5e02cfbe",
+      "image": "f8ce0626d5e295f0",
       "focused": 16
     },
     "keyboard": "项目信息主标题 20/28，使用人口等折叠标题 16/24。键盘新增、取消返回，窄窗恢复焦点与滚动。",
